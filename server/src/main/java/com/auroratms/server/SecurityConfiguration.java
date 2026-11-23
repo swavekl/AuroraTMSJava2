@@ -108,7 +108,8 @@ public class SecurityConfiguration {
                         "/api/users/validateEmail**",
                         "/api/users/resend-verification",
                         "/api/users/forgotpassword/**", // Step 1: Triggering the SDK call
-                        "/api/users/resetpassword/**"
+                        "/api/users/resetpassword/**",
+                        "/api/users/account-change-request"
                         ));
 
         // Send a 401 message to the browser (w/o this, you'll see a blank page)

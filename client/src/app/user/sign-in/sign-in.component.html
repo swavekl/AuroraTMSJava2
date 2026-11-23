@@ -22,7 +22,17 @@
     </div>
   </div>
 </form>
-<div style="text-align: center">
-  <h3>Don't have an account? <a mat-button color="primary" routerLink="../register">CREATE</a></h3>
-  <h3>Forgot password? <a mat-button color="primary" routerLink="/ui/resetpasswordstart">RESET</a></h3>
-</div>
+<nav class="sign-in-actions" fxLayout="column" aria-label="Account actions">
+  <div class="sign-in-action-row" fxLayout="row" fxLayoutAlign="start center">
+    <span class="sign-in-action-prompt" fxFlex>Don't have an account?</span>
+    <a mat-button color="primary" class="sign-in-action-link" routerLink="../register">CREATE</a>
+  </div>
+  <div class="sign-in-action-row" fxLayout="row" fxLayoutAlign="start center">
+    <span class="sign-in-action-prompt" fxFlex>Forgot password?</span>
+    <a mat-button color="primary" class="sign-in-action-link" routerLink="/ui/resetpasswordstart">RESET</a>
+  </div>
+  <div class="sign-in-action-row" fxLayout="row" fxLayoutAlign="start center">
+    <span class="sign-in-action-prompt" fxFlex>Update your account email</span>
+    <a mat-button color="primary" class="sign-in-action-link" routerLink="/ui/accountemailchange">UPDATE</a>
+  </div>
+</nav>

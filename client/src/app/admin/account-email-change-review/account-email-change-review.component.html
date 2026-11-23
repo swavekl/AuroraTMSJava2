@@ -1,0 +1,66 @@
+<main class="email-change-review-page" fxLayout="column" fxLayoutAlign="start center">
+  <mat-card class="email-change-review-card" fxLayout="column" fxLayoutGap="16px">
+    <mat-card-header>
+      <mat-card-title>Review account email change</mat-card-title>
+      <mat-card-subtitle *ngIf="review">Request status: {{ review.status }}</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content fxLayout="column" fxLayoutGap="16px">
+      <p class="error-message" role="alert" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+      <section *ngIf="review" class="request-summary" fxLayout="column" fxLayoutGap="8px">
+        <h2>Request details</h2>
+        <div><strong>Name:</strong> {{ review.firstName }} {{ review.lastName }}</div>
+        <div><strong>Phone provided:</strong> {{ review.phone }}</div>
+        <div><strong>Requested new email:</strong> {{ review.newEmail }}</div>
+        <div><strong>Submitted:</strong> {{ review.createdAt | date:'medium' }}</div>
+        <div><strong>Automatic match:</strong> {{ review.matchType }}</div>
+      </section>
+
+      <section *ngIf="review?.profileId" class="account-summary" fxLayout="column" fxLayoutGap="8px">
+        <h2>Account to verify</h2>
+        <div><strong>Name:</strong> {{ review.firstName }} {{ review.lastName }}</div>
+        <div><strong>Current email:</strong> {{ review.currentEmail || 'Not available' }}</div>
+        <div><strong>Phone on account:</strong> {{ review.accountPhone || 'Not available' }}</div>
+        <div><strong>Date of birth:</strong> {{ review.accountDateOfBirth || 'Not available' }}</div>
+        <p>Call the phone number stored on this account to verify the request before approving it.</p>
+      </section>
+
+      <section *ngIf="review && !review.profileId && review.candidates.length" class="candidate-section"
+               fxLayout="column" fxLayoutGap="12px">
+        <h2>Choose the matching account</h2>
+        <p>Compare these details during your phone verification call. Date of birth is shown after you select an account.</p>
+        <mat-card class="candidate-card" *ngFor="let candidate of review.candidates"
+                  fxLayout="column" fxLayout.gt-xs="row" fxLayoutAlign="start start" fxLayoutGap="12px">
+          <div fxFlex>
+            <div><strong>Name:</strong> {{ candidate.firstName }} {{ candidate.lastName }}</div>
+            <div><strong>Current email:</strong> {{ candidate.email || 'Not available' }}</div>
+            <div><strong>Phone:</strong> {{ candidate.phone || 'Not available' }}</div>
+            <div><strong>City/state:</strong> {{ candidate.city || '' }}{{ candidate.city && candidate.state ? ', ' : '' }}{{ candidate.state || '' }}</div>
+          </div>
+          <button mat-raised-button color="primary" type="button"
+                  [disabled]="processing || !isPending()"
+                  (click)="associateCandidate(candidate)">Select account</button>
+        </mat-card>
+      </section>
+
+      <section *ngIf="review && !review.profileId && !review.candidates.length" fxLayout="column" fxLayoutGap="8px">
+        <p>No same-name accounts were found. Search for the account in Manage Users, then return to this request.</p>
+        <div>
+          <button mat-stroked-button type="button" routerLink="/ui/admin/userlist">Manage Users</button>
+        </div>
+      </section>
+
+      <section *ngIf="review?.profileId && isPending()" fxLayout="column" fxLayoutGap="12px">
+        <div class="decision-actions" fxLayout="row" fxLayoutAlign="space-between center">
+          <button mat-raised-button type="button"
+                  [disabled]="processing" (click)="reject()">Reject</button>
+          <button mat-raised-button color="primary" type="button"
+                  [disabled]="processing" (click)="approve()">
+            {{ processing ? 'Processing…' : 'Approve' }}
+          </button>
+        </div>
+      </section>
+    </mat-card-content>
+  </mat-card>
+</main>

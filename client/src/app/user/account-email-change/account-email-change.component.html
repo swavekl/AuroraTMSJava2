@@ -1,0 +1,57 @@
+<section class="email-change-page" fxLayout="column" fxLayoutAlign="start center">
+  <div class="email-change-content" fxLayout="column" fxLayoutGap="8px">
+    <mat-toolbar class="email-change-toolbar">
+      <button mat-raised-button type="button" routerLink="/ui/login/signin" [disabled]="submitting">Back</button>
+    </mat-toolbar>
+    <h1 class="mat-headline-5 page-title">Request a change to your account email</h1>
+
+    <ng-container *ngIf="!submitted; else confirmation">
+      <p class="mat-body-1">Use this form if you need to change the email address for your TTAurora account.</p>
+      <form #requestForm="ngForm" (ngSubmit)="submit(requestForm)" fxLayout="column" fxLayoutGap="4px" novalidate>
+        <mat-form-field>
+          <mat-label>First Name</mat-label>
+          <input matInput name="firstName" [(ngModel)]="firstName" required maxlength="100" autocomplete="given-name">
+          <mat-error>First name is required</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Last Name</mat-label>
+          <input matInput name="lastName" [(ngModel)]="lastName" required maxlength="100" autocomplete="family-name">
+          <mat-error>Last name is required</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>New Email</mat-label>
+          <input matInput type="email" name="newEmail" [(ngModel)]="newEmail" required email maxlength="254" autocomplete="email">
+          <mat-error>Enter a valid email address</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Phone Number</mat-label>
+          <input matInput type="tel" name="phone" [(ngModel)]="phone" required maxlength="40" autocomplete="tel">
+          <mat-error>Phone number is required</mat-error>
+        </mat-form-field>
+        <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
+        <div class="form-actions" fxLayout="row" fxLayoutAlign="end center">
+          <button mat-raised-button type="submit" color="primary" [disabled]="requestForm.invalid || submitting">
+            Submit
+          </button>
+        </div>
+      </form>
+    </ng-container>
+
+    <ng-template #confirmation>
+      <div class="confirmation-copy" aria-live="polite">
+        <ng-container *ngIf="rateLimited; else submittedSuccessfully">
+          <p><strong>Too many requests.</strong> The request limit is two submissions in a rolling 24-hour period. You can try again after
+            <strong>{{ retryAtMessage }} Central Time</strong>.</p>
+          <p><strong>Need help sooner?</strong> Office hours are 8:30 a.m. to 9:30 p.m. Central Time. If you need immediate assistance during office hours, call me at
+            <a [href]="'tel:' + adminPhone">{{ adminPhone }}</a>.</p>
+        </ng-container>
+        <ng-template #submittedSuccessfully>
+          <p><strong>Your account email change request was submitted successfully.</strong> I’ll review the information you provided and contact you by phone at
+            <a [href]="'tel:' + phone">{{ phone }}</a> to verify the request before changing your account email.</p>
+          <p><strong>Need help sooner?</strong> Office hours are 8:30 a.m. to 9:30 p.m. Central Time. If you need immediate assistance during office hours, call me at
+            <a [href]="'tel:' + adminPhone">{{ adminPhone }}</a>. Otherwise, I’ll follow up during the next office-hours period using the phone number you provided.</p>
+        </ng-template>
+      </div>
+    </ng-template>
+  </div>
+</section>

@@ -101,6 +101,20 @@ public class UserProfileService {
     }
 
     /**
+     * Revokes the account's Okta sessions and OAuth tokens after an administrator changes its email.
+     * Session revocation is best-effort because the email update is already committed when this is called.
+     * @param userId Okta user ID whose sessions should be revoked
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void revokeUserSessions(String userId) {
+        try {
+            new UserSessionsApi(getClient()).revokeUserSessions(userId, true);
+        } catch (Exception error) {
+            log.error("Could not revoke Okta sessions after account email change");
+        }
+    }
+
+    /**
      * Creates a profile
      * @param userProfile
      * @return
@@ -264,6 +278,26 @@ public class UserProfileService {
 
         // convert all users to user profiles
         return profileList;
+    }
+
+    /** Case-insensitive exact-name search used by the account recovery review workflow. */
+    public Collection<UserProfile> searchByName(String firstName, String lastName) {
+        String safeFirst = escapeOktaFilterValue(firstName);
+        String safeLast = escapeOktaFilterValue(lastName);
+        String filter = "profile.firstName eq \"" + safeFirst + "\" and profile.lastName eq \"" + safeLast + "\"";
+        UserApi userApi = getUserApi();
+        String after = null;
+        List<UserProfile> results = new ArrayList<>();
+        do {
+            List<User> users = userApi.listUsers(APPLICATION_JSON, null, after, 200, filter, null, null, null);
+            users.forEach(user -> results.add(fromOktaUser(user.getId(), user.getProfile(), user.getStatus())));
+            after = PaginationUtil.getAfter(userApi.getApiClient());
+        } while (StringUtils.isNotBlank(after));
+        return results;
+    }
+
+    private String escapeOktaFilterValue(String value) {
+        return StringUtils.defaultString(value).replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     /**

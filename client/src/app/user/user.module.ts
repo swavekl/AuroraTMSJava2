@@ -19,6 +19,8 @@ import {ResetPasswordResultComponent} from './reset-password-result/reset-passwo
 import {ResetPasswordStartComponent} from './reset-password-start/reset-password-start.component';
 import {LogoutComponent} from './logout/logout.component';
 import { LoginUniqueDirective } from './login-unique.directive';
+import {AccountEmailChangeComponent} from './account-email-change/account-email-change.component';
+import {MatToolbarModule} from '@angular/material/toolbar';
 
 const userRoutes: Routes = [
   {
@@ -40,6 +42,9 @@ const userRoutes: Routes = [
   },
   {
     path: 'ui/resetpasswordresult/:succeeded', component: ResetPasswordResultComponent
+  },
+  {
+    path: 'ui/accountemailchange', component: AccountEmailChangeComponent
   }
 ];
 
@@ -53,7 +58,8 @@ const userRoutes: Routes = [
     ResetPasswordComponent,
     ResetPasswordResultComponent,
     LogoutComponent,
-    LoginUniqueDirective
+    LoginUniqueDirective,
+    AccountEmailChangeComponent
   ],
     imports: [
         CommonModule,
@@ -63,6 +69,7 @@ const userRoutes: Routes = [
         MatCardModule,
         MatInputModule,
         MatIconModule,
+        MatToolbarModule,
         FlexLayoutModule,
         MatProgressSpinnerModule,
         SharedModule,

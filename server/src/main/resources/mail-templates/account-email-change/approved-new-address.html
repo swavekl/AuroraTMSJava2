@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Your TTAurora account email was changed</title>
+</head>
+<body>
+<h2>Your TTAurora account email was changed</h2>
+<p>Your account's primary email is now <strong th:text="${newEmail}">new email</strong>.</p>
+<p>If you also forgot your password, go to the sign-in page and click <strong>RESET</strong> beside
+    <strong>Forgot password?</strong> to start the password reset procedure.</p>
+<p><a th:href="${signInUrl}">Go to sign in</a></p>
+<p>If you did not request this change, contact the TTAurora administrator at
+    <a th:href="|tel:${administratorPhone}|" th:text="${administratorPhone}">administrator phone</a>.</p>
+</body>
+</html>

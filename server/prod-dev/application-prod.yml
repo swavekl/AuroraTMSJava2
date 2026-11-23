@@ -135,6 +135,7 @@ server:
   port: 8443
 
 client.host.url: https://ttaurora.com:443
+account.email-change.admin-phone: "+1-630-251-8860"
 deploymentType: local
 local.repository.root.path: /filerepository
 

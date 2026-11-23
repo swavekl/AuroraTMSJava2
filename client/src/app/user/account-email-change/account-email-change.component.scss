@@ -1,0 +1,44 @@
+.email-change-page {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0;
+}
+
+.email-change-toolbar {
+  box-sizing: border-box;
+  width: 100%;
+  height: 56px;
+  min-height: 56px;
+  padding: 0;
+  background-color: transparent;
+}
+
+.email-change-content {
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 350px;
+  margin: 24px auto 0;
+}
+
+.page-title {
+  margin: 0 0 8px;
+  text-align: center;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.error-message {
+  color: #b00020;
+}
+
+.confirmation-copy {
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.form-actions {
+  width: 100%;
+  margin-top: 8px;
+}

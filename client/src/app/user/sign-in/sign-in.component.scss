@@ -8,3 +8,26 @@
 .sign-in-field {
   width: 290px;
 }
+
+.sign-in-actions {
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 360px;
+  margin: 12px auto 0;
+}
+
+.sign-in-action-row {
+  min-height: 72px;
+}
+
+.sign-in-action-prompt {
+  min-width: 0;
+}
+
+.sign-in-action-link {
+  box-sizing: border-box;
+  width: 132px;
+  min-width: 132px;
+  height: 48px;
+  text-align: center;
+}

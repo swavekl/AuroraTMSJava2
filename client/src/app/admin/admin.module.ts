@@ -24,6 +24,7 @@ import {AdminRoutingModule} from './admin-routing.module';
 import {AdminRatingsComponent} from './admin-ratings/admin-ratings.component';
 import {AdminRatingsContainerComponent} from './admin-ratings/admin-ratings-container.component';
 import {RolesDialogComponent} from './groups-dialog/roles-dialog.component';
+import {AccountEmailChangeReviewComponent} from './account-email-change-review/account-email-change-review.component';
 
 @NgModule({
   declarations: [
@@ -31,7 +32,8 @@ import {RolesDialogComponent} from './groups-dialog/roles-dialog.component';
     AdminRatingsContainerComponent,
     UserListComponent,
     OktaUserStatusPipe,
-    RolesDialogComponent
+    RolesDialogComponent,
+    AccountEmailChangeReviewComponent
   ],
   imports: [
     CommonModule,

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Account email change request</title>
+</head>
+<body>
+<h2>Account email change request</h2>
+
+<p><strong th:text="|${firstName} ${lastName}|">Requester name</strong> requested a change to the primary email address.</p>
+<p>Phone number provided: <strong th:text="${phone}">phone</strong></p>
+<p>Requested new email: <strong th:text="${newEmail}">new email</strong></p>
+
+<div th:if="${matchType == 'EXACT'}">
+    <h3>We found the exact match.</h3>
+    <p>Current account email: <strong th:text="${currentEmail}">current email</strong></p>
+    <p>Please call the phone number already stored on the account to verify the request before approving it.</p>
+</div>
+<div th:if="${matchType == 'MULTIPLE'}">
+    <h3>Multiple accounts matched the submitted name and phone number.</h3>
+    <p>Review the request and identify the correct account before making a decision.</p>
+</div>
+<div th:if="${matchType == 'NONE'}">
+    <h3>No exact account match was found.</h3>
+    <p>The review page may show accounts with the same name. Identify the correct account before making a decision.</p>
+</div>
+
+<table border="0" cellpadding="0" cellspacing="0">
+    <tbody>
+    <tr>
+        <td align="center" style="height:39px;padding-top:24px;padding-bottom:8px">
+            <a th:href="${reviewUrl}" style="text-decoration:none">
+                <span style="display: block; padding: 9px 32px 7px 31px; border: 1px solid #673ab7; text-align: center; color: #ffffff; border-radius: 3px; background-color: #673ab7;">Review Request</span>
+            </a>
+        </td>
+    </tr>
+    </tbody>
+</table>
+<p>The review link contains only the request ID. Sign in as an administrator to review and decide the request.</p>
+</body>
+</html>

@@ -1,0 +1,58 @@
+.email-change-review-page {
+  padding: 24px 16px;
+}
+
+.email-change-review-card {
+  width: min(100%, 760px);
+  box-sizing: border-box;
+  padding: 20px;
+}
+
+.request-summary,
+.account-summary,
+.candidate-section {
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  padding-top: 12px;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0 0 4px;
+}
+
+.candidate-card {
+  box-sizing: border-box;
+  padding: 16px;
+}
+
+.candidate-card button {
+  flex-shrink: 0;
+}
+
+.decision-actions button {
+  min-width: 140px;
+}
+
+.error-message {
+  color: #b00020;
+}
+
+@media (max-width: 599px) {
+  .email-change-review-page {
+    padding: 12px 8px;
+  }
+
+  .email-change-review-card {
+    padding: 16px;
+  }
+
+  .candidate-card button {
+    width: 100%;
+  }
+
+  .decision-actions button {
+    width: auto;
+    min-width: 112px;
+  }
+}
