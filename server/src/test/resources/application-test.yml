@@ -79,6 +79,12 @@ server.ssl:
 client.host.url: https://swaveklaptop:4200
 account.email-change.admin-phone: "+1-630-251-8860"
 
+password-reset:
+  source-limit-window: PT5M
+  source-limit-max-requests: 20
+  account-limit-window: PT15M
+  account-limit-max-requests: 5
+
 auroratms.disable.dailyjob : true;
 
 justgo:

@@ -3,6 +3,7 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {AuthenticationService} from '../authentication.service';
 import {CrossFieldErrorMatcher} from '../cross-field-error-matcher/cross-field-error-matcher';
 import {PasswordCriteria} from '../password-criteria';
+import {LinearProgressBarService} from '../../shared/linear-progress-bar/linear-progress-bar.service';
 
 @Component({
     selector: 'app-reset-password',
@@ -22,10 +23,12 @@ export class ResetPasswordComponent implements OnInit {
   showPassword2: boolean = false;
 
   errorMessage: string = null;
+  submitting: boolean = false;
 
   constructor(private activatedRoute: ActivatedRoute,
               private router: Router,
-              private authenticationService: AuthenticationService) {
+              private authenticationService: AuthenticationService,
+              private linearProgressBarService: LinearProgressBarService) {
   }
 
   ngOnInit(): void {
@@ -33,25 +36,35 @@ export class ResetPasswordComponent implements OnInit {
   }
 
   resetPassword() {
+    if (this.submitting) {
+      return;
+    }
+
+    this.submitting = true;
     this.errorMessage = null;
+    this.linearProgressBarService.startProgress();
     this.authenticationService.resetPassword(this.resetPasswordToken, this.password)
       .subscribe(
       data => {
         // console.log ('reset password data', data);
         const succeeded: boolean = (data && data?.status === 'SUCCESS');
         if (data?.status === 'ERROR') {
-          this.errorMessage = data?.errorMessage;
+          this.errorMessage = data?.errorMessage || 'We could not reset your password. Please try again.';
         } else {
           this.router.navigate(['/ui/resetpasswordresult/', succeeded]);
         }
+        this.submitting = false;
+        this.linearProgressBarService.endProgress();
       },
       error => {
         try {
           const msg = JSON.parse(error.error.text);
-          this.errorMessage = msg.errorSummary;
+          this.errorMessage = msg.errorSummary || 'We could not reset your password. Please try again.';
         } catch (e) {
-          this.errorMessage = error.error;
+          this.errorMessage = error?.error || 'We could not reset your password. Please try again.';
         }
+        this.submitting = false;
+        this.linearProgressBarService.endProgress();
       }
     );
   }

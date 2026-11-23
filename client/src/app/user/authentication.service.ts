@@ -363,8 +363,18 @@ export class AuthenticationService {
     return this.http.get(url)
       .pipe(
         map((response: any) => {
-          // console.log('forgotpassword response', response);
+          const errorMessage = response?.errorMessage || response?.message || '';
+          if (response?.status === 'ERROR' && errorMessage.includes('Resource not found')) {
+            return {...response, errorCode: 'USER_NOT_FOUND'};
+          }
           return response;
+        }),
+        catchError((error: HttpErrorResponse) => {
+          const errorMessage = error?.error?.errorMessage || error?.error?.message || error?.error || '';
+          if (typeof errorMessage === 'string' && errorMessage.includes('Resource not found')) {
+            return of({status: 'ERROR', errorCode: 'USER_NOT_FOUND'});
+          }
+          return throwError(error);
         })
       );
   }

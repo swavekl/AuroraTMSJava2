@@ -169,3 +169,9 @@ account-verification:
   account-retention: P30D
   staged-account-retention: PT1H
   consumed-retention: P30D
+
+password-reset:
+  source-limit-window: PT5M
+  source-limit-max-requests: 20
+  account-limit-window: PT15M
+  account-limit-max-requests: 5

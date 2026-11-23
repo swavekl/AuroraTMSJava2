@@ -1,6 +1,7 @@
 package com.auroratms.users;
 
 import com.auroratms.AbstractOktaController;
+import com.auroratms.profile.UserProfile;
 import com.auroratms.profile.UserProfileExt;
 import com.auroratms.profile.UserProfileExtService;
 import com.auroratms.profile.UserProfileService;
@@ -24,12 +25,15 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("api/users")
@@ -41,13 +45,22 @@ public class UsersController extends AbstractOktaController {
     private UserProfileExtService userProfileExtService;
 
     @Autowired
+    private UserProfileService userProfileService;
+
+    @Autowired
     private EmailService emailService;
 
     @Autowired
     private EmailVerificationService emailVerificationService;
 
+    @Autowired
+    private PasswordResetRequestLimiter passwordResetRequestLimiter;
+
     @Value("${client.host.url}")
     private String clientHostUrl;
+
+    @Value("${spring.mail.username}")
+    private String administratorEmail;
 
     /**
      * Starts public self-registration with application-managed email verification:
@@ -469,16 +482,100 @@ public class UsersController extends AbstractOktaController {
     @GetMapping("/forgotpassword/{email}")
     @PreAuthorize("permitAll()")
     @ResponseBody
-    public String forgotPasswordStart(@PathVariable String email) {
-        try {
-            logger.info("Starting Forgot password flow.  Emailing instructions to " + email);
-            UserCredApi userCredApi = new UserCredApi(this.getClient());
-            ForgotPasswordResponse response = userCredApi.forgotPassword(email, true);
-            return "{ \"status\": \"SUCCESS\" }";
-        } catch (Exception e) {
-            logger.error("Error starting forgot password flow ", e);
-            return "{ \"status\": \"ERROR\" , \"errorMessage\": \"%s\"}".formatted(e.getMessage());
+    public String forgotPasswordStart(@PathVariable String email, HttpServletRequest servletRequest) {
+        String normalizedEmail = email == null ? "" : email.trim();
+        String requestId = UUID.randomUUID().toString();
+        if (!passwordResetRequestLimiter.allowRequest(servletRequest.getRemoteAddr(), normalizedEmail)) {
+            logger.info("Password reset request rate-limited requestId={} email={}", requestId, normalizedEmail);
+            return "{\"status\":\"ERROR\",\"errorCode\":\"RESET_REQUEST_FAILED\"}";
         }
+
+        String firstName = null;
+        String lastName = null;
+        try {
+            UserProfile userProfile = userProfileService.getUserProfileForEmail(normalizedEmail);
+            if (userProfile != null) {
+                firstName = userProfile.getFirstName();
+                lastName = userProfile.getLastName();
+            }
+        } catch (Exception lookupError) {
+            logger.debug("Could not load profile details for password reset request", lookupError);
+        }
+        logger.info("Starting forgot password flow requestId={} email={} firstName={} lastName={}",
+                requestId, normalizedEmail, firstName, lastName);
+
+        ForgotPasswordResponse response;
+        try {
+            UserCredApi userCredApi = new UserCredApi(this.getClient());
+            response = userCredApi.forgotPassword(normalizedEmail, false);
+        } catch (Exception oktaError) {
+            if (containsResourceNotFound(oktaError)) {
+                logger.info("Password reset account not found requestId={} email={}", requestId, normalizedEmail);
+                return "{\"status\":\"ERROR\",\"errorCode\":\"USER_NOT_FOUND\"}";
+            }
+            logger.error("Okta password reset request failed requestId={} email={} causeType={}",
+                    requestId, normalizedEmail, oktaError.getClass().getSimpleName());
+            return "{\"status\":\"ERROR\",\"errorCode\":\"RESET_REQUEST_FAILED\"}";
+        }
+
+        try {
+            String recoveryToken = extractRecoveryToken(response.getResetPasswordUrl());
+            String resetUrl = clientHostUrl + "/ui/resetpassword/"
+                    + URLEncoder.encode(recoveryToken, StandardCharsets.UTF_8).replace("+", "%20");
+            Map<String, Object> model = new HashMap<>();
+            model.put("firstName", StringUtils.defaultIfBlank(firstName, "there"));
+            model.put("resetUrl", resetUrl);
+            emailService.sendMessageUsingThymeleafTemplate(normalizedEmail, null, "Reset your TTAurora password",
+                    "user-password-reset/reset-password", model);
+            return "{ \"status\": \"SUCCESS\" }";
+        } catch (Exception deliveryError) {
+            logger.error("Could not complete password reset request requestId={} email={} causeType={}",
+                    requestId, normalizedEmail, deliveryError.getClass().getSimpleName());
+            return "{\"status\":\"ERROR\",\"errorCode\":\"RESET_REQUEST_FAILED\"}";
+        }
+    }
+
+    /** Extracts the Okta recovery token from the reset URL returned by Forgot Password. */
+    private String extractRecoveryToken(String resetPasswordUrl) {
+        if (StringUtils.isBlank(resetPasswordUrl)) {
+            throw new IllegalStateException("Okta did not return a password reset URL");
+        }
+        URI resetUri = URI.create(resetPasswordUrl);
+        URI oktaUri = URI.create(oktaServiceBase);
+        if (!"https".equalsIgnoreCase(resetUri.getScheme())
+                || !StringUtils.equalsIgnoreCase(resetUri.getHost(), oktaUri.getHost())) {
+            throw new IllegalStateException("Okta returned a reset URL for an unexpected host");
+        }
+
+        String rawQuery = resetUri.getRawQuery();
+        if (rawQuery != null) {
+            for (String parameter : rawQuery.split("&")) {
+                String[] pair = parameter.split("=", 2);
+                if (pair.length == 2 && ("token".equals(pair[0]) || "recoveryToken".equals(pair[0]))) {
+                    return URLDecoder.decode(pair[1].replace("+", "%2B"), StandardCharsets.UTF_8);
+                }
+            }
+        }
+
+        String rawPath = resetUri.getRawPath();
+        if (StringUtils.isNotBlank(rawPath)) {
+            int slash = rawPath.lastIndexOf('/');
+            if (slash >= 0 && slash + 1 < rawPath.length()) {
+                return URLDecoder.decode(rawPath.substring(slash + 1).replace("+", "%2B"), StandardCharsets.UTF_8);
+            }
+        }
+        throw new IllegalStateException("Okta returned a reset URL without a recovery token");
+    }
+
+    private boolean containsResourceNotFound(Throwable error) {
+        Throwable current = error;
+        while (current != null) {
+            if (current.getMessage() != null && current.getMessage().contains("Resource not found")) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     @PostMapping("/resetpassword")
@@ -488,12 +585,15 @@ public class UsersController extends AbstractOktaController {
         String status = "ERROR";
         try {
             logger.info("Resetting password for user");
-            String stateToken = verifyRecoveryToken (userRegistration.getResetPasswordToken());
+            RecoveryState recoveryState = verifyRecoveryToken(userRegistration.getResetPasswordToken());
 
-            String result = answerRecoveryQuestion(stateToken, "spinach");
+            String result = answerRecoveryQuestion(recoveryState.stateToken(), "spinach");
             logger.info("Recover question answered result is " + result);
             if ("PASSWORD_RESET".equals(result)) {
-                status = resetPasswordInternal(stateToken, userRegistration.getPassword());
+                status = resetPasswordInternal(recoveryState.stateToken(), userRegistration.getPassword());
+                if ("SUCCESS".equals(status)) {
+                    sendPasswordResetSuccessNotifications(recoveryState);
+                }
             }
             logger.info("Reset password status " + status);
         } catch (Exception e) {
@@ -509,7 +609,7 @@ public class UsersController extends AbstractOktaController {
      * @param resetPasswordToken
      * @return
      */
-    private String verifyRecoveryToken(String resetPasswordToken) throws IOException {
+    private RecoveryState verifyRecoveryToken(String resetPasswordToken) throws IOException {
         String url = oktaServiceBase + "/api/v1/authn/recovery/token";
         ObjectMapper objectMapper = new ObjectMapper();
         ObjectNode topLevelObjectNode = objectMapper.createObjectNode();
@@ -522,19 +622,66 @@ public class UsersController extends AbstractOktaController {
                 new TypeReference<Map<String, Object>>() {
                 });
         String stateToken = jsonMap.get("stateToken").toString();
+        String email = null;
+        String firstName = null;
+        String lastName = null;
         Map<String, Object>  embedded = (Map<String, Object>) jsonMap.get("_embedded");
         if (embedded != null) {
             Map<String, Object> user = (Map<String, Object>) embedded.get("user");
-            Map<String, Object> profile = (Map<String, Object>) user.get("profile");
-            String login = (String) profile.get("login");
-            String firstName = (String) profile.get("firstName");
-            String lastName = (String) profile.get("lastName");
-            logger.info("Verified recoveryToken for user " + login + ", " + lastName + ", " + firstName);
+            if (user != null) {
+                Map<String, Object> profile = (Map<String, Object>) user.get("profile");
+                if (profile != null) {
+                    email = (String) profile.get("email");
+                    if (StringUtils.isBlank(email)) {
+                        email = (String) profile.get("login");
+                    }
+                    firstName = (String) profile.get("firstName");
+                    lastName = (String) profile.get("lastName");
+                }
+            }
         }
 
-        // convert sessionToken into to accessToken
-        return stateToken;
+        logger.info("Verified password recovery token for email={}, firstName={}, lastName={}",
+                email, firstName, lastName);
+        return new RecoveryState(stateToken, email, firstName, lastName);
     }
+
+    /** Sends separate user and administrator notices after Okta confirms the password change. */
+    private void sendPasswordResetSuccessNotifications(RecoveryState recoveryState) {
+        Map<String, Object> userModel = new HashMap<>();
+        userModel.put("firstName", StringUtils.defaultIfBlank(recoveryState.firstName(), "there"));
+        userModel.put("email", recoveryState.email());
+        try {
+            emailService.sendMessageUsingThymeleafTemplate(recoveryState.email(), null,
+                    "Your TTAurora password was changed", "user-password-reset/password-reset-success", userModel);
+            logger.info("Sent password reset success confirmation to {}", recoveryState.email());
+        } catch (Exception mailError) {
+            logger.error("Could not send password reset success confirmation to user={} ({}).",
+                    recoveryState.email(), mailError.getClass().getSimpleName());
+        }
+
+        if (StringUtils.isBlank(administratorEmail)
+                || StringUtils.equalsIgnoreCase(administratorEmail.trim(), recoveryState.email())) {
+            return;
+        }
+
+        Map<String, Object> administratorModel = new HashMap<>();
+        administratorModel.put("firstName", recoveryState.firstName());
+        administratorModel.put("lastName", recoveryState.lastName());
+        administratorModel.put("email", recoveryState.email());
+        administratorModel.put("completedAt", new Date());
+        try {
+            emailService.sendMessageUsingThymeleafTemplate(administratorEmail, null,
+                    "TTAurora password reset completed", "user-password-reset/admin-password-reset-success",
+                    administratorModel);
+            logger.info("Sent password reset success notification to the administrator mailbox");
+        } catch (Exception mailError) {
+            logger.error("Could not send password reset success notification to the administrator ({}).",
+                    mailError.getClass().getSimpleName());
+        }
+    }
+
+    private record RecoveryState(String stateToken, String email, String firstName, String lastName) { }
 
     /**
      *

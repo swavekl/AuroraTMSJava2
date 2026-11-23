@@ -1,13 +1,13 @@
 <p style="text-align: center; margin-top: 20px;" class="mat-h1">Sign in</p>
 <form name="form" (ngSubmit)="f.form.valid && login()" #f="ngForm" novalidate>
   <div fxLayout="column" fxLayoutAlign="start stretch"  style="border: 0px solid red;">
-    <div fxLayout="row" fxLayoutAlign="start center" style="border: 0px solid greenyellow;">
+    <div fxLayout="row" fxLayoutAlign="center center" style="border: 0px solid greenyellow;">
       <mat-form-field class="sign-in-field">
         <input matInput type="email" placeholder="Email" name="email" [(ngModel)]="email" required>
         <mat-error>This field is required</mat-error>
       </mat-form-field>
     </div>
-    <div fxLayout="row" fxLayoutAlign="start center" style="border: 0px solid green;">
+    <div fxLayout="row" fxLayoutAlign="center center" style="border: 0px solid green;">
       <mat-form-field class="sign-in-field">
         <input matInput [type]="!showPassword ? 'password' : 'text'"
                placeholder="Password" name="password" [(ngModel)]="password" required>
