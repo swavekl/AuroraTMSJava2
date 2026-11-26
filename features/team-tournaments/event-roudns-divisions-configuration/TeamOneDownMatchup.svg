@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 735" role="img" aria-labelledby="title description">
+  <title id="title">One Down Team Matchups</title>
+  <desc id="description">Five rating divisions with eight teams each. Green arrows show One Down matchups between position p and position 9 minus p in the next division. Division A positions 5 through 8 and Division E positions 1 through 4 receive byes.</desc>
+  <defs>
+    <marker id="match-arrow" markerWidth="16" markerHeight="16" refX="8" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M 0 0 L 16 8 L 0 16 z" fill="#169447" />
+    </marker>
+    <marker id="snake-arrow" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#30343b" />
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #20242a; }
+      .title { font-size: 25px; font-weight: 700; }
+      .subtitle { font-size: 14px; fill: #59616b; }
+      .division-label { font-size: 17px; font-weight: 700; }
+      .seed { font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+      .band { fill: #fff; stroke: #22272e; stroke-width: 3; }
+      .team { fill: #fff; stroke: #e3343f; stroke-width: 4; }
+      .match { fill: none; stroke: #169447; stroke-width: 2.5; stroke-linecap: round; marker-end: url(#match-arrow); }
+      .snake { fill: none; stroke: #30343b; stroke-width: 3; stroke-linecap: round; marker-end: url(#snake-arrow); }
+      .legend { font-size: 14px; }
+      .bye { font-size: 12px; font-weight: 700; fill: #69717a; text-anchor: middle; }
+      .note { font-size: 13px; fill: #59616b; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="735" fill="#fff" />
+  <text class="title" x="36" y="35">One Down Team Matchups</text>
+  <text class="subtitle" x="36" y="59">Each matchup pairs position p with position 9 - p in the next division; the snake layout aligns those positions vertically.</text>
+
+  <!-- Division bands and seeded team positions. -->
+  <g aria-label="Division A, seeds 1 through 8">
+    <text class="division-label" x="28" y="86">Division A</text>
+    <rect class="band" x="175" y="70" width="790" height="54" rx="2" />
+    <g>
+      <rect class="team" x="196" y="77" width="78" height="40" rx="2" /><text class="seed" x="235" y="97">1 [1]</text>
+      <rect class="team" x="288" y="77" width="78" height="40" rx="2" /><text class="seed" x="327" y="97">2 [2]</text>
+      <rect class="team" x="380" y="77" width="78" height="40" rx="2" /><text class="seed" x="419" y="97">3 [3]</text>
+      <rect class="team" x="472" y="77" width="78" height="40" rx="2" /><text class="seed" x="511" y="97">4 [4]</text>
+      <rect class="team" x="564" y="77" width="78" height="40" rx="2" /><text class="seed" x="603" y="97">5 [5]</text>
+      <rect class="team" x="656" y="77" width="78" height="40" rx="2" /><text class="seed" x="695" y="97">6 [6]</text>
+      <rect class="team" x="748" y="77" width="78" height="40" rx="2" /><text class="seed" x="787" y="97">7 [7]</text>
+      <rect class="team" x="840" y="77" width="78" height="40" rx="2" /><text class="seed" x="879" y="97">8 [8]</text>
+    </g>
+  </g>
+
+  <g aria-label="Division B, seeds 16 through 9">
+    <text class="division-label" x="28" y="196">Division B</text>
+    <rect class="band" x="175" y="180" width="790" height="54" rx="2" />
+    <g>
+      <rect class="team" x="196" y="187" width="78" height="40" rx="2" /><text class="seed" x="235" y="207">16 [8]</text>
+      <rect class="team" x="288" y="187" width="78" height="40" rx="2" /><text class="seed" x="327" y="207">15 [7]</text>
+      <rect class="team" x="380" y="187" width="78" height="40" rx="2" /><text class="seed" x="419" y="207">14 [6]</text>
+      <rect class="team" x="472" y="187" width="78" height="40" rx="2" /><text class="seed" x="511" y="207">13 [5]</text>
+      <rect class="team" x="564" y="187" width="78" height="40" rx="2" /><text class="seed" x="603" y="207">12 [4]</text>
+      <rect class="team" x="656" y="187" width="78" height="40" rx="2" /><text class="seed" x="695" y="207">11 [3]</text>
+      <rect class="team" x="748" y="187" width="78" height="40" rx="2" /><text class="seed" x="787" y="207">10 [2]</text>
+      <rect class="team" x="840" y="187" width="78" height="40" rx="2" /><text class="seed" x="879" y="207">9 [1]</text>
+    </g>
+  </g>
+
+  <g aria-label="Division C, seeds 17 through 24">
+    <text class="division-label" x="28" y="306">Division C</text>
+    <rect class="band" x="175" y="290" width="790" height="54" rx="2" />
+    <g>
+      <rect class="team" x="196" y="297" width="78" height="40" rx="2" /><text class="seed" x="235" y="317">17 [1]</text>
+      <rect class="team" x="288" y="297" width="78" height="40" rx="2" /><text class="seed" x="327" y="317">18 [2]</text>
+      <rect class="team" x="380" y="297" width="78" height="40" rx="2" /><text class="seed" x="419" y="317">19 [3]</text>
+      <rect class="team" x="472" y="297" width="78" height="40" rx="2" /><text class="seed" x="511" y="317">20 [4]</text>
+      <rect class="team" x="564" y="297" width="78" height="40" rx="2" /><text class="seed" x="603" y="317">21 [5]</text>
+      <rect class="team" x="656" y="297" width="78" height="40" rx="2" /><text class="seed" x="695" y="317">22 [6]</text>
+      <rect class="team" x="748" y="297" width="78" height="40" rx="2" /><text class="seed" x="787" y="317">23 [7]</text>
+      <rect class="team" x="840" y="297" width="78" height="40" rx="2" /><text class="seed" x="879" y="317">24 [8]</text>
+    </g>
+  </g>
+
+  <g aria-label="Division D, seeds 32 through 25">
+    <text class="division-label" x="28" y="416">Division D</text>
+    <rect class="band" x="175" y="400" width="790" height="54" rx="2" />
+    <g>
+      <rect class="team" x="196" y="407" width="78" height="40" rx="2" /><text class="seed" x="235" y="427">32 [8]</text>
+      <rect class="team" x="288" y="407" width="78" height="40" rx="2" /><text class="seed" x="327" y="427">31 [7]</text>
+      <rect class="team" x="380" y="407" width="78" height="40" rx="2" /><text class="seed" x="419" y="427">30 [6]</text>
+      <rect class="team" x="472" y="407" width="78" height="40" rx="2" /><text class="seed" x="511" y="427">29 [5]</text>
+      <rect class="team" x="564" y="407" width="78" height="40" rx="2" /><text class="seed" x="603" y="427">28 [4]</text>
+      <rect class="team" x="656" y="407" width="78" height="40" rx="2" /><text class="seed" x="695" y="427">27 [3]</text>
+      <rect class="team" x="748" y="407" width="78" height="40" rx="2" /><text class="seed" x="787" y="427">26 [2]</text>
+      <rect class="team" x="840" y="407" width="78" height="40" rx="2" /><text class="seed" x="879" y="427">25 [1]</text>
+    </g>
+  </g>
+
+  <g aria-label="Division E, seeds 33 through 40">
+    <text class="division-label" x="28" y="526">Division E</text>
+    <rect class="band" x="175" y="510" width="790" height="54" rx="2" />
+    <g>
+      <rect class="team" x="196" y="517" width="78" height="40" rx="2" /><text class="seed" x="235" y="537">33 [1]</text>
+      <rect class="team" x="288" y="517" width="78" height="40" rx="2" /><text class="seed" x="327" y="537">34 [2]</text>
+      <rect class="team" x="380" y="517" width="78" height="40" rx="2" /><text class="seed" x="419" y="537">35 [3]</text>
+      <rect class="team" x="472" y="517" width="78" height="40" rx="2" /><text class="seed" x="511" y="537">36 [4]</text>
+      <rect class="team" x="564" y="517" width="78" height="40" rx="2" /><text class="seed" x="603" y="537">37 [5]</text>
+      <rect class="team" x="656" y="517" width="78" height="40" rx="2" /><text class="seed" x="695" y="537">38 [6]</text>
+      <rect class="team" x="748" y="517" width="78" height="40" rx="2" /><text class="seed" x="787" y="537">39 [7]</text>
+      <rect class="team" x="840" y="517" width="78" height="40" rx="2" /><text class="seed" x="879" y="537">40 [8]</text>
+    </g>
+  </g>
+
+    <g aria-label="One Down match pairings">
+    <path class="match" d="M 235 119 C 235 137, 235 156, 235 179" />
+    <path class="match" d="M 327 119 C 327 137, 327 156, 327 179" />
+    <path class="match" d="M 419 119 C 419 137, 419 156, 419 179" />
+    <path class="match" d="M 511 119 C 511 137, 511 156, 511 179" />
+    <path class="match" d="M 603 229 C 603 247, 603 266, 603 289" />
+    <path class="match" d="M 695 229 C 695 247, 695 266, 695 289" />
+    <path class="match" d="M 787 229 C 787 247, 787 266, 787 289" />
+    <path class="match" d="M 879 229 C 879 247, 879 266, 879 289" />
+    <path class="match" d="M 235 339 C 235 357, 235 376, 235 399" />
+    <path class="match" d="M 327 339 C 327 357, 327 376, 327 399" />
+    <path class="match" d="M 419 339 C 419 357, 419 376, 419 399" />
+    <path class="match" d="M 511 339 C 511 357, 511 376, 511 399" />
+    <path class="match" d="M 603 449 C 603 467, 603 486, 603 509" />
+    <path class="match" d="M 695 449 C 695 467, 695 486, 695 509" />
+    <path class="match" d="M 787 449 C 787 467, 787 486, 787 509" />
+    <path class="match" d="M 879 449 C 879 467, 879 486, 879 509" />
+  </g>
+  <g aria-label="Bye positions">
+    <text class="bye" x="603" y="145">BYE</text>
+    <text class="bye" x="695" y="145">BYE</text>
+    <text class="bye" x="787" y="145">BYE</text>
+    <text class="bye" x="879" y="145">BYE</text>
+    <text class="bye" x="235" y="580">BYE</text>
+    <text class="bye" x="327" y="580">BYE</text>
+    <text class="bye" x="419" y="580">BYE</text>
+    <text class="bye" x="511" y="580">BYE</text>
+  </g>
+<!-- Snake seed order continues around alternating row ends. -->
+  <g aria-label="Snake seed order">
+    <path class="snake" d="M 965 82 C 1012 101, 1012 177, 965 192" />
+    <path class="snake" d="M 175 192 C 128 211, 128 287, 175 302" />
+    <path class="snake" d="M 965 302 C 1012 321, 1012 397, 965 412" />
+    <path class="snake" d="M 175 412 C 128 431, 128 507, 175 522" />
+  </g>
+
+  <g transform="translate(36 600)" aria-label="Legend">
+    <rect class="team" x="0" y="-18" width="78" height="34" rx="2" />
+    <text class="seed" x="39" y="-1">5 [5]</text>
+    <text class="legend" x="96" y="4">Overall seed [position within division]</text>
+    <text class="note" x="0" y="34">[position] is the team's rank within its division; A, C, E count left-to-right, B, D right-to-left.</text>
+    <path class="match" d="M 0 63 H 58" />
+    <text class="legend" x="72" y="68">One Down matchup: position p plays position 9 - p below</text>
+    <path class="snake" d="M 575 63 H 633" />
+    <text class="legend" x="647" y="68">Snake seed order continues at row end</text>
+    <text class="note" x="0" y="96">BYE positions: Division A 5–8 and Division E 1–4.</text>
+  </g>
+
+</svg>

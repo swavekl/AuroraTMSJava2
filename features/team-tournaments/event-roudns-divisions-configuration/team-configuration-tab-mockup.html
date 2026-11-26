@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Round Match Sequence Mockup</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --purple: #673ab7;
+      --purple-dark: #512da8;
+      --purple-pale: #f3effa;
+      --ink: #25232b;
+      --muted: #686572;
+      --line: #ddd9e4;
+      --canvas: #f7f6f9;
+      font-family: Roboto, "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 1024px;
+      color: var(--ink);
+      background: var(--canvas);
+    }
+
+    .app-bar {
+      height: 58px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 0 26px;
+      color: white;
+      background: var(--purple);
+      box-shadow: 0 2px 5px #0002;
+    }
+
+    .menu { font-size: 22px; line-height: 1; }
+    .brand { font-size: 17px; font-weight: 600; }
+    .account { margin-left: auto; font-size: 14px; }
+
+    .page {
+      width: min(1480px, calc(100% - 48px));
+      margin: 22px auto 40px;
+      background: #fff;
+      border: 1px solid #ebe8ef;
+      box-shadow: 0 3px 12px #2820310d;
+    }
+
+    .page-toolbar {
+      min-height: 64px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      background: #fbfafc;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .event-title { font-size: 18px; font-weight: 600; }
+    .toolbar-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    button {
+      min-height: 38px;
+      padding: 0 17px;
+      border: 1px solid #d2ced9;
+      border-radius: 5px;
+      color: var(--ink);
+      background: white;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary {
+      color: white;
+      background: var(--purple);
+      border-color: var(--purple);
+      box-shadow: 0 2px 4px #0002;
+    }
+
+    button.primary:hover { background: var(--purple-dark); }
+    button.small { min-height: 32px; padding: 0 11px; font-size: 13px; }
+
+    .tabs {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid var(--line);
+      padding: 0 20px;
+      overflow-x: auto;
+    }
+
+    .tab {
+      min-width: 142px;
+      padding: 18px 14px 15px;
+      text-align: center;
+      color: #514d59;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .tab.active {
+      color: var(--purple);
+      font-weight: 700;
+      border-bottom: 3px solid var(--purple);
+    }
+
+    .tab.team-tab::after {
+      content: "TEAM EVENT";
+      display: block;
+      margin-top: 3px;
+      color: #807b88;
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: .06em;
+    }
+
+    main { padding: 24px; }
+
+    .intro {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin: 0 0 20px;
+    }
+
+    .intro-icon {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--purple);
+      background: var(--purple-pale);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    h1 { margin: 0 0 5px; font-size: 22px; font-weight: 600; }
+    .intro p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(310px, 380px) minmax(600px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .left-column { display: grid; gap: 16px; }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      box-shadow: 0 2px 6px #26202f0a;
+    }
+
+    .card-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid #efedf2;
+    }
+
+    .card-header h2 { margin: 0; font-size: 16px; font-weight: 650; }
+    .card-header p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .card-body { padding: 16px 18px 18px; }
+
+    .field { margin-bottom: 15px; }
+    .field:last-child { margin-bottom: 0; }
+
+    label, .field-label {
+      display: block;
+      margin-bottom: 6px;
+      color: #494551;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid #cfcbd5;
+      border-radius: 4px;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+      font-size: 14px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid #bba8e0;
+      border-color: var(--purple);
+    }
+
+    textarea { min-height: 82px; resize: vertical; line-height: 1.4; }
+    .hint { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+
+    .preset-select { border-color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); }
+    .preset-callout {
+      padding: 10px 11px;
+      border-left: 3px solid var(--purple);
+      border-radius: 3px;
+      color: #4f4960;
+      background: var(--purple-pale);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .sequence-card { min-width: 0; }
+    .sequence-head .card-header { padding-bottom: 4px; border: 0; }
+    .sequence-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 14px; padding: 0 18px; }
+    .sequence-toolbar .add-match { margin-left: auto; }
+    .format-picker { width: 330px; margin: 0; }
+    .format-picker select { min-height: 38px; }
+    .table-wrap { overflow-x: auto; padding: 0 18px; }
+
+    table { width: 100%; border-collapse: collapse; min-width: 690px; }
+    th {
+      padding: 10px 8px;
+      color: #625d69;
+      background: #faf9fb;
+      border-top: 1px solid #ece9f0;
+      border-bottom: 1px solid #ece9f0;
+      text-align: left;
+      font-size: 11px;
+      letter-spacing: .035em;
+      text-transform: uppercase;
+    }
+
+    td { padding: 9px 8px; border-bottom: 1px solid #eeecf1; vertical-align: middle; }
+    td select { min-height: 36px; padding: 6px 8px; font-size: 13px; }
+    .seq-num { width: 34px; color: #77727f; text-align: center; font-weight: 700; }
+    .match-kind { min-width: 116px; }
+    .role-control { min-width: 170px; }
+
+    .match-type {
+      display: inline-block;
+      min-width: 68px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      color: #5d4785;
+      background: var(--purple-pale);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    select.match-type-select {
+      width: 112px;
+      min-height: 34px;
+      padding: 5px 7px;
+      color: #5d4785;
+      background: var(--purple-pale);
+      border-color: #e4daF3;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .double-type { color: #17643e; background: #eaf6ee; }
+    .drag-handle {
+      min-height: 30px;
+      width: 30px;
+      padding: 0;
+      border: 0;
+      color: #625d69;
+      font-size: 21px;
+      line-height: 1;
+      cursor: grab;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    tr.dragging { opacity: .45; }
+    tr.drag-over { box-shadow: inset 0 2px var(--purple); }
+    .row-actions { display: flex; justify-content: center; }
+    .icon-button {
+      width: 34px;
+      min-height: 34px;
+      padding: 0;
+      color: #5f5a66;
+      font-size: 16px;
+    }
+    .icon-button:hover { color: #b3261e; background: #fff5f4; }
+
+    .footer-note { color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .mobile-hint { display: none; }
+    .round-context { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    .round-context strong { color: var(--ink); }
+
+    .custom-seed {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .custom-seed[hidden] { display: none; }
+    .custom-seed label { margin: 0; white-space: nowrap; }
+    .custom-seed select { width: 330px; min-height: 38px; font-size: 12px; }
+
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <span class="menu" aria-hidden="true">☰</span>
+    <span class="brand">TTAurora</span>
+    <span class="account">Tournament Director</span>
+  </header>
+
+  <div class="page">
+    <div class="page-toolbar">
+      <div><button type="button">Cancel</button></div>
+      <div class="event-title">TEAMS</div>
+      <div class="toolbar-actions"><button type="button" class="primary">Save</button></div>
+    </div>
+
+    <nav class="tabs" aria-label="Event configuration tabs">
+      <div class="tab">General Information</div>
+      <div class="tab">Fees</div>
+      <div class="tab active" aria-current="page">Rounds &amp; Divisions</div>
+      <div class="tab">Prizes</div>
+    </nav>
+
+    <main>
+      <div class="round-context">Editing round: <strong>Division Round Robin</strong></div>
+      <div class="workspace">
+        <aside class="left-column" aria-label="Team format settings">
+          <section class="card">
+            <div class="card-body">
+              <div class="field-grid">
+                <div class="field">
+                  <label for="lineup-size">Players required per team</label>
+                  <input id="lineup-size" type="number" value="3" min="1">
+                </div>
+                <div class="field">
+                  <label for="win-count">Team wins required</label>
+                  <input id="win-count" type="number" value="3" min="1">
+                </div>
+              </div>
+
+              <div class="field">
+                  <label for="completion">Completion policy</label>
+                  <select id="completion">
+                    <option selected>Stop when team match is decided</option>
+                    <option>Complete every scheduled match</option>
+                  </select>
+              </div>
+
+              <div class="field">
+                <label for="doubles-rule">Doubles participation</label>
+                <select id="doubles-rule">
+                  <option selected>Third player must play doubles</option>
+                  <option>Lineup players only</option>
+                  <option>Any roster players, including alternates</option>
+                </select>
+                <p class="hint">The Olympic preset requires player C (and Z) to participate in doubles.</p>
+              </div>
+
+              <div class="field">
+                <label for="captain-instructions">Captain instructions</label>
+                <textarea id="captain-instructions">Captains submit their singles order before the team match. The doubles lineup must include the third player.</textarea>
+                <p class="hint">Shown with the event details so teams know the method of play before the tournament.</p>
+              </div>
+            </div>
+          </section>
+        </aside>
+
+        <section class="card sequence-card" aria-labelledby="sequence-title">
+          <div class="sequence-head">
+            <div class="card-header">
+              <h2 id="sequence-title">Match Sequence</h2>
+            </div>
+          </div>
+          <div class="sequence-toolbar">
+            <div class="format-picker field">
+              <select id="format" class="preset-select" aria-label="Team match format">
+                <option value="TWO_PLAYER">2 Player — Best of 5 (4 singles + 1 doubles)</option>
+                <option value="WORLD_TEAM">3 Player — World Team (5 singles)</option>
+                <option value="OLYMPIC" selected>3 Player — Olympic (4 singles + 1 doubles)</option>
+                <option value="BEST_OF_7">3 Player — Best of 7 (6 singles + 1 doubles)</option>
+                  <option value="BEST_OF_9">3 Player — Best of 9 (Classic Swaythling Cup)</option>
+                <option value="CUSTOM">Custom</option>
+              </select>
+            </div>
+            <div class="custom-seed" id="custom-seed" hidden>
+              <label for="source-preset">Copy from:</label>
+              <select id="source-preset" aria-label="Preset to copy">
+                <option value="TWO_PLAYER">2 Player — Best of 5 (4 singles + 1 doubles)</option>
+                <option value="WORLD_TEAM">3 Player — World Team (5 singles)</option>
+                <option value="OLYMPIC" selected>3 Player — Olympic (4 singles + 1 doubles)</option>
+                <option value="BEST_OF_7">3 Player — Best of 7 (6 singles + 1 doubles)</option>
+                <option value="BEST_OF_9">3 Player — Best of 9 (Classic Swaythling Cup)</option>
+              </select>
+              <button type="button" id="copy-preset" class="small">Copy</button>
+            </div>
+            <button type="button" id="add-match" class="add-match">＋ Add match</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th aria-label="Drag to reorder"></th>
+                  <th>No.</th>
+                  <th>Match</th>
+                  <th>Team A participants</th>
+                  <th>Team B participants</th>
+                  <th>Games</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="match-row">
+                  <td><button type="button" class="drag-handle" draggable="true" aria-label="Drag match 1 to reorder">☰</button></td>
+                  <td class="seq-num">1</td>
+                  <td><select class="match-type-select" aria-label="Match 1 type"><option selected value="SINGLES">Singles</option><option value="DOUBLES">Doubles</option></select></td>
+                  <td class="participant-a"><select class="role-control" aria-label="Team A match 1 player"><option selected>A</option><option>B</option><option>C</option></select></td>
+                  <td class="participant-b"><select class="role-control" aria-label="Team B match 1 player"><option selected>X</option><option>Y</option><option>Z</option></select></td>
+                  <td><select aria-label="Match 1 games"><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td>
+                  <td><div class="row-actions"><button type="button" class="icon-button delete-match" aria-label="Delete match 1" title="Delete match">🗑</button></div></td>
+                </tr>
+                <tr class="match-row">
+                  <td><button type="button" class="drag-handle" draggable="true" aria-label="Drag match 2 to reorder">☰</button></td>
+                  <td class="seq-num">2</td>
+                  <td><select class="match-type-select" aria-label="Match 2 type"><option selected value="SINGLES">Singles</option><option value="DOUBLES">Doubles</option></select></td>
+                  <td class="participant-a"><select class="role-control" aria-label="Team A match 2 player"><option>A</option><option selected>B</option><option>C</option></select></td>
+                  <td class="participant-b"><select class="role-control" aria-label="Team B match 2 player"><option>X</option><option selected>Y</option><option>Z</option></select></td>
+                  <td><select aria-label="Match 2 games"><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td>
+                  <td><div class="row-actions"><button type="button" class="icon-button delete-match" aria-label="Delete match 2" title="Delete match">🗑</button></div></td>
+                </tr>
+                <tr class="match-row">
+                  <td><button type="button" class="drag-handle" draggable="true" aria-label="Drag match 3 to reorder">☰</button></td>
+                  <td class="seq-num">3</td>
+                  <td><select class="match-type-select" aria-label="Match 3 type"><option value="SINGLES">Singles</option><option selected value="DOUBLES">Doubles</option></select></td>
+                  <td class="participant-a"><select class="role-control" aria-label="Team A doubles pair"><option selected>C + A or B</option><option>A + B</option></select></td>
+                  <td class="participant-b"><select class="role-control" aria-label="Team B doubles pair"><option selected>Z + X or Y</option><option>X + Y</option></select></td>
+                  <td><select aria-label="Doubles match games"><option selected>Best of 3</option><option>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td>
+                  <td><div class="row-actions"><button type="button" class="icon-button delete-match" aria-label="Delete match 3" title="Delete match">🗑</button></div></td>
+                </tr>
+                <tr class="match-row">
+                  <td><button type="button" class="drag-handle" draggable="true" aria-label="Drag match 4 to reorder">☰</button></td>
+                  <td class="seq-num">4</td>
+                  <td><select class="match-type-select" aria-label="Match 4 type"><option selected value="SINGLES">Singles</option><option value="DOUBLES">Doubles</option></select></td>
+                  <td class="participant-a"><select class="role-control" aria-label="Team A match 4 player"><option selected>A or B (not in doubles)</option><option>A</option><option>B</option></select></td>
+                  <td class="participant-b"><select class="role-control" aria-label="Team B match 4 player"><option selected>Z</option><option>X</option><option>Y</option></select></td>
+                  <td><select aria-label="Match 4 games"><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td>
+                  <td><div class="row-actions"><button type="button" class="icon-button delete-match" aria-label="Delete match 4" title="Delete match">🗑</button></div></td>
+                </tr>
+                <tr class="match-row">
+                  <td><button type="button" class="drag-handle" draggable="true" aria-label="Drag match 5 to reorder">☰</button></td>
+                  <td class="seq-num">5</td>
+                  <td><select class="match-type-select" aria-label="Match 5 type"><option selected value="SINGLES">Singles</option><option value="DOUBLES">Doubles</option></select></td>
+                  <td class="participant-a"><select class="role-control" aria-label="Team A match 5 player"><option selected>C</option><option>A</option><option>B</option></select></td>
+                  <td class="participant-b"><select class="role-control" aria-label="Team B match 5 player"><option selected>X or Y (not in doubles)</option><option>X</option><option>Y</option></select></td>
+                  <td><select aria-label="Match 5 games"><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td>
+                  <td><div class="row-actions"><button type="button" class="icon-button delete-match" aria-label="Delete match 5" title="Delete match">🗑</button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    const matchRows = document.querySelector(".sequence-card tbody");
+    const addMatchButton = document.getElementById("add-match");
+    const formatSelect = document.getElementById("format");
+    const customSeed = document.getElementById("custom-seed");
+    const sourcePreset = document.getElementById("source-preset");
+    const copyPresetButton = document.getElementById("copy-preset");
+    const rowTemplate = matchRows.querySelector(".match-row").cloneNode(true);
+    let draggedRow = null;
+
+    const singleA = ["A", "B", "C"];
+    const singleB = ["X", "Y", "Z"];
+    const singles = (a, b) => ({ type: "SINGLES", a, b, aOptions: singleA, bOptions: singleB });
+    const doubles = (a, b, aOptions, bOptions) => ({ type: "DOUBLES", a, b, aOptions, bOptions });
+    const formatSequences = {
+      TWO_PLAYER: { players: 2, wins: 3, matches: [
+        singles("A", "X"), singles("B", "Y"),
+        doubles("A + B or roster alternates", "X + Y or roster alternates", ["A + B or roster alternates"], ["X + Y or roster alternates"]),
+        singles("A", "Y"), singles("B", "X")
+      ] },
+      WORLD_TEAM: { players: 3, wins: 3, matches: [
+        singles("A", "X"), singles("B", "Y"), singles("C", "Z"), singles("A", "Y"), singles("B", "X")
+      ] },
+      OLYMPIC: { players: 3, wins: 3, matches: [
+        singles("A", "X"), singles("B", "Y"),
+        doubles("C + A", "Z + X", ["C + A", "C + B"], ["Z + X", "Z + Y"]),
+        singles("A or B not in doubles", "Z", ["A (if B plays doubles)", "B (if A plays doubles)"], ["Z"]),
+        singles("C", "X or Y not in doubles", ["C"], ["X (if Y plays doubles)", "Y (if X plays doubles)"])
+      ] },
+      BEST_OF_7: { players: 3, wins: 4, matches: [
+        singles("A", "Y"), singles("B", "X"), singles("C", "Z"),
+        doubles("Captain-selected pair", "Captain-selected pair", ["Captain-selected pair"], ["Captain-selected pair"]),
+        singles("A", "X"), singles("C", "Y"), singles("B", "Z")
+      ] },
+      BEST_OF_9: { players: 3, wins: 5, matches: [
+        singles("A", "X"), singles("B", "Y"), singles("C", "Z"), singles("B", "X"), singles("A", "Z"),
+        singles("C", "Y"), singles("B", "Z"), singles("C", "X"), singles("A", "Y")
+      ] }
+    };
+
+    function configureMatchType(row) {
+      const matchType = row.querySelector(".match-type-select").value;
+      const matchNumber = Array.from(matchRows.querySelectorAll(".match-row")).indexOf(row) + 1;
+      const sides = [
+        { cell: row.querySelector(".participant-a"), label: "Team A", singles: ["A", "B", "C"], doubles: Number(document.getElementById("lineup-size").value) === 2 ? ["A + B"] : ["C + A or B", "A + B"] },
+        { cell: row.querySelector(".participant-b"), label: "Team B", singles: ["X", "Y", "Z"], doubles: Number(document.getElementById("lineup-size").value) === 2 ? ["X + Y"] : ["Z + X or Y", "X + Y"] }
+      ];
+
+      sides.forEach(({ cell, label, singles, doubles }) => {
+        const options = matchType === "DOUBLES" ? doubles : singles;
+        const description = matchType === "DOUBLES" ? "doubles pair" : "player";
+        cell.innerHTML = `<select class="role-control" aria-label="${label} match ${matchNumber} ${description}">${options.map((option, index) => `<option${index === 0 ? " selected" : ""}>${option}</option>`).join("")}</select>`;
+      });
+    }
+
+    function setSlotParticipants(row, slot, matchNumber) {
+      [
+        { cell: row.querySelector(".participant-a"), side: "Team A", options: slot.aOptions, selected: slot.a },
+        { cell: row.querySelector(".participant-b"), side: "Team B", options: slot.bOptions, selected: slot.b }
+      ].forEach(({ cell, side, options, selected }) => {
+        const label = slot.type === "DOUBLES" ? "doubles pair" : "player";
+        cell.innerHTML = `<select class="role-control" aria-label="${side} match ${matchNumber} ${label}">${options.map((option) => `<option${option === selected ? " selected" : ""}>${option}</option>`).join("")}</select>`;
+      });
+    }
+
+    function refreshSequence() {
+      matchRows.querySelectorAll(".match-row").forEach((row, index) => {
+        const matchNumber = index + 1;
+        row.querySelector(".seq-num").textContent = matchNumber;
+        const handle = row.querySelector(".drag-handle");
+        handle.setAttribute("aria-label", `Drag match ${matchNumber} to reorder`);
+        row.querySelector(".delete-match").setAttribute("aria-label", `Delete match ${matchNumber}`);
+        row.querySelector(".match-type-select").setAttribute("aria-label", `Match ${matchNumber} type`);
+      });
+    }
+
+    matchRows.addEventListener("dragstart", (event) => {
+      if (!event.target.closest(".drag-handle")) {
+        event.preventDefault();
+        return;
+      }
+      draggedRow = event.target.closest("tr");
+      draggedRow.classList.add("dragging");
+      event.dataTransfer.effectAllowed = "move";
+    });
+
+    matchRows.addEventListener("dragend", () => {
+      draggedRow?.classList.remove("dragging");
+      matchRows.querySelectorAll("tr").forEach((row) => row.classList.remove("drag-over"));
+      draggedRow = null;
+    });
+
+    matchRows.addEventListener("dragover", (event) => {
+      const targetRow = event.target.closest(".match-row");
+      if (!draggedRow || !targetRow || targetRow === draggedRow) return;
+      event.preventDefault();
+      targetRow.classList.add("drag-over");
+    });
+
+    matchRows.addEventListener("dragleave", (event) => {
+      event.target.closest("tr")?.classList.remove("drag-over");
+    });
+
+    matchRows.addEventListener("drop", (event) => {
+      const targetRow = event.target.closest(".match-row");
+      if (!draggedRow || !targetRow || targetRow === draggedRow) return;
+      event.preventDefault();
+      const targetRect = targetRow.getBoundingClientRect();
+      const insertAfter = event.clientY > targetRect.top + targetRect.height / 2;
+      matchRows.insertBefore(draggedRow, insertAfter ? targetRow.nextSibling : targetRow);
+      refreshSequence();
+    });
+
+    matchRows.addEventListener("click", (event) => {
+      const deleteButton = event.target.closest(".delete-match");
+      if (!deleteButton) return;
+      deleteButton.closest("tr").remove();
+      if (matchRows.querySelectorAll(".match-row").length === 0) {
+        matchRows.innerHTML = '<tr class="empty-sequence"><td colspan="7" class="footer-note">No matches yet. Select Add match to build the sequence.</td></tr>';
+      }
+      refreshSequence();
+    });
+
+    matchRows.addEventListener("change", (event) => {
+      if (event.target.matches(".match-type-select")) {
+        configureMatchType(event.target.closest("tr"));
+      }
+    });
+
+    addMatchButton.addEventListener("click", () => {
+      matchRows.querySelector(".empty-sequence")?.remove();
+      const newRow = rowTemplate.cloneNode(true);
+      newRow.classList.add("match-row");
+      newRow.querySelector(".match-type-select").value = "SINGLES";
+      newRow.querySelector("td:nth-child(6) select").value = "Best of 5";
+      matchRows.appendChild(newRow);
+      refreshSequence();
+      configureMatchType(newRow);
+    });
+
+    formatSelect.addEventListener("change", () => {
+      if (formatSelect.value === "CUSTOM") {
+        customSeed.hidden = false;
+        matchRows.innerHTML = '<tr class="empty-sequence"><td colspan="7" class="footer-note">No matches yet. Add a match or copy a preset to get started.</td></tr>';
+        document.getElementById("win-count").value = 1;
+        refreshSequence();
+      } else {
+        customSeed.hidden = true;
+        loadSequence(formatSelect.value);
+      }
+    });
+
+    function loadSequence(presetKey) {
+      const definition = formatSequences[presetKey];
+      if (!definition) return;
+      matchRows.innerHTML = "";
+      document.getElementById("lineup-size").value = definition.players;
+      document.getElementById("win-count").value = definition.wins;
+      definition.matches.forEach((slot, index) => {
+        const row = rowTemplate.cloneNode(true);
+        row.classList.add("match-row");
+        row.querySelector(".match-type-select").value = slot.type;
+        row.querySelector("td:nth-child(6) select").value = "Best of 5";
+        matchRows.appendChild(row);
+        configureMatchType(row);
+        setSlotParticipants(row, slot, index + 1);
+      });
+      refreshSequence();
+    }
+
+    copyPresetButton.addEventListener("click", () => loadSequence(sourcePreset.value));
+
+  </script>
+</body>
+</html>

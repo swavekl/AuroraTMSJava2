@@ -1,0 +1,1000 @@
+---------------------------------------------------------------------------
+
+                            Ratings Central API
+                                 Version 9
+                              April 23, 2026
+
+This document explains how to interface to Ratings Central directly, i.e.,
+without using Cantor or Zermelo.
+
+Besides reading this document and looking at the website, you should read
+the Cantor User's Manual. Cantor is essentially a user interface for the
+API, so the Cantor User's Manual explains what event directors should do
+when submitting events.
+
+Note that some tasks that a director performs can only be done by the
+director by logging into the Ratings Central website, not by using Cantor
+or Zermelo. Those tasks cannot be done using the API.
+
+---------------------------------------------------------------------------
+
+API COST
+
+If you will be using the API for anything other than submitting your own
+events using your own director ID, and you will be compensated (paid,
+charge a fee, etc.) for the activity where you use the API, then you must
+pay Ratings Central for the use. You must also pay Ratings Central if you
+extract data from the Ratings Central website for use or display in your
+own website or app for which you are compensated.
+
+---------------------------------------------------------------------------
+
+APPS
+
+This document describes the Ratings Central API, i.e., the Application
+Programming Interface. If you are building an app (i.e., an application)
+for others to use, then you should hide the API from the users. In
+particular, users should not directly edit the event report. For examples
+of how an app should behave, look at Cantor or Zermelo.
+
+---------------------------------------------------------------------------
+
+SUBMITTING AN EVENT
+
+For Ratings Central, an "event" is a tournament or any other set of matches
+that are submitted and processed as a group. To submit an event, you can
+use email (SMTP), the Web (HTTP), copy and paste, or Cantor.
+
+To use email, put the event report in the body of the email message and
+send the message to
+
+   results@ratingscentral.com
+
+If your Internet and email providers do not have an SMTP server that you
+can use, you can use a free account from SMTP2GO, https://www.smtp2go.com.
+SMTP2GO has two ways to verify senders: Sender Domain and Single Sender
+Email. For submitting to Ratings Central, either one should work. Be sure
+to test.
+
+To use HTTP, do an HTTP POST request to
+
+   https://www.ratingscentral.com/ResultsUTF8.php
+
+The POST request must contain two text form fields: "From" and "Report".
+Put your email address in the "From" field. Put the event report in the
+"Report" field.
+
+The ResultsUTF8.php Web page simply takes the report and emails it to the
+results@ratingscentral.com email address. If the report is successfully
+relayed, the reply to the HTTP POST will be "OK". Any other reply is an
+error message.
+
+Here is a simple HTML page that shows how to submit a report via HTTP:
+
+   https://www.ratingscentral.com/Results.htm
+
+You can do "View Source" in your browser to see how it works.
+
+To use copy and paste, simply copy your report into the "Report" field on
+the above-mentioned Results.htm page, enter your email address in the
+"From" field, and click the "Submit Query" button.
+
+You can also use Cantor to submit your event report. See Cantor User's
+Manual, Chapter 5, "Events", Section 5, "Import".
+
+See the "Character Set" section below for information on the required
+content and encoding types.
+
+---------------------------------------------------------------------------
+
+TESTING
+
+To test your submission setup, submit a report that contains just "[Test]".
+Ratings Central will reply via email.
+
+If you want to test whether your event report is in the correct format, you
+can see whether Cantor will import it. See Cantor User's Manual, Chapter 5,
+"Events", Section 5, "Import". However, you should never submit test data
+to Ratings Central.
+
+---------------------------------------------------------------------------
+
+RESUBMITTING AN EVENT
+
+When resubmitting an event (to make changes), you need to change the
+Date-Time Submitted field to the current date and (local) time. You should
+also change the "Player New Info" fields to "N" (unless you really want to
+update a player's info via the resubmission).
+
+If you originally submitted an event via Zermelo or Cantor and no longer
+have the Zermelo/Cantor database files, you can ask us for the event report
+so that you can make changes and resubmit the event.
+
+---------------------------------------------------------------------------
+
+REPORT FORMAT
+
+The general format of an event report is
+
+   [Report]
+   -- Report line
+   [Event]
+   -- Event line
+   [Players]
+   -- Player 1 line
+   -- Player 2 line
+   -- etc.
+   [Results]
+   -- Result 1 line
+   -- Result 2 line
+   -- etc.
+   [End]
+
+Other than the header lines (the bracketed words), the format of each
+section is CSV (see "CSV Format" below). There is a sample event report at
+the end of this document.
+
+The report line has the following fields:
+
+   Report Format Version   9
+   Report Submitter        max 80 characters
+
+The event line has the following fields:
+
+   Event Date              YYYY-MM-DD
+   Event Director ID       5000 to 2147483647
+   Event Director Password 8-100 characters, encrypted and encoded
+   Event Name              max 100 characters, must be set
+   Event Club ID           0 to 2147483647, 0 = none
+   Event State             2 ASCII character code or empty
+   Event Province          max 25 characters
+   Event Country           3 ASCII character code
+   Event Sport             1 to 255
+   Event Unrated Mean      1 to 3500
+   Event Unrated St Dev    1 to 999
+   Processed URL           max 80 characters
+   Submitter Event ID      max 40 characters
+   Date-Time Submitted     YYYY-MM-DDThh:mm:ss, local time
+
+
+Each player line has the following fields:
+
+   Player Report ID        -2147483648 to -1 or 5000 to 2147483647
+   Player Name             max 50 characters, must be set
+   Player Unrated Mean     0 to 3500, 0 = none
+   Player Unrated St Dev   0 to 999, 0 = none
+   Player Primary Club     0 to 2147483647, 0 = none
+   Player New Info         "Y" = yes, "N" = no
+   Player Address 1        max 50 characters
+   Player Address 2        max 50 characters
+   Player City             max 30 characters
+   Player State            2 ASCII character code or empty
+   Player Province         max 25 characters
+   Player Postal Code      max 10 ASCII characters
+   Player Country          3 ASCII character code
+   Player Birth            YYYY-MM-DD or empty
+   Player Gender           "M" = male, "F" = female
+   Player Email            max 254 characters
+   Player USATT ID         0 to 9999999, 0 = none
+   Player TTA ID           0 to 9999999, 0 = none
+   Player Deceased         "Y" = yes, "N" = no
+   Player Phone            max 25 ASCII characters
+   Player Mobile           "Y" = yes, "N" = no
+
+Each result line has the following fields:
+
+   Winner Report ID        -2147483648 to -1 or 5000 to 2147483647
+   Loser Report ID         -2147483648 to -1 or 5000 to 2147483647
+   Score                   max 32 characters
+
+Report Submitter: This may be an empty string, but should be something like
+"Cantor 17.1 via Web" or "Cantor 17.1 via Email" to identify the app that
+was used to submit the event and which submission method was used.
+
+Event Director Password: The director password is encrypted and MIME
+encoded using the routines described below. This isn't strong
+encryption--just a little obscurity. Rather than implementing the
+encryption and encoding yourself, we can send you a little app that will do
+the encryption and encoding for you.
+
+Event Club ID and Player Primary Club: A club ID must correspond to a club
+that already exists in the Ratings Central website database. Event
+directors can create clubs by logging into the website.
+
+Event Sport: The sport codes are:
+
+   1 = Table Tennis
+   2 = Virtual Reality Table Tennis
+   3 = Hardbat Table Tennis
+   4 = Sandpaper Table Tennis
+
+Processed URL, Submitter Event ID: These are explained below.
+
+Date-Time Submitted: Set this to the date and local time that you are
+submitting the event report.
+
+Player Report ID: If the player is in the Ratings Central database (because
+the player has played before), then the player report ID should be the
+player's Ratings Central ID (a number from 5000 to 2147483647). If the
+player is not in the Ratings Central database (because this is the player's
+first event), then the player report ID should be a negative integer. Each
+player in the event must have a report ID that is unique within the event.
+In other words, make up temporary IDs for new players and use negative
+numbers for temporary IDs.
+
+Player Name: Player names must be family name first followed by a comma. If
+there is a suffix (e.g., Jr.), it should come at the end after another
+comma, e.g., "Last, First M., Jr.".
+
+Event/Player Unrated Mean and Event/Player Unrated St Dev: If this is the
+player's first event, then Ratings Central will use the player unrated mean
+and standard deviation as the player's initial rating. If these are zero,
+then Ratings Central will use the event unrated mean and standard
+deviation.
+
+Event/Player Country: You must always set the country for both the event
+and for players. If the country is USA or CAN, then the province must be
+empty. For other countries, the state must be empty. Canadian provinces go
+in the state field. For USA or CAN, the state can be empty or it can
+contain a valid code. You can find the valid country, USA state, and
+Canadian province codes by viewing the source of
+https://www.ratingscentral.com/ClubSearch.php. Or, ask us to send you a list
+in a more convenient form.
+
+Player New Info: The "Player New Info" field is only relevant for players
+that Ratings Central already has in its database (either because they've
+played in another event or because this event has already been submitted).
+If the field is "Y", then the personal information for the player in the
+event report is copied to the Ratings Central database. If it is "N", then
+the personal information in the Ratings Central database is not changed.
+Here "personal information" means all the fields except the report ID,
+unrated mean, unrated standard deviation, and new-info fields. (If the
+player has an ITTF ID, then some of the information won't be copied; see
+the Cantor User's Manual for more information.) You should reset the
+new-info field for each player to "N" after you submit an event (so a
+subsequent resubmission won't overwrite the data), but it is OK for the
+director to change the field to "Y" and then resubmit the event. If a
+player has no results, the player is ignored, so setting the new-info field
+to "Y" has no effect for such a player.
+
+Note that most of the player personal info is not required. The only
+personal info that is required is name, gender, and country. However, it
+would be nice if directors collect all the info for each player. In
+particular, Ratings Central sends a player an email when an event that they
+have played in is posted, but it can only do this if Ratings Central has
+the player's email. Players can opt out of receiving the emails, so you can
+enter the player's email address even if the player does not want to
+receive the confirmation emails. They can opt out when they receive the
+email. If they don't want to receive even one email, you can enter their
+email address on the website.
+
+Player USATT ID, Player TTA ID: These are the player's USA Table Tennis and
+Table Tennis Australia IDs, respectively. Including these (if the player
+has one) makes it easier for directors to identify the player.
+
+Player Mobile: After removing characters that are not digits, mobile phone
+numbers must start with a digit other than zero and contain at most 15
+digits. The purpose of this field is to indicate that the phone number is a
+mobile phone number in E.164 format and so could be used for texting with
+Twilio.
+
+Score: The score should look like "10,-6,3,2", i.e., the number of points
+scored by the loser of each game with a hyphen (i.e., an ASCII version of a
+minus sign) indicating that the winner of the match lost the game. Valid
+match formats are best of three games, best of five games, best of seven
+games, and best of nine games. Ratings Central will also accept a score
+like "3-2" (i.e., the number of games the winner of the match won and lost
+with a hyphen in between) or an empty score. It would be nice if directors
+include the actual points scored in each game.
+
+---------------------------------------------------------------------------
+
+USING CANTOR TO SUBMIT
+
+If you will be using Cantor to submit the event report, then you do not
+have to set the following fields as Cantor ignores them on import.
+
+   Report Submitter
+   Event Director Password
+   Processed URL
+   Submitter Event ID
+
+Although, setting Report Submitter is a good idea to record how you
+generated the file.
+
+---------------------------------------------------------------------------
+
+DATES AND TIMES
+
+Dates and times in the event report and rating and club lists use the ISO
+8601 format. Fields (month, day, hour, minute, second) must have leading
+zeros to make them the indicated length. The "T" in Date-Time Submitted is
+a literal "T".
+
+---------------------------------------------------------------------------
+
+CORRECTIONS
+
+Corrections are handled by simply resubmitting the entire event report with
+the corrected info. The resubmission must identify each player using either
+the player's actual Ratings Central ID or the exact same report ID that was
+used in the previous submission. So, you need to store the report IDs and
+not allow them to be changed or reused for another player in the same
+event.
+
+For example, suppose that you submit an event with a report ID of -7 for
+player X. Then you realize that player X was already in the Ratings Central
+database with an ID of 6749. And, you also realize that you left out player
+Y who is new. For player X, you would change all the -7's to 6749. For
+player Y, you would make up a new negative report ID that must be different
+from all the report IDs you've used for other players in your previous
+submission of the event. In particular, you must not use -7 for player Y's
+report ID.
+
+---------------------------------------------------------------------------
+
+EVENT IDENTIFICATION
+
+Ratings Central identifies events by director ID and date, so allowing
+either of these to be changed by the user after an event is submitted is a
+very bad idea.
+
+---------------------------------------------------------------------------
+
+SUBMISSION PROBLEM EMAILS
+
+If there is a problem with the event submission, Ratings Central sends an
+email to the "From" address in the emailed report or, if the report was
+submitted via the Web, the "From" field in the HTTP POST. So, be sure to
+have the user set this.
+
+When Ratings Central processes an event, it sends the confirmation email to
+the email address that Ratings Central has for the director.
+
+---------------------------------------------------------------------------
+
+PROCESSED URL AND SUBMITTER EVENT ID
+
+The "Processed URL" and "Submitter Event ID" fields are for special
+purposes. When a submitted event report is processed, the system emails the
+director. If you set Processed URL, then the system also visits the
+specified URL.
+
+If the event report was successfully processed, the system will visit
+
+   <Processed URL>?ID=<Submitter Event ID>
+
+If there was an error, it will visit
+
+   <Processed URL>?ID=<Submitter Event ID>&Error=Yes
+
+There is no retry if the webserver does not respond.
+
+If Processed URL is set, the value must begin with "http://" or "https://".
+Regardless of whether Processed URL is set, Submitter Event ID will be
+included in the email sent to the director.
+
+---------------------------------------------------------------------------
+
+RATING AND CLUB LISTS
+
+You need a rating list so that you can look up player IDs for players that
+are already in the Ratings Central database. You need a club list so that
+you can figure out what club corresponds to each club ID.
+
+You can download rating and club lists by manually logging into the website
+and clicking the download link. If you want to automate this, you can do it
+using an HTTP POST request. First set two form fields. Set the "LoginID"
+field to the director ID and the "LoginPassword" field to the director
+password. Then send an HTTP POST request to
+
+   https://www.ratingscentral.com/ZippedListDownload.php?Version=6
+
+The response will be a zip file containing the rating list and club list.
+
+The rating list is a CSV file. Each line after the header has the following
+fields:
+
+   Player Name          max 50 characters
+   Player ID            5000 to 2147483647
+   Player Rating        0 to 3500, 0 = none
+   Player St Dev        0 to  999, 0 = none
+   Player Last Played   YYYY-MM-DD
+   Player Primary Club  0 to 2147483647, 0 = none
+   Player Address 1     max 50 characters
+   Player Address 2     max 50 characters
+   Player City          max 30 characters
+   Player State         2 ASCII character code or empty
+   Player Province      max 25 characters
+   Player Postal Code   max 10 ASCII characters
+   Player Country       3 ASCII character code
+   Player Email         max 254 characters
+   Player Birth         YYYY-MM-DD or empty
+   Player Gender        "M" = male, "F" = female
+   Player Sport         1 to 255
+   Player USATT ID      0 to 9999999, 0 = none
+   Player TTA ID        0 to 9999999, 0 = none
+   Player ITTF ID       0 to 999999,  0 = none
+   Player Deceased      "D" = yes, "" = no
+   Player Phone         max 25 ASCII characters
+   Player Mobile        "Y" = yes, "N" = no
+
+The club list is a CSV file. Each line after the header has the following
+fields:
+
+   Club Name            max 50 characters
+   Club ID              1 to 2147483647
+   Club Nickname        max 15 characters
+   Club Address 1       max 50 characters
+   Club Address 2       max 50 characters
+   Club City            max 30 characters
+   Club State           2 ASCII character code or empty
+   Club Province        max 25 characters
+   Club Postal Code     max 10 ASCII characters
+   Club Country         3 ASCII character code
+   Club Email           max 254 characters
+   Club Website         max 80 characters
+   Club Phone           max 25 ASCII characters
+   Club Sport           1 to 255
+   Club Status          "Inactive" or "Active"
+
+---------------------------------------------------------------------------
+
+PERMANENT PLAYER IDS
+
+After an event is processed, you can get a list of the report IDs and
+corresponding permanent player IDs for the players in the event from the
+IDs.php page. Use an HTTP GET request like
+
+   https://www.ratingscentral.com/IDs.php?EventDirector=ID&EventDate=YYYY-MM-DD
+
+where ID is the director ID and YYYY-MM-DD is the event date. The reply
+will look like
+
+   -435,9738
+   -434,9739
+   -416,9740
+   6796,6796
+   6800,6800
+   6803,6803
+
+The first ID in each line is the report ID and the second is the permanent
+ID for the player. The lines will be sorted by report ID. If the event has
+not been posted yet, the reply will be "Error: Event not found."
+
+To only get the negative report IDs, use the OnlyNew parameter like
+
+   https://www.ratingscentral.com/IDs.php?EventDirector=ID&EventDate=YYYY-MM-DD&OnlyNew=Yes
+
+The page accepts the optional CSV_Output parameter. The possible values are
+"Text" and "Attachment". The default is "Text".
+
+---------------------------------------------------------------------------
+
+CSV OUTPUT
+
+Several pages on the website offer the option of CSV output.
+
+The "Players", "Events", and "Clubs" search webpages (i.e., the tabs on the
+website) have an "Output" drop-down box that lets you select CSV output for
+the corresponding PlayerList.php, EventList.php, and ClubList.php pages.
+See the instructions on the search webpages for more information on each
+pages's CSV output. Note that the URLs for the search results from these
+pages must include the sport parameter; it can't be omitted or be an empty
+string.
+
+The DirectorInfo.php, EventSummary.php, EventDetail.php, PlayerHistory.php,
+and PlayerInfo.php pages have an option to provide CSV output. The webpages
+have links to get the CSV version of the page.
+
+The MatchSearch.php page has an "Output" drop-down box that lets you select
+CSV output for the corresponding MatchList.php page.
+
+The DirectorInfo.php CSV version has an ObfuscatedEmail column. See the
+JavaScript in the HTML version of the page for how to deobfuscate this.
+
+For EventList.php, if you omit the SortOrder parameter, the CSV output will
+be unsorted (so a bit faster if you don't need the results to be sorted).
+For ClubList.php, PlayerList.php, and MatchList.php, the CSV output is
+always unsorted. For EventSummary.php, if you omit the SortBy parameter,
+the CSV output will be unsorted.
+
+The information provided by the CSV version of a page will overlap with,
+but not be the same as, the HTML version.
+
+The IDs.php and FirstEvent.php pages only produce CSV output. See
+"Permanent Player IDs" above for an explanation of IDs.php. See
+
+   https://www.ratingscentral.com/UnratedPlayers.php#FirstEvent
+
+for an explanation of FirstEvent.php.
+
+Do not scrape the webpages or parse the HTML because this is inefficient
+(for you and for us) and we may change the HTML without warning. If you
+need something that we haven't provided, contact us to discuss it.
+
+---------------------------------------------------------------------------
+
+UPDATE PLAYER
+
+When updating a player's information on the website, you normally enter the
+player's ID into a form and the value is passed using an HTTP POST request
+to the update-player form page. However, you can also get to the
+update-player form by passing the player ID as a parameter in the URL,
+e.g.,
+
+   https://www.ratingscentral.com/UpdatePlayerForm.php?PlayerID=9999
+
+You must have logged in first.
+
+---------------------------------------------------------------------------
+
+IMPORTING HISTORICAL DATA
+
+If you have a bunch of old events that you collected before you signed up
+as a Ratings Central director that you would like to submit, we have a way
+of manually importing a group of reports. To do this, you construct a
+report for each event and then give us the set of files. The event-report
+format to use when importing is as described above, but with the following
+modifications.
+
+The filename of the report should be
+
+   YYYY-MM-DD_ID.dat
+
+where YYYY-MM-DD is the date of the event and ID is the director ID. The
+director password is ignored, and so doesn't need to be set. All players
+must have a report ID that uniquely identifies them in the entire set of
+reports being imported. In other words, the same negative report ID in two
+different reports will be interpreted as referring to the same player. The
+"Player New Info" field is ignored, i.e., it is considered to be "N",
+regardless of its value.
+
+Importing is only for special situations. Please discuss it with us if you
+think you have a group of events that Ratings Central should import.
+
+---------------------------------------------------------------------------
+
+CSV FORMAT
+
+The CSV (comma-separated values) file format is described at
+
+   https://tools.ietf.org/html/rfc4180
+
+Basically, fields are separated by commas, double quotes in fields must be
+doubled, and fields containing commas or double quotes must be enclosed in
+double quotes. There is no escape character (some implementations have an
+escape character, but we don't have one).
+
+---------------------------------------------------------------------------
+
+CHARACTER SET
+
+Ratings Central uses the Unicode character set. Event reports that you
+submit must use the UTF-8 character encoding. Rating and club lists that
+you download will also use the UTF-8 character encoding.
+
+If you submit an event report via email, add the following headers to the
+email message:
+
+   MIME-Version: 1.0
+   Content-Transfer-Encoding: 8bit
+   Content-Type: text/plain; charset=UTF-8
+
+Do not use the MIME multi-part message format. Just add the headers to a
+normal message that has the event report in the body of the message. (If
+all your data is ASCII, then you don't have to specify the character set on
+event reports.)
+
+If you submit an event report via an HTTP POST request, use the
+multipart/form-data content type. Do not use
+application/x-www-form-urlencoded, which the URL spec discourages:
+
+   URL Spec Chapter 5
+   https://url.spec.whatwg.org/#application/x-www-form-urlencoded
+
+Use the UTF-8 character encoding.
+
+If you import the event report file into Cantor, you must include the BOM
+(byte-order mark) if you are using a Cantor version prior to 17.1.
+
+The maximum character lengths given above for various fields are the number
+of characters, not the number of bytes. The number of bytes will be more if
+there are any non-ascii characters.
+
+---------------------------------------------------------------------------
+
+LINE ENDING
+
+Use the line ending that is appropriate for your submission method. The
+client (email client or browser) or client library (SMTP or HTTP) will
+usually take care of this. However, you may find the following comments
+useful.
+
+Email uses CRLF as the line ending. See RFC 5321, Section 2.3.8
+(https://tools.ietf.org/html/rfc5321#section-2.3.8) and Section 4.1.1.4
+(https://tools.ietf.org/html/rfc5321#section-4.1.1).
+
+HTML uses CRLF as the line ending when submitting textarea form elements.
+The HTML spec is a bit confusing (and the wording changed in 2021), but the
+relevant part for form submission is
+
+   HTML Spec Section 4.10.22.8 Multipart form data
+   https://html.spec.whatwg.org/#multipart/form-data-encoding-algorithm
+
+This applies to submitting via an HTTP POST.
+
+Cantor is a Windows app. Windows uses CRLF as the line ending for text
+files. So, it is best to use this if you are going to import the event into
+Cantor. However, Cantor will accept just CR or just LF as the line ending,
+too.
+
+---------------------------------------------------------------------------
+
+HTTP USER-AGENT
+
+If your app makes HTTP requests to the website, it must set the HTTP
+User-Agent header to a reasonable value. Do not impresonate other apps,
+e.g., a browser. If the webserver does not like your User-Agent value, you
+will get a 403 Forbidden response.
+
+---------------------------------------------------------------------------
+
+PASSWORD ENCRYPTION
+
+Following is Delphi (Object Pascal) code to encrypt the director password
+so that it can be included in the event report. Pass the UTF-8 encoding of
+the director password as a byte array to EncryptedBytes and then Base64
+MIME encode the result.
+
+//--------------------------------------------
+
+// The key for encrypting passwords.
+
+const
+   CryptKey = 62345;
+   Crypt1   = 52845;
+   Crypt2   = 22719;
+
+//--------------------------------------------
+
+procedure UpdateKey( const B:   byte;
+                     var   Key: word );
+
+// Calculate the next value of the specified key.
+
+begin
+
+   Key := ( ( B + Key ) * int64( Crypt1 ) + Crypt2 )
+          mod ( high( word ) + 1 );
+
+end; // UpdateKey.
+
+//--------------------------------------------
+
+function EncryptedBytes( const B: TIdBytes ): TIdBytes;
+
+// Return the specified bytes encrypted.
+
+var
+   Key: word;
+   J:   integer;
+
+begin
+
+   setlength( result, length( B ) );
+   Key := CryptKey;
+
+   for J := low( B ) to high( B ) do begin
+      result[ J ] := B[ J ] xor ( Key shr 8 );
+      UpdateKey( result[ J ], Key );
+   end;
+
+end; // EncryptedBytes.
+
+---------------------------------------------------------------------------
+
+SAMPLE EVENT REPORT
+-------------------
+
+[Report]
+9,"Cantor 17.0 via Email"
+[Event]
+2004-10-23,5044,J83Dldkj3EFooBar6WOg,"Maine Fall Open",44,ME,,USA,1,800,200,,,2004-10-24T00:00:26
+[Players]
+9111,"Alexson, Daniel",0,0,0,N,"40 Topsfield Rd.",,Ipswich,MA,,01938,USA,1957-01-01,M,,0,0,N,+1 617-555-0100,Y
+-56,"Bauer, Gavin",275,75,0,N,"22 Fleetwood Street",,Portland,ME,,04102,USA,1957-01-01,M,gbauer@example.com,0,0,N,,N
+8500,"Berube, Normand R.",0,0,44,N,"34 Genest St.",,Lewiston,ME,,04240-3814,USA,1957-01-01,M,nberube3@example.com,0,0,N,,N
+8499,"Bhatia, Sonu",0,0,0,N,,,,ME,,04092,USA,1957-01-01,M,,0,0,N,,N
+-4,"Boisse, Guy",1445,100,44,N,"61 McNamara St.",,Lewiston,ME,,04240,USA,1957-01-01,M,ulsa@example.com,0,0,N,,N
+-11,"Brearley, Dana",450,75,0,N,"138 South Rd",,Deerfield,NH,,03037,USA,1957-01-01,M,,0,0,N,,N
+9105,"Brown, James L.",0,0,0,N,"17 Marshall Rd.",,Natick,MA,,01760,USA,1957-01-01,M,jbrown@example.com,0,0,N,,N
+-6,"Bryant, Jeremy",200,50,44,N,"16 Richardson Terrace",,Wayne,ME,,04284,USA,1957-01-01,M,karen@example.com,0,0,N,,N
+-7,"Bryant, Karen",500,100,44,N,"16 Richardson Terrace",,Wayne,ME,,04284,USA,1957-01-01,F,karen@example.com,0,0,N,,N
+8498,"Budiman, Danya",0,0,0,N,"P.0.Box 1566",,Salem,NH,,03079-1141,USA,1957-01-01,M,BudimanDan@example.com,0,0,N,,N
+-9,"Chen, Tian",1900,100,44,N,"50 Shepley St.",,Auburn,ME,,04210,USA,1957-01-01,M,,0,0,N,,N
+-10,"Douty, Kurt",2172,75,0,N,"53 Saxony Rd.",,Framingham,MA,,01701,USA,1957-01-01,M,kurtd@example.com,0,0,N,,N
+-12,"Dube, Don",600,100,44,N,"97 Marble Street",,Lewiston,ME,,04240,USA,1957-01-01,M,,0,0,N,,N
+8457,"Farley, Sean",0,0,44,N,"240 Harvard St.",,Portland,ME,,04103-3535,USA,1957-01-01,M,ttbuzz2000@example.com,0,0,N,,N
+8459,"Ferriero, Paul",0,0,0,N,"P.O. Box 264",,Harrington,ME,,04643,USA,1957-01-01,M,honeybee@example.com,0,0,N,,N
+8479,"Friend, Chance",0,0,0,N,"PO Box 136",,"Mont Vernon",NH,,03057,USA,1957-01-01,M,csm.ranch@example.com,0,0,N,,N
+8477,"Friend, Cheryl",0,0,0,N,"PO Box 136",,"Mont Vernon",NH,,03057,USA,1957-01-01,F,csm.ranch@example.com,0,0,N,,N
+-17,"Friend, MacKenzie",85,42,44,N,"PO Box 136",,"Mont Vernon",NH,,03057,USA,1957-01-01,F,csm.ranch@example.com,0,0,N,,N
+8474,"Friend, Spencer",0,0,0,N,"PO Box 136",,"Mont Vernon",NH,,03057,USA,1957-01-01,M,csm.ranch@example.com,0,0,N,,N
+8478,"Friend, Todd",0,0,0,N,"PO Box 136",,"Mont Vernon",NH,,03057,USA,1957-01-01,M,csm.ranch@example.com,0,0,N,,N
+-53,"Gagnon, Norman",500,100,44,N,"12 Kennedy Ave",,Auburn,ME,,04210,USA,1957-01-01,M,pinthrift@example.com,0,0,N,,N
+8463,"Grenier, Bill",0,0,44,N,"191 Hidden Lake Rd",,Otisfield,ME,,,USA,1957-01-01,M,,0,0,N,,N
+8455,"Groleau, Josh",0,0,0,N,"834 Lebanon Rd.",,Winterport,ME,,04496,USA,1957-01-01,M,joshwa29@example.com,0,0,N,,N
+-22,"Hebert, Jim",1335,100,44,N,"229 Broad St.",,Auburn,ME,,04101,USA,1957-01-01,M,,0,0,N,,N
+8461,"Hewett, Allen",0,0,44,N,"506 Garden Rd",,Readfield,ME,,04355,USA,1957-01-01,M,,0,0,N,,N
+8476,"Hewett, Chelsea",0,0,0,N,"110 Briar Medow Ct",,Fayetteville,GA,,30215,USA,1957-01-01,F,hewejock@example.com,0,0,N,,N
+8480,"Hewett, Colin C.",0,0,44,N,"576 Gordon Rd",,Readfield,ME,,04355,USA,1957-01-01,M,chewett@example.com,0,0,N,,N
+8475,"Hewett, Stan",0,0,0,N,"110 Briar Meadow Ct",,Fayetteville,GA,,30215,USA,1957-01-01,M,hewejock@example.com,0,0,N,,N
+8494,"Imes, Alan",0,0,0,N,"392 Main St.",,Waterville,ME,,04901,USA,1957-01-01,M,,0,0,N,,N
+-28,"Jett, Mark",1100,100,0,N,"77 Poplar Rd.",,Glenburn,ME,,04401,USA,1957-01-01,M,markandrachel@example.com,0,0,N,,N
+-54,"Jortner, Brian",600,100,0,N,"34 Tilbury Park",,Gardiner,ME,,04345,USA,1957-01-01,M,,0,0,N,,N
+8462,"Josephson, Paul",0,0,44,N,"38 Howard St",,Lewiston,ME,,04240,USA,1957-01-01,M,prjosephson@example.com,0,0,N,,N
+-57,"Kennedy, John S., Jr.",1100,100,0,N,"10 Bar Hill Drive",,Addison,ME,,04606,USA,1957-01-01,M,,0,0,N,,N
+-30,"Landry, Albert",1580,75,44,N,"57 McNamara St.",,Lewiston,ME,,04260,USA,1957-01-01,M,,0,0,N,,N
+-55,"Ledoux, Jason",175,50,0,N,"29 Libby Lane",,"West Gardner",ME,,04345,USA,1957-01-01,M,Waymar@example.com,0,0,N,,N
+9041,"Lintz, Eileen",0,0,0,N,"71 Forest Hills St. Apt. 2",,"Jamaica Plain",MA,,02130,USA,1957-01-01,F,eslintz@example.com,0,0,N,,N
+9044,"Marczak, Slawomir",0,0,74,N,"15A Maple Ave.",,Somerville,MA,,02145,USA,1957-01-01,M,smdvm1958@example.com,0,0,N,,N
+-33,"Matsuoka, Toshiharu",650,100,0,N,"Box 1672","24 Bridge St.",Henniker,NH,,03242,USA,1957-01-01,M,daibutsusamuraida@example.com,0,0,N,,N
+-34,"McGee, Travis",1180,100,0,N,,,,MA,,01923-3500,USA,1957-01-01,M,,0,0,N,,N
+8492,"Medina, Eric",0,0,44,N,"18 Parker St.",,Lewiston,ME,,04240,USA,1957-01-01,M,iceystar18@example.com,0,0,N,,N
+-36,"Missenberger, Michael",1750,100,0,N,"6 Gunnison Road",,Boxford,MA,,01921,USA,1957-01-01,M,webmaster@example.com,0,0,N,,N
+-37,"Murayama, Takuya",650,100,0,N,"24 Brdge St.","Box 1885",Henniker,NH,,03242,USA,1957-01-01,M,tmurayama@example.com,0,0,N,,N
+8488,"Olapurath, John",0,0,0,N,"6 Woodford St",,Nashua,NH,,03062,USA,1957-01-01,M,John_olapurath@example.com,0,0,N,,N
+7038,"Osmancevic, Sanjin",0,0,24,N,"117 Florence St.",,Everett,MA,,02149,USA,1957-01-01,M,,0,0,N,,N
+-40,"Park, Lewis",1250,100,44,N,"169 Kelley Rd.",,Orono,ME,,04473,USA,1957-01-01,M,lewis.park@example.com,0,0,N,,N
+8487,"Pierce, Mark",0,0,0,N,,,,NH,,03038-5312,USA,1957-01-01,M,,0,0,N,,N
+8473,"Prescott, Patricia",0,0,44,N,"221 Gordon Rd.",,Readfield,ME,,04355,USA,1957-01-01,F,p4414@example.com,0,0,N,,N
+-58,"Reben, Howard T.",1665,200,0,N,"123 Spring Valley",,Raymond,ME,,04079,USA,1957-01-01,M,hreben@example.com,0,0,N,,N
+8485,"Ripley, Dianna",0,0,0,N,"315 Maple St.",,Bangor,ME,,04401,USA,1957-01-01,F,dianripley@example.com,0,0,N,,N
+-45,"Sharma, Rajeev",1766,100,0,N,,,,MA,,01581,USA,1957-01-01,M,,0,0,N,,N
+8470,"Smithner, Scott",0,0,0,N,"RR1 Box 4390",,Pittsfield,ME,,04967,USA,1957-01-01,M,,0,0,N,,N
+-47,"Stickney, David, Jr.",450,75,0,N,"27 Middle Road",,Deerfield,NH,,03037,USA,1957-01-01,M,,0,0,N,,N
+8484,"Takahashi, Kosei",0,0,0,N,"24 Bridge St.","PO Box 1885",Henniker,NH,,03242,USA,1957-01-01,M,raket35@example.com,0,0,N,,N
+8482,"Toth, Randy",0,0,44,N,"61 Mark St",,Lewiston,ME,,04240,USA,1957-01-01,M,lexusmn36@example.com,0,0,N,,N
+-49,"Van Dyke, David",600,100,44,N,"22 Mountain Ave.",,Lewiston,ME,,04240,USA,1957-01-01,M,kdvandyke@example.com,0,0,N,,N
+-50,"Van Dyke, Devin",600,100,44,N,"22 Mountain Ave",,Lewiston,ME,,04240,USA,1957-01-01,M,kdvandyke@example.com,0,0,N,,N
+[Results]
+-37,-7,"6,10,-10,10"
+-28,-12,"-6,2,12,-12,9"
+-57,-49,"6,7,7"
+-47,-33,"5,6,7"
+-53,-50,"8,7,-7,4"
+-6,-11,"8,8,12"
+-28,-37,"2,4,3"
+-57,-47,"5,8,7"
+-53,-56,"8,6,6"
+-40,-6,"1,0,6"
+-57,-28,"-9,9,6,7"
+-40,-53,"-6,-9,4,5,10"
+-40,-57,"9,10,4"
+8455,-54,"8,7,2"
+8479,-6,"3,3,7"
+-11,8476,"-2,5,12,10"
+8455,-50,"5,3,6"
+-47,-17,"-8,2,6,6"
+8474,-56,"9,3,6"
+8479,-11,"2,2,2"
+8455,-47,"5,7,5"
+8479,8474,"2,1,1"
+8479,8455,"6,10,9"
+8463,8477,"5,5,5"
+8463,-56,"4,2,4"
+8463,-55,"3,5,4"
+-28,8463,"7,11,-5,6"
+8477,-56,"5,5,5"
+8477,-55,"5,3,5"
+-28,8477,"4,7,6"
+-56,-55,"9,4,6"
+-28,-56,"0,0,2"
+-28,-55,"4,2,4"
+8482,8474,"2,4,0"
+8482,-50,"1,3,3"
+8482,-6,"8,1,4"
+-50,8474,"3,1,8"
+8474,-6,"5,2,7"
+-50,-6,"10,4,6"
+8478,8476,"5,8,7"
+8478,-53,"-11,6,8,7"
+8478,-12,"6,7,7"
+8478,-47,"-5,7,6,4"
+8476,-53,"-2,-8,5,9,12"
+-12,8476,"7,6,9"
+-47,8476,"-12,9,3,-8,7"
+-12,-53,"7,5,5"
+-53,-47,"-9,7,8,5"
+-47,-12,"5,8,8"
+8462,-54,"2,6,7"
+8462,-11,"4,7,3"
+-54,-11,"7,5,8"
+8455,8500,"3,7,7"
+8500,-17,"3,5,5"
+8500,-7,"6,-9,5,6"
+8500,-49,"1,9,9"
+8455,-17,"1,0,0"
+8455,-7,"2,9,5"
+8455,-49,"2,1,4"
+-7,-17,"3,3,-9,7"
+-49,-17,"8,2,7"
+-7,-49,"9,12,4"
+8478,-54,"8,5,11"
+8500,8476,"10,7,6"
+8463,8474,"3,2,6"
+8478,8455,"-4,8,-1,11,9"
+8462,8500,"5,8,8"
+8482,8477,"4,2,7"
+8463,8478,"8,6,9"
+8482,8462,"10,4,9"
+8463,8482,"8,-3,3,11"
+-22,8475,"-9,8,5,5"
+-22,8477,"5,4,6"
+-22,-50,"6,3,1"
+8475,8477,"6,6,2"
+8475,-50,"0,7,1"
+-50,8477,"7,6,8"
+8470,8463,"7,6,5"
+8470,-37,"3,3,4"
+8470,-53,"5,4,1"
+8463,-37,"4,3,5"
+8463,-53,"-9,-9,8,7,6"
+-53,-37,"2,9,6"
+8473,8480,"14,8,8"
+8473,-28,"2,3,4"
+8473,-33,"6,1,7"
+8480,-28,"-10,6,5,8"
+8480,-33,"0,4,7"
+-28,-33,"4,1,4"
+-34,8482,"7,-7,4,7"
+-34,-49,"6,6,8"
+8482,-49,"7,5,6"
+8482,-47,"4,5,8"
+-47,-49,"5,2,5"
+8461,8485,"2,9,2"
+-40,8461,"-9,8,9,-9,9"
+8461,-57,"5,10,-9,7"
+-40,8485,"8,6,7"
+-57,8485,"-5,-8,5,7,7"
+-57,-40,"-5,-6,10,8,7"
+8492,8479,"10,8,7"
+8492,-56,"0,4,1"
+8492,-11,"0,6,10"
+8479,-56,"2,3,3"
+8479,-11,"5,5,8"
+-11,-56,"9,-7,-7,4,9"
+9041,8462,"-7,7,9,10"
+9041,8500,"3,8,5"
+9041,-12,"9,7,-7,4"
+8462,8500,"6,-11,8,8"
+8462,-12,"6,-9,10,8"
+8500,-12,"-8,4,6,3"
+-22,8485,"7,8,6"
+8479,9041,"9,4,-10,7"
+8473,8482,"-9,2,-7,3,3"
+-34,8462,"9,5,6"
+8461,8475,"7,5,8"
+8492,8480,"-10,3,-13,4,9"
+-22,8479,"9,5,9"
+8463,8473,"-4,8,7,-7,9"
+-34,8461,"11,-4,-8,2,9"
+8492,8470,"5,8,-10,-8,7"
+-22,8463,"-7,-6,8,9,4"
+8492,-34,"-12,9,-9,7,9"
+8492,-22,"10,-7,-11,4,9"
+8498,8459,"10,4,7"
+8498,9111,"8,5,4"
+8498,8492,"5,2,11"
+8498,8480,"2,12,7"
+8459,9111,"8,-11,3,7"
+8492,8459,"5,6,6"
+8459,8480,"2,2,-8,8"
+8492,9111,"9,-5,-7,6,4"
+9111,8480,"6,7,7"
+8492,8480,"9,7,-7,7"
+7038,8457,"12,-11,8,8"
+8457,8470,"-8,9,8,8"
+8457,8461,"5,7,7"
+-36,8457,"5,11,-9,-9,9"
+7038,8470,"7,8,5"
+7038,8461,"4,7,10"
+-36,7038,"-8,9,9,9"
+8470,8461,"8,7,7"
+-36,8470,"-8,-7,8,7,9"
+-36,8461,"-11,6,6,9"
+-30,8494,"11,4,5"
+-30,8473,"4,-9,7,5"
+-30,-34,"9,-11,2,-14,8"
+-30,-58,"7,9,-9,11"
+8494,8473,"-11,6,7,7"
+-34,8494,"-2,-3,5,9,7"
+8494,-58,"6,4,10"
+-34,8473,"5,-7,7,9"
+8473,-58,"9,5,6"
+-34,-58,"8,-9,7,10"
+8487,-22,"5,5,5"
+8487,8488,"4,12,1"
+8487,8479,"9,10,6"
+8487,-40,"7,5,9"
+-22,8488,"-6,6,10,8"
+-22,8479,"-11,12,-5,5,7"
+-22,-40,"-10,-5,8,8,8"
+8479,8488,"-14,5,4,9"
+8488,-40,"6,-3,9,7"
+-40,8479,"-10,-5,7,9,7"
+8498,8457,"-12,5,12,-4,8"
+-30,-22,"8,8,8"
+-34,8487,"5,8,-6,7"
+7038,8492,"5,3,9"
+8498,-30,"7,6,7"
+7038,-34,"6,3,7"
+8498,7038,"5,5,-8,5"
+-10,8457,"6,3,3"
+-10,8494,"4,2,1"
+-10,8488,"2,2,3"
+8457,8494,"4,-6,8,7"
+8457,8488,"6,6,-7,3"
+8494,8488,"8,-10,7,9"
+-9,-45,"7,-10,6,2"
+8459,-9,"-4,-4,9,9,10"
+-9,8479,"4,9,4"
+8459,-45,"-7,11,11,13"
+-45,8479,"7,8,-3,5"
+8479,8459,"8,-7,9,4"
+9044,8498,"-8,5,7,-5,9"
+9044,8487,"5,9,6"
+9044,-34,"6,1,4"
+9044,-36,"3,6,-7,7"
+8498,8487,"-7,3,6,8"
+8498,-34,"4,4,8"
+8498,-36,"9,-9,8,9"
+-34,8487,"6,-7,9,8"
+-36,8487,"9,4,-9,10"
+-36,-34,"5,9,9"
+-30,9105,"-6,10,5,4"
+9105,7038,"7,-9,7,11"
+9105,9111,"2,6,8"
+7038,-30,"7,8,9"
+-30,9111,"6,-8,5,12"
+7038,9111,"10,12,6"
+8484,8499,"-8,5,-10,4,5"
+8484,-22,"9,6,10"
+8484,8470,"-9,7,2,7"
+8499,-22,"6,5,-7,8"
+8499,8470,"7,4,6"
+-22,8470,"8,4,6"
+8499,8459,"6,7,-10,-9,9"
+-9,-10,"-6,3,-7,7,9"
+8484,9105,"-4,8,4,8"
+7038,8498,"4,9,11"
+8499,8457,"8,5,-5,8"
+-9,8484,"4,7,9"
+8499,7038,"3,8,8"
+-9,8499,"7,2,-5,5"
+-10,-12,"1,1,1"
+-4,8488,"9,4,9"
+9105,-40,"7,5,-8,6"
+-10,-49,"1,2,0"
+-30,-4,"-7,3,4,6"
+8459,8473,"-9,9,7,5"
+-58,8461,"9,5,9"
+9105,8470,"4,8,2"
+8487,8480,"9,-10,4,-8,10"
+8494,8500,"2,5,8"
+9044,8475,"4,10,6"
+-10,-30,"5,5,6"
+8459,-58,"6,8,4"
+9105,8487,"8,1,6"
+9044,8494,"-8,7,3,4"
+-10,8459,"8,5,4"
+9044,9105,"9,-8,4,9"
+-10,9044,"8,5,10"
+8477,-7,"9,2,7"
+8473,8477,"1,6,4"
+9041,8485,"9,8,-9,-8,6"
+8473,9041,"4,2,6"
+[End]
+
+---------------------------------------------------------------------------

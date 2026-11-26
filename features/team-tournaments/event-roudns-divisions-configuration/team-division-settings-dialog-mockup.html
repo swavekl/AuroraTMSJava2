@@ -1,0 +1,60 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team Division Settings — Mockup</title>
+<style>
+  :root { font-family: Roboto, "Segoe UI", Arial, sans-serif; color: #25232b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px; background: #f5f4f6; }
+  .dialog { width: 650px; margin: 0 auto; background: #fff; border: 1px solid #ddd9e2; border-radius: 8px; box-shadow: 0 8px 28px #241a3020; }
+  header { padding: 22px 26px; border-bottom: 1px solid #e5e2e9; font-size: 20px; font-weight: 500; }
+  main { padding: 24px 26px 30px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  label { font-size: 14px; font-weight: 600; }
+  select, input { height: 40px; padding: 0 11px; border: 1px solid #cfcbd5; border-radius: 4px; background: #fff; color: inherit; font: inherit; }
+  .hint { color: #696572; font-size: 12px; line-height: 1.5; margin: 0; }
+  .section { margin-top: 26px; padding-top: 21px; border-top: 1px solid #e7e4ea; }
+  .section h2 { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
+  .method { width: 100%; }
+  .callout { margin-top: 13px; padding: 12px 14px; border-left: 3px solid #673ab7; background: #f7f4fb; color: #514d59; font-size: 13px; line-height: 1.5; }
+  .footer { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 26px; border-top: 1px solid #e5e2e9; }
+  button { min-height: 38px; padding: 0 17px; border: 1px solid #cbc7d1; border-radius: 4px; background: #fff; font: inherit; font-weight: 600; }
+  button.primary { color: #fff; border-color: #673ab7; background: #673ab7; }
+  .round-type { color: #514d59; font-size: 14px; }
+</style>
+</head>
+<body>
+<section class="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+  <header id="title">Edit Team Division</header>
+  <main>
+    <div class="grid">
+      <div class="field"><label for="name">Division</label><input id="name" value="Division B"></div>
+      <div class="field"><label for="capacity">Teams per division</label><input id="capacity" type="number" value="8" min="1"></div>
+    </div>
+    <section class="section">
+      <h2>Team placement source</h2>
+      <div class="field">
+        <label for="placement-source">Division placement</label>
+        <select class="method" id="placement-source">
+          <option>Initial placement by team rating</option>
+          <option selected>Use current division rosters from prior round</option>
+        </select>
+        <p class="hint">This identifies which teams belong to each division before pairing. The round type and crossover direction are configured separately in Round Settings.</p>
+      </div>
+      <div class="callout"><strong>Prior round:</strong> use the current division rosters after any upset swaps. Keep the swapped division memberships and sort teams within affected divisions by team rating before pairing.</div>
+    </section>
+    <section class="section">
+      <h2>Round context</h2>
+      <div class="grid">
+        <div class="field"><label>Round type</label><div class="round-type">Preliminary crossover</div></div>
+        <div class="field"><label>Crossover direction</label><div class="round-type">One Up</div></div>
+      </div>
+      <p class="hint" style="margin-top:12px">Example: the One Up round uses the division rosters left by the completed Down round, including any upset swaps.</p>
+    </section>
+  </main>
+  <div class="footer"><button type="button">Cancel</button><button type="button" class="primary">Save</button></div>
+</section>
+</body>
+</html>

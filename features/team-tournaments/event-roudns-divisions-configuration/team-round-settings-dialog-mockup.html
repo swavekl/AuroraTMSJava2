@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Team Round Settings — Mockup</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --purple: #673ab7;
+      --purple-pale: #f1ebfa;
+      --ink: #25232b;
+      --muted: #696572;
+      --line: #dedbe4;
+      font-family: Roboto, "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 1200px; color: var(--ink); background: #e9e7ec; }
+    .backdrop { min-height: 100vh; display: grid; place-items: center; padding: 28px; background: #17131f55; }
+    .dialog { width: 1100px; max-height: calc(100vh - 56px); display: flex; flex-direction: column; border-radius: 8px; background: white; box-shadow: 0 12px 36px #0004; overflow: hidden; }
+    .dialog-title { margin: 0; padding: 20px 26px 14px; font-size: 21px; font-weight: 600; }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 26px; }
+    .tab { flex: 1; padding: 14px 16px 12px; border: 0; border-bottom: 3px solid transparent; color: #686572; background: white; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+    .tab.active { color: var(--purple); border-bottom-color: var(--purple); background: var(--purple-pale); }
+    .content { padding: 22px; overflow: auto; }
+    .panel[hidden] { display: none; }
+    .grid { display: grid; gap: 18px; }
+    .grid.two { grid-template-columns: 1fr 1fr; }
+    .grid.three { grid-template-columns: 1fr 1fr 1fr; }
+    .round-meta-grid { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 18px; }
+    .field { min-width: 0; margin-bottom: 18px; }
+    label, .field-label { display: block; margin-bottom: 6px; color: #56525e; font-size: 13px; font-weight: 500; }
+    input, select, textarea {
+      width: 100%; min-height: 42px; padding: 8px 11px; border: 1px solid #cfcbd5; border-radius: 4px;
+      color: var(--ink); background: white; font: inherit; font-size: 14px;
+    }
+    textarea { min-height: 70px; resize: vertical; line-height: 1.4; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #bba8e0; border-color: var(--purple); }
+    .round-type-label { margin: 8px 0 9px; color: #77737d; font-size: 12px; font-weight: 500; }
+    .type-toggle-group { display: flex; width: 100%; overflow: hidden; border: 1px solid #d4d0da; border-radius: 5px; }
+    .type-toggle { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 0 10px; border: 0; border-right: 1px solid #e4e1e9; border-radius: 0; color: #34313a; background: #fff; font-weight: 400; white-space: nowrap; }
+    .type-toggle:last-child { border-right: 0; }
+    .type-toggle.selected { background: #dedede; }
+    .type-toggle .check { visibility: hidden; font-size: 18px; font-weight: 700; }
+    .type-toggle.selected .check { visibility: visible; }
+    .hint { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .section-heading { margin: 0 0 14px; font-size: 15px; font-weight: 650; }
+    .format-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 14px; }
+    .format-bar .add-match { margin-left: auto; }
+    .format-choice { width: 340px; margin: 0; }
+    .copy-controls { display: flex; align-items: end; gap: 8px; }
+    .copy-controls[hidden] { display: none; }
+    .copy-controls label { margin: 0 0 11px; white-space: nowrap; }
+    .copy-controls select { width: 340px; }
+    button { min-height: 38px; padding: 0 16px; border: 1px solid #d1cdd8; border-radius: 5px; color: var(--ink); background: white; font: inherit; font-weight: 600; cursor: pointer; }
+    button.primary { border-color: var(--purple); color: white; background: var(--purple); box-shadow: 0 2px 4px #0002; }
+    button.small { min-height: 34px; padding: 0 12px; font-size: 13px; }
+    .rules-grid { display: grid; grid-template-columns: 190px 170px 248px 1fr; gap: 12px; align-items: start; margin-bottom: 12px; }
+    .rules-grid .field { margin: 0; }
+    .sequence-tools { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 8px; }
+    .sequence-tools h3 { margin: 0; font-size: 14px; }
+    .table-wrap { max-height: 348px; overflow: auto; border: 1px solid #e5e2e9; border-radius: 5px; }
+    table { width: 100%; min-width: 960px; border-collapse: collapse; }
+    th { position: sticky; top: 0; z-index: 1; padding: 10px 8px; border-bottom: 1px solid #e4e1e9; color: #625d69; background: #f8f7fa; text-align: left; font-size: 11px; letter-spacing: .03em; text-transform: uppercase; }
+    td { padding: 7px 8px; border-bottom: 1px solid #eeecf1; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    td select { min-height: 36px; padding: 6px 8px; font-size: 13px; }
+    .drag { width: 36px; color: #686472; text-align: center; font-size: 20px; cursor: grab; }
+    .num { width: 42px; color: #716c78; text-align: center; font-weight: 700; }
+    .kind { width: 130px; }
+    .games { width: 150px; }
+    .participants { min-width: 205px; }
+    .actions { width: 52px; text-align: center; }
+    .trash { width: 34px; min-height: 34px; padding: 0; color: #5f5a66; font-size: 16px; }
+    .trash:hover { color: #b3261e; background: #fff5f4; }
+    .below-sequence { margin-top: 12px; }
+    .general-instructions { margin-top: 22px; }
+    .footer { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px; border-top: 1px solid #e8e5eb; background: #fff; }
+    .footer .right { display: flex; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="backdrop">
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <h1 class="dialog-title" id="dialog-title">Edit Team Round Settings</h1>
+      <nav class="tabs" aria-label="Team round settings">
+        <button class="tab" type="button" data-panel="general-panel">General Settings</button>
+        <button class="tab active" type="button" data-panel="format-panel">Team Match Format</button>
+      </nav>
+      <main class="content">
+        <section class="panel" id="general-panel" hidden>
+          <div class="round-meta-grid">
+            <div class="field">
+              <label for="round-name">Round Name</label>
+              <input id="round-name" value="Division Round Robin">
+            </div>
+            <div class="field">
+              <label for="round-day">Round Day</label>
+              <select id="round-day"><option selected>Saturday</option><option>Sunday</option><option>Friday</option></select>
+            </div>
+            <div class="field">
+              <label for="round-time">Round Start Time</label>
+              <select id="round-time"><option selected>11:30 AM</option><option>9:00 AM</option><option>3:30 PM</option></select>
+            </div>
+          </div>
+          <p class="hint" style="margin-top:-10px;margin-bottom:18px">Give this round a descriptive name and set when it will be played.</p>
+          <div class="round-type-label">Round Type</div>
+          <div class="type-toggle-group" role="radiogroup" aria-label="Round type">
+            <button type="button" class="type-toggle" role="radio" aria-checked="false"><span class="check">✓</span>One Down</button>
+            <button type="button" class="type-toggle" role="radio" aria-checked="false"><span class="check">✓</span>One Up</button>
+            <button type="button" class="type-toggle selected" role="radio" aria-checked="true"><span class="check">✓</span>Round Robin</button>
+            <button type="button" class="type-toggle" role="radio" aria-checked="false"><span class="check">✓</span>Single Elimination</button>
+          </div>
+          <p class="hint">For a One Up and One Down preliminary, add two separate rounds and schedule Down before Up. The team quick-start can create both.</p>
+          <div class="field general-instructions">
+            <label for="captain-instructions">Captain Instructions</label>
+            <textarea id="captain-instructions">Captains submit their singles order before the team match. Player C must be included in the doubles pair.</textarea>
+            <p class="hint">Displayed with the event information for this round.</p>
+          </div>
+        </section>
+
+        <section class="panel" id="format-panel">
+          <div class="rules-grid">
+            <div class="field"><label for="players-required">Players required per team</label><input id="players-required" type="number" value="3" min="1"></div>
+            <div class="field"><label for="wins-required">Team wins required</label><input id="wins-required" type="number" value="5" min="1"></div>
+            <div class="field"><label for="completion">Completion policy</label><select id="completion"><option selected>Stop when team match is decided</option><option>Complete every scheduled match</option></select></div>
+            <div class="field"><label for="doubles-rule">Doubles participation</label><select id="doubles-rule"><option selected>Not applicable (singles only)</option><option>Lineup players only</option><option>Any roster players, including alternates</option></select></div>
+          </div>
+
+          <div class="format-bar">
+            <div class="field format-choice">
+              <label for="format">Team Match Format</label>
+              <select id="format">
+                <option>2 Player — Best of 5 (4 singles + 1 doubles)</option>
+                <option>3 Player — World Team (5 singles)</option>
+                <option>3 Player — Olympic (4 singles + 1 doubles)</option>
+                <option>3 Player — Best of 7 (6 singles + 1 doubles)</option>
+                <option selected>3 Player — Best of 9 (Classic Swaythling Cup)</option>
+                <option>Custom</option>
+              </select>
+            </div>
+            <div class="copy-controls" id="copy-controls" hidden>
+              <label for="copy-from">Copy from:</label>
+              <select id="copy-from">
+                <option>2 Player — Best of 5 (4 singles + 1 doubles)</option>
+                <option>3 Player — World Team (5 singles)</option>
+                <option>3 Player — Olympic (4 singles + 1 doubles)</option>
+                <option>3 Player — Best of 7 (6 singles + 1 doubles)</option>
+                <option>3 Player — Best of 9 (Classic Swaythling Cup)</option>
+              </select>
+              <button type="button" class="small">Copy</button>
+            </div>
+            <button type="button" class="add-match">＋ Add Match</button>
+          </div>
+
+          <div class="sequence-tools">
+            <h3>Ordered match sequence</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th></th><th>No.</th><th>Match</th><th>Team A participants</th><th>Team B participants</th><th>Games</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td class="drag">☰</td><td class="num">1</td><td class="kind"><select><option selected>Singles</option><option>Doubles</option></select></td><td class="participants"><select><option selected>A</option><option>B</option><option>C</option></select></td><td class="participants"><select><option selected>X</option><option>Y</option><option>Z</option></select></td><td class="games"><select><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td><td class="actions"><button class="trash" type="button" aria-label="Delete match 1">🗑</button></td></tr>
+                <tr><td class="drag">☰</td><td class="num">2</td><td class="kind"><select><option selected>Singles</option><option>Doubles</option></select></td><td class="participants"><select><option>A</option><option selected>B</option><option>C</option></select></td><td class="participants"><select><option>X</option><option selected>Y</option><option>Z</option></select></td><td class="games"><select><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td><td class="actions"><button class="trash" type="button" aria-label="Delete match 2">🗑</button></td></tr>
+                <tr><td class="drag">☰</td><td class="num">3</td><td class="kind"><select><option selected>Singles</option><option>Doubles</option></select></td><td class="participants"><select><option>A</option><option>B</option><option selected>C</option></select></td><td class="participants"><select><option>X</option><option>Y</option><option selected>Z</option></select></td><td class="games"><select><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td><td class="actions"><button class="trash" type="button" aria-label="Delete match 3">🗑</button></td></tr>
+                <tr><td class="drag">☰</td><td class="num">4</td><td class="kind"><select><option selected>Singles</option><option>Doubles</option></select></td><td class="participants"><select><option>A</option><option selected>B</option><option>C</option></select></td><td class="participants"><select><option selected>X</option><option>Y</option><option>Z</option></select></td><td class="games"><select><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td><td class="actions"><button class="trash" type="button" aria-label="Delete match 4">🗑</button></td></tr>
+                <tr><td class="drag">☰</td><td class="num">5</td><td class="kind"><select><option selected>Singles</option><option>Doubles</option></select></td><td class="participants"><select><option selected>A</option><option>B</option><option>C</option></select></td><td class="participants"><select><option>X</option><option>Y</option><option selected>Z</option></select></td><td class="games"><select><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td><td class="actions"><button class="trash" type="button" aria-label="Delete match 5">🗑</button></td></tr>
+                <tr><td class="drag">☰</td><td class="num">6</td><td class="kind"><select><option selected>Singles</option><option>Doubles</option></select></td><td class="participants"><select><option>A</option><option>B</option><option selected>C</option></select></td><td class="participants"><select><option>X</option><option selected>Y</option><option>Z</option></select></td><td class="games"><select><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td><td class="actions"><button class="trash" type="button" aria-label="Delete match 6">🗑</button></td></tr>
+                <tr><td class="drag">☰</td><td class="num">7</td><td class="kind"><select><option selected>Singles</option><option>Doubles</option></select></td><td class="participants"><select><option>A</option><option selected>B</option><option>C</option></select></td><td class="participants"><select><option>X</option><option>Y</option><option selected>Z</option></select></td><td class="games"><select><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td><td class="actions"><button class="trash" type="button" aria-label="Delete match 7">🗑</button></td></tr>
+                <tr><td class="drag">☰</td><td class="num">8</td><td class="kind"><select><option selected>Singles</option><option>Doubles</option></select></td><td class="participants"><select><option>A</option><option>B</option><option selected>C</option></select></td><td class="participants"><select><option selected>X</option><option>Y</option><option>Z</option></select></td><td class="games"><select><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td><td class="actions"><button class="trash" type="button" aria-label="Delete match 8">🗑</button></td></tr>
+                <tr><td class="drag">☰</td><td class="num">9</td><td class="kind"><select><option selected>Singles</option><option>Doubles</option></select></td><td class="participants"><select><option selected>A</option><option>B</option><option>C</option></select></td><td class="participants"><select><option>X</option><option selected>Y</option><option>Z</option></select></td><td class="games"><select><option>Best of 3</option><option selected>Best of 5</option><option>Best of 7</option><option>Best of 9</option></select></td><td class="actions"><button class="trash" type="button" aria-label="Delete match 9">🗑</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+      <footer class="footer">
+        <button type="button">Cancel</button>
+        <div class="right"><button type="button" class="primary">Save</button></div>
+      </footer>
+    </section>
+  </div>
+  <script>
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item === tab));
+        document.querySelectorAll(".panel").forEach((panel) => panel.hidden = panel.id !== tab.dataset.panel);
+      });
+    });
+    const formatSelect = document.getElementById("format");
+    const copyControls = document.getElementById("copy-controls");
+    formatSelect.addEventListener("change", () => copyControls.hidden = formatSelect.selectedIndex !== formatSelect.options.length - 1);
+  </script>
+</body>
+</html>

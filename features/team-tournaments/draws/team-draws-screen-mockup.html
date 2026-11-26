@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Division Draws — Mockup</title>
+<style>
+  :root { color-scheme: light; font-family: Roboto, "Segoe UI", Arial, sans-serif; color: #26232b; --purple:#673ab7; --pale:#d9c8f3; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-width:1600px; background:#f7f7f8; }
+  .appbar { height:64px; display:flex; align-items:center; gap:16px; padding:0 30px; color:white; background:#673ab7; font-size:18px; font-weight:600; }
+  .appbar .spacer { flex:1; }
+  .layout { display:grid; grid-template-columns:200px 205px minmax(0,1fr); min-height:calc(100vh - 64px); padding:0 15px; background:#fafafa; }
+  aside { background:#fff; border-right:1px solid #e3e0e6; }
+  aside h2 { margin:0; padding:22px 16px 14px; font-size:15px; }
+  .app-menu .menu-item { min-height:47px; padding:14px 16px; font-size:14px; }
+  .event-sidebar { overflow:hidden; }
+  .event-sidebar .event-list { max-height:calc(100vh - 150px); overflow-y:auto; }
+  .event { padding:16px; font-size:14px; }
+  .event.selected { background:#ffbf00; }
+  main { min-width:0; }
+  .toolbar { min-height:82px; display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 16px; background:#f2f1f3; border-bottom:1px solid #e4e1e7; }
+  button { min-height:38px; padding:0 14px; border:1px solid #d3cfd8; border-radius:5px; background:#fff; color:#25232b; font:inherit; font-weight:600; box-shadow:0 2px 4px #0002; }
+  button.primary { border-color:var(--purple); background:var(--purple); color:white; }
+  .switch { display:flex; align-items:center; gap:7px; padding:0 6px; white-space:nowrap; font-size:14px; cursor:pointer; }
+  .switch i { width:34px; height:18px; border-radius:12px; background:#c9c6cc; position:relative; }
+  .switch i:before { content:""; position:absolute; left:0; top:-2px; width:22px; height:22px; background:#77737c; border-radius:50%; }
+  .switch.active i { background:#ffe29b; }
+  .switch.active i:before { left:12px; display:grid; place-items:center; content:"✓"; color:#fff; background:#ff8a00; font-size:13px; }
+  .content { padding:0 30px 34px; }
+  .round-tabs { display:flex; align-items:stretch; height:58px; border-bottom:1px solid #d6d0df; margin:0 -30px 22px; padding:0 30px; background:#fafafa; }
+  .round-tab { min-width:190px; padding:0 26px; border:0; border-bottom:3px solid transparent; border-radius:0; background:transparent; color:#64616a; box-shadow:none; font-size:16px; }
+  .round-tab.active { border-bottom-color:var(--purple); color:var(--purple); font-weight:700; }
+  .round-panel[hidden] { display:none; }
+  .draw-table-wrap { position:relative; width:100%; }
+  .draw-table { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0 4px; }
+  .draw-table.with-connectors { border-spacing:0; }
+  .draw-table col.division-col { width:112px; }
+  .draw-table th, .draw-table td { height:60px; padding:5px 7px; vertical-align:middle; }
+  .draw-table th.division-cell { background:var(--pale); text-align:center; vertical-align:middle; font-size:14px; font-weight:700; }
+  .draw-table td.team-cell { position:relative; z-index:0; border-top:1px solid var(--pale); border-bottom:1px solid var(--pale); border-right:1px solid var(--pale); background:#fff; }
+  .draw-table td.team-cell[draggable="true"] { cursor:grab; }
+  .draw-table td.team-cell[draggable="true"]:active { cursor:grabbing; }
+  .draw-table td.team-cell.dragging { opacity:.45; }
+  .draw-table td.team-cell.drop-target { outline:2px solid #673ab7; outline-offset:-3px; }
+  .draw-table td.team-cell.drop-invalid { outline:2px solid #b3261e; outline-offset:-3px; }
+  .draw-table td.team-cell:has(.people-trigger:hover), .draw-table td.team-cell:focus-within, .draw-table td.team-cell:has(.roster-popup:hover) { z-index:50; }
+  .draw-table td.team-cell.first-slot { border-left:1px solid var(--pale); }
+  .draw-table td.team-cell.empty-slot { background:#fff; }
+  .round-time-note { margin:0 0 8px; color:#514d57; font-size:12px; font-weight:600; }
+  .draw-table tr.connector-row th { height:60px; padding:0; }
+  .draw-table td.connector-cell { height:60px; padding:0; }
+  .matchup-content { display:flex; height:60px; align-items:center; justify-content:center; margin:0 20px; border-radius:4px; background:#eee6f8; }
+  .match-info { display:flex; flex-direction:column; align-items:center; color:#494050; font-size:11px; line-height:14px; white-space:nowrap; }
+  .match-info strong { color:#392a50; font-size:11px; font-weight:400; }
+  .match-result { color:#30283a; font-weight:400; }
+  .draw-feedback { margin:8px 0; color:#8a4b08; font-size:12px; }
+  .draw-feedback:empty { display:none; }
+  .team-row { min-height:42px; display:grid; grid-template-columns:minmax(0,1fr); gap:1px; align-items:start; }
+  .team-info { min-width:0; }
+  .team-name-line { display:flex; min-width:0; align-items:center; gap:4px; }
+  .team-name { display:block; flex:1; min-width:0; overflow:hidden; color:#2b2830; font-size:13px; font-weight:400; line-height:18px; text-overflow:ellipsis; white-space:nowrap; }
+  .team-cell.winner .team-name { font-weight:700; }
+  .cell-actions { position:absolute; right:3px; bottom:3px; z-index:2; display:flex; align-items:center; gap:4px; height:20px; }
+  .roster-anchor { position:relative; width:20px; height:20px; }
+  .people-trigger { position:relative; display:grid; place-items:center; width:20px; min-height:20px; height:20px; padding:2px; border:0; border-radius:3px; background:transparent; color:#673ab7; box-shadow:none; }
+  .people-trigger:hover, .people-trigger:focus-visible { background:#eee6f8; outline:1px solid #c8b4e4; }
+  .people-trigger svg { width:16px; height:16px; fill:currentColor; }
+  .roster-popup { display:none; position:absolute; z-index:1000; bottom:calc(100% + 7px); left:50%; width:270px; padding:9px 11px; transform:translateX(-50%); border:1px solid #d3c0eb; border-radius:5px; background:#fff; box-shadow:0 5px 16px #0003; color:#302b36; }
+  .draw-table td.team-cell:nth-child(9) .roster-popup { right:0; left:auto; transform:none; }
+  .roster-popup:before, .roster-popup:after { position:absolute; left:calc(50% - 7px); width:0; height:0; border-right:7px solid transparent; border-left:7px solid transparent; content:""; }
+  .roster-popup:before { bottom:-8px; border-top:8px solid #d3c0eb; }
+  .roster-popup:after { bottom:-6px; left:calc(50% - 6px); border-right-width:6px; border-left-width:6px; border-top:7px solid #fff; }
+  .draw-table td.team-cell:nth-child(9) .roster-popup:before { right:4px; left:auto; }
+  .draw-table td.team-cell:nth-child(9) .roster-popup:after { right:5px; left:auto; }
+  .people-trigger:hover + .roster-popup, .people-trigger:focus + .roster-popup, .roster-popup:hover { display:block; }
+  .roster-popup-title { margin-bottom:6px; overflow:hidden; font-size:12px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+  .roster-member { display:grid; grid-template-columns:43px minmax(0,1fr); gap:8px; padding:3px 0; border-top:1px solid #eeeaf2; font-size:12px; line-height:16px; }
+  .roster-rating { color:#37333c; font-weight:700; text-align:right; }
+  .roster-player-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .team-summary { display:flex; align-items:baseline; gap:7px; min-width:0; margin-top:1px; padding-right:24px; overflow:hidden; white-space:nowrap; }
+  .team-cell.has-bye .team-summary { padding-right:52px; }
+  .team-state { overflow:hidden; min-width:0; color:#57535d; font-size:12px; text-overflow:ellipsis; }
+  .rating { flex:none; color:#37333c; font-size:12px; font-weight:400; line-height:16px; }
+  .bye-badge { flex:none; color:#706b76; font-size:10px; font-weight:700; white-space:nowrap; }
+  .legend { margin:17px 0 0; color:#76717c; font-size:12px; }
+</style>
+</head>
+<body>
+<header class="appbar"><span>☰</span><span>TTAurora</span><span class="spacer"></span><span>Swavek</span></header>
+<div class="layout">
+  <aside class="app-menu"><h2>Menu</h2>
+    <div class="menu-item">Home</div><div class="menu-item">Tournaments</div><div class="menu-item">My Registrations</div>
+    <div class="menu-item">Tournaments Config</div><div class="menu-item">Match Scores</div><div class="menu-item">Manage Tables</div>
+    <div class="menu-item">Referee Dashboard</div><div class="menu-item">Umpire Book</div><div class="menu-item">Prizes</div>
+    <div class="menu-item">Account</div><div class="menu-item">Profile</div><div class="menu-item">Clubs</div>
+    <div class="menu-item">Officials</div><div class="menu-item">Club Affiliation</div><div class="menu-item">Insurance</div>
+    <div class="menu-item">Tournament Sanction</div><div class="menu-item">Logout</div>
+  </aside>
+  <aside class="event-sidebar"><h2>Select Event</h2><div class="event-list"><div class="event selected">2023 Americas Team Championship</div></div></aside>
+  <main>
+    <div class="toolbar">
+      <button>Back</button><button class="primary">▣ &nbsp;Generate</button><button>× &nbsp;Clear Draw</button><button id="undo-move-button" disabled title="Undo the most recent team move">↶ &nbsp;Undo Move</button>
+      <span class="switch"><i></i>Status</span>
+      <button disabled title="Team replacement is not supported from the draws screen">⟳ &nbsp;Replace Team</button><button>▣ &nbsp;Print Match Cards</button>
+    </div>
+    <div class="content">
+      <nav class="round-tabs" role="tablist" aria-label="Team tournament rounds">
+        <button class="round-tab active" role="tab" aria-selected="true" data-round="up">One Up</button>
+        <button class="round-tab" role="tab" aria-selected="false" data-round="down">One Down</button>
+        <button class="round-tab" role="tab" aria-selected="false" data-round="rr">Round Robin</button>
+      </nav>
+      <p class="draw-feedback" id="draw-feedback" aria-live="polite"></p>
+      <section class="round-panel" id="panel-up"><p class="round-time-note">One Up results · one matchup in progress · one awaiting score</p><div class="draw-table-wrap" data-stage="up"></div></section>
+      <section class="round-panel" id="panel-down" hidden><p class="round-time-note">Provisional divisions after the entered One Up results</p><div class="draw-table-wrap" data-stage="down"></div></section>
+      <section class="round-panel" id="panel-rr" hidden><p class="round-time-note">Round start: Saturday, 3:00 PM</p><div class="draw-table-wrap" data-stage="rr"></div></section>
+    </div>
+  </main>
+</div>
+<script>
+  // Team names, member ratings, and division labels are from the provided ATC Teams & Players PDF.
+  const divisions = [
+    {name:'A', teams:[
+      {name:'Africansindiaspora',states:'IN',members:[['Hammed-Taiwo Adeyinka',2542],['Yinka Olasoji',2483],['Olouwachehoun Guiganfode',2426],['Oluwole Ayangade',2199]]},
+      {name:'MNIL',states:'MN',members:[['Mandy Yu',2161],['Maxwell Liu',2252],['Zayd Syed',2084],['Salman Syed',2052]]},
+      {name:'United',states:'IL',members:[['Igor Faluchuk',2154],['Amina Batkhuyag',2168],['Ejaz Shah',2103],['Leon Li',2090],['Tsetsen Batkhuyag',2085]]},
+      {name:'Ping Pong Wizards',states:'WI',members:[['Aaron Avery',2093],['Peter Jie Yang',2145],['Ethan Keller',2174],['Khang Nguyen',1935],['Brandon Mccalley',1698]]},
+      {name:'STTC',states:'IL',members:[['Brian Chen',2187],['Reginald Dulaca',2119],['Phillip Tam',2104],['Spenser Minh Lam',2033],['Zachary Moy',1931]]},
+      {name:'IndyPong TAN-tricks',states:'IN',members:[['Anish Shankar',2158],['Tiancheng Wang',2224],['Zhiyang Wang',2020],['Pranam Acharya',2000],['Ashwini Singh',1947]]},
+      {name:'Florida State University',states:'FL',members:[['Willy Leparulo',2125],['Tsz Lun (Alan) Chu',2125],['Dmitry Ryvkin',2064],['Alexander Cai',1972],['Logan Zimmerman',1533]]},
+    ]},
+    {name:'B', teams:[
+      {name:'The Invincibles',states:'NY · OH · NC',members:[['Allan Anzagira',2103],['Sam Lawton',2065],['Karl Rosenberg',2111],['James Winn',1850]]},
+      {name:'HMG',states:'GA',members:[['Medha Krishna',2049],['Hari Teja Narayanabhatia',2167],['Geetha Krishna',1980]]},
+      {name:'JS Academy',states:'MN',members:[['Jeremy Sneeden',2130],['Alok Bopanna',1980],['Wayne Figueroa',2061],['Jagannathan Ramakrishnan',1837],['Perry Smith',1497]]},
+      {name:'Team Best Team The Re-Return',states:'IA',members:[['Behzad Ranjbar',2229],['Arnold Kompaniyets',1953],['Dylan Garland',1887],['Vijay Aluri',1759]]},
+      {name:'United Nations',states:'IL',members:[['Yaqoob Botani',2033],['Tran Nguyen',2060],['Keith Offord',1952],['Jorge Vanegas',1823]]},
+      {name:'United Nations Two',states:'IL',members:[['Danny Williams',2062],['Marlon Mccartney',2027],['Shaun Tan',1913],['Jim Biggs',1677],['Stanley Harn',1646]]},
+      {name:'2KB2Y',states:'MN · IL',members:[['Yueming Xiao',2069],['Kairong Liu',1972],['Yongjun Zhang',1800],['Bruce Bakken',1709],['Kaibai Liu',1652]]},
+      {name:'Mean Blockers',states:'IL',members:[['Leslaw Hakalo',1977],['Mauricio Reyes Higuera',1964],['Aurimas Zemaitaitis',1869],['Nabil Shehadeh',1836],['Tim Stoyanov',1868]]}
+    ]},
+    {name:'C', teams:[
+      {name:'IndyPong',states:'IN',members:[['Brian Bartley',1971],['PJ Engel',1907],['Rohit Kalra',1932]]},
+      {name:'Table Tennis Titans',states:'CA',members:[['Jaden Jia',2062],['Lucia Sun',1905],['Isabella Luo',1835]]},
+      {name:'MTTC',states:'TN',members:[['Liedy Handoko',2109],['Varun Coona',1904],['Dharmaraj Coona',1789],['Ashwin Ramachandran',1747]]},
+      {name:'Asian Hot Pot',states:'MI',members:[['Namgyu Kang',2034],['Satoshi Takano',1934],['Kit Yee Chu',1784],['Beta Shen',1773]]},
+      {name:'Iowa State A',states:'IA',members:[['Daniel Mcginnis',1922],['Reginald Tan',1915],['Theodore Thaib',1827],['Nobuaki Masaki',1900]]},
+      {name:'Equipment Junkies',states:'IL',members:[['Justin To',1942],['Nathan To',1870],['Eric To',1799],['Baron Lip',1715],['Ryan Mahoney',1541]]},
+      {name:'McAnaney & The MN Magic',states:'MN',members:[['Sean McAnaney',2020],['Greg Miller',1806],['Gerry Miller',1783],['Stu Sinykin',1750],['John Sweeney',1536]]},
+      {name:'Net Ninjas',states:'IL',members:[['Tshering Sherpa',1917],['Craig Osikowicz',1849],['Saye Vikram Karthikeyan',1832],['Jace Bennett',1787]]}
+    ]},
+    {name:'D', teams:[
+      {name:'MatchpointOne',states:'NJ',members:[['Ange Cedric Oba',2290],['Emma Yang',1616],['James Yang',1628],['Grant Zhou',1550],['David Bonillo',1301]]},
+      {name:'Spin Masters',states:'IL',members:[['Viet Tran',1873],['Rafiq Remtula',1788],['Yanko Stoykov',1818],['Palak Jain',1745]]},
+      {name:'Surescripts',states:'MN',members:[['CJ Hurst',1830],['Andrew Mcguire',1826],['Alex Pham',1754],['Jason Barrett',1405]]},
+      {name:'Tao of TT',states:'MI · IN',members:[['Xiongxiong Zhuang',1900],['Dennis Leung',1755],['Nour Bazo',1754],['Tao Li',1548]]},
+      {name:'Mad TT Club',states:'WI',members:[['Shaikh Ali',1761],['Daniel Yang',1844],['Jim Westgate',1650],['Miroslaw Lepa',1457],['Shreedhar Ranabhat',1480]]},
+      {name:'Wausau TT Club',states:'WI',members:[['Mark Szczepanski',1915],['Felix Vang',1587],['William Klase',1598]]},
+      {name:'Wolf Pack',states:'MN',members:[['Joe Podvin',2170],['Devkumar Yerunkar',1683],['Gautam Goyal',918],['Neha Yerunkar',647]]}
+    ]},
+    {name:'E', teams:[
+      {name:'We Are Borg',states:'IL',members:[['Eric Iosup',1581],['Arsen Gaysin',1525],['Mohan Sukumaran',1513],['Steve Ezzo',1436]]},
+      {name:'Sakes',states:'TN',members:[['Patrick Smith',1492],['Kim Smith',1390],['Roger Dickson',1641],['Thomas Kohann',493]]},
+      {name:'ChatGPT said Ball Busters',states:'IL',members:[['Veer Panchal',1578],['Adam Chen',1503],['Jonathan Luo',1244],['Illyaan Remtula',1105]]},
+      {name:'Splash Zone',states:'IL · WA',members:[['Jim Speir',1495],['Dominick Milat',1443],['Jay Jimeno',1319]]},
+      {name:'Tyler Brown',states:'IA',members:[['James Brazelton',1545],['Matthew Salas',1250],['Andrew Salas',1225],['Zaahir Remtula',609]]},
+      {name:'Iowa State University 2',states:'IA',members:[['Austin Choi',1596],['George Jeno',1237],['Andrew Schwartz',1056]]},
+      {name:'Evolutions',states:'MN',members:[['Sibai Ren',818],['Jayden Wang',748],['Chen Liang',618]]},
+      {name:'FSU',states:'FL',members:[['Michael Reff',1676],['Cameron Eggart',1597],['Nathan Burke',1450],['Alessandro Capitano',1381]]}
+    ]}
+  ];
+  function calculateTeamRating(members) {
+    return [...members].sort((a,b) => b[1]-a[1]).slice(0,3).reduce((sum,member) => sum+member[1],0);
+  }
+  const times = ['3:00 PM','3:00 PM','3:00 PM','3:00 PM','3:00 PM'];
+  // The scoring workflow marks a round locked when its first team-match score is recorded.
+  const roundsWithRecordedScores = new Set();
+  function isRoundLocked(stage) { return roundsWithRecordedScores.has(stage); }
+  function recordTeamMatchScore(stage) {
+    roundsWithRecordedScores.add(stage);
+    if (lastManualMove?.stage === stage) lastManualMove = null;
+    updateUndoButton();
+    refreshDrawTable(stage);
+    if (document.querySelector(`.round-tab[data-round="${stage}"]`)?.classList.contains('active')) {
+      drawFeedback.textContent = 'A team-match score has been recorded. Team rearrangement is locked for this round.';
+    }
+  }
+  const manualTeamPositions = {};
+  function getTeamPositions(stage, divisionIndex) {
+    manualTeamPositions[stage] ??= {};
+    if (!manualTeamPositions[stage][divisionIndex]) {
+      const ranked = [...divisions[divisionIndex].teams].sort((a,b) => calculateTeamRating(b.members)-calculateTeamRating(a.members));
+      manualTeamPositions[stage][divisionIndex] = Array(8).fill(null);
+      ranked.forEach((team,rank) => { manualTeamPositions[stage][divisionIndex][rank] = team; });
+    }
+    return manualTeamPositions[stage][divisionIndex];
+  }
+  const winningTeamsByStage = {up:new Set(),down:new Set(),rr:new Set()};
+  const demoResultsByStage = {up:new Map()};
+  const demoUpsetPairs = [];
+  // Demonstrate two One Up lower-division wins and carry the exchanges into the One Down tab.
+  manualTeamPositions.down = divisions.map((_, divisionIndex) => [...getTeamPositions('up', divisionIndex)]);
+  function applyDemoUpset(upperDivision, upperRank, lowerDivision, lowerRank) {
+    const upperTeam = getTeamPositions('up', upperDivision)[upperRank - 1];
+    const lowerTeam = getTeamPositions('up', lowerDivision)[lowerRank - 1];
+    if (!upperTeam || !lowerTeam) return;
+    winningTeamsByStage.up.add(lowerTeam);
+    demoUpsetPairs.push([upperTeam, lowerTeam]);
+    const upperPositions = manualTeamPositions.down[upperDivision];
+    const lowerPositions = manualTeamPositions.down[lowerDivision];
+    const upperIndex = upperPositions.indexOf(upperTeam);
+    const lowerIndex = lowerPositions.indexOf(lowerTeam);
+    upperPositions[upperIndex] = lowerTeam;
+    lowerPositions[lowerIndex] = upperTeam;
+    const sortByRating = positions => positions.filter(Boolean).sort((a,b) => calculateTeamRating(b.members) - calculateTeamRating(a.members)).concat(Array(8 - positions.filter(Boolean).length).fill(null));
+    manualTeamPositions.down[upperDivision] = sortByRating(upperPositions);
+    manualTeamPositions.down[lowerDivision] = sortByRating(lowerPositions);
+  }
+  applyDemoUpset(0, 7, 1, 2);
+  applyDemoUpset(1, 8, 2, 1);
+  const pendingDemoMatchups = new Set(['2:7:2']);
+  const inProgressDemoMatchups = new Map([['0:6:3',{upperScore:4,lowerScore:1}]]);
+  for (let upperDivision = 0; upperDivision < divisions.length - 1; upperDivision++) {
+    for (let offset = 0; offset < 4; offset++) {
+      const upperRank = 8 - offset;
+      const lowerRank = offset + 1;
+      const upperTeam = getTeamPositions('up', upperDivision)[upperRank - 1];
+      const lowerTeam = getTeamPositions('up', upperDivision + 1)[lowerRank - 1];
+      if (!upperTeam || !lowerTeam) continue;
+      const matchupKey = `${upperDivision}:${upperRank}:${lowerRank}`;
+      if (pendingDemoMatchups.has(matchupKey)) continue;
+      const inProgress = inProgressDemoMatchups.get(matchupKey);
+      if (inProgress) {
+        demoResultsByStage.up.set(matchupKey, {upperTeam, lowerTeam, ...inProgress, status:'in-progress'});
+        continue;
+      }
+      const isUpset = demoUpsetPairs.some(([first,second]) => first === upperTeam && second === lowerTeam);
+      const upperScore = isUpset ? 4 : 5;
+      const lowerScore = isUpset ? 5 : 1 + ((upperDivision + offset) % 4);
+      const winner = isUpset ? lowerTeam : upperTeam;
+      winningTeamsByStage.up.add(winner);
+      demoResultsByStage.up.set(matchupKey, {upperTeam, lowerTeam, upperScore, lowerScore, winner, status:'final'});
+    }
+  }
+  manualTeamPositions.rr = divisions.map((_, divisionIndex) => [...manualTeamPositions.down[divisionIndex]]);
+  roundsWithRecordedScores.add('up');
+  function isWinner(stage, team) { return winningTeamsByStage[stage]?.has(team) ?? false; }
+  function getByeRanks(stage) {
+    const byes = divisions.map(() => new Set());
+    if (stage === 'rr') return byes;
+    if (stage === 'up') {
+      [1,2,3,4].forEach(rank => { if (getTeamPositions(stage,0)[rank-1]) byes[0].add(rank); });
+      [5,6,7,8].forEach(rank => { if (getTeamPositions(stage,4)[rank-1]) byes[4].add(rank); });
+    } else {
+      [5,6,7,8].forEach(rank => { if (getTeamPositions(stage,0)[rank-1]) byes[0].add(rank); });
+      [1,2,3,4].forEach(rank => { if (getTeamPositions(stage,4)[rank-1]) byes[4].add(rank); });
+    }
+    for (let upperIndex = 0; upperIndex < divisions.length - 1; upperIndex++) {
+      for (let offset = 0; offset < 4; offset++) {
+        const upperRank = stage === 'up' ? 8 - offset : offset + 1;
+        const lowerRank = stage === 'up' ? offset + 1 : 8 - offset;
+        const upperExists = Boolean(getTeamPositions(stage,upperIndex)[upperRank-1]);
+        const lowerExists = Boolean(getTeamPositions(stage,upperIndex+1)[lowerRank-1]);
+        if (upperExists && !lowerExists) byes[upperIndex].add(upperRank);
+        if (lowerExists && !upperExists) byes[upperIndex + 1].add(lowerRank);
+      }
+    }
+    return byes;
+  }
+  function getMatchupCount(stage) {
+    let count = 0;
+    for (let upperIndex = 0; upperIndex < divisions.length - 1; upperIndex++) {
+      for (let offset = 0; offset < 4; offset++) {
+        const upperRank = stage === 'up' ? 8 - offset : offset + 1;
+        const lowerRank = stage === 'up' ? offset + 1 : 8 - offset;
+        if (getTeamPositions(stage,upperIndex)[upperRank-1] && getTeamPositions(stage,upperIndex+1)[lowerRank-1]) count++;
+      }
+    }
+    return count;
+  }
+  function makeDrawTable(wrapper, stage) {
+    const table = document.createElement('table');
+    table.className = 'draw-table';
+    if (stage !== 'rr') table.classList.add('with-connectors');
+    const columns = document.createElement('colgroup');
+    columns.innerHTML = '<col class="division-col"><col span="8">';
+    table.appendChild(columns);
+    const body = document.createElement('tbody');
+    const byes = getByeRanks(stage);
+    let tableNumber = 1;
+    let matchupIndex = 0;
+    const matchupCount = getMatchupCount(stage);
+    const twoTableMatchCount = Math.min(matchupCount, Math.max(0, 28 - matchupCount));
+    divisions.forEach((division, divisionIndex) => {
+      const row = document.createElement('tr');
+      row.dataset.division = String(divisionIndex);
+      const heading = document.createElement('th');
+      heading.className = 'division-cell';
+      heading.scope = 'row';
+      const time = stage === 'up' ? '9:00 AM' : stage === 'down' ? '12:00 PM' : times[divisionIndex];
+      heading.textContent = division.name;
+      heading.setAttribute('aria-label', `Division ${division.name}`);
+      row.appendChild(heading);
+      const rankedTeams = getTeamPositions(stage,divisionIndex);
+      for (let physicalColumn = 0; physicalColumn < 8; physicalColumn++) {
+        const rank = divisionIndex % 2 === 0 ? physicalColumn + 1 : 8 - physicalColumn;
+        const team = rankedTeams[rank - 1];
+        const cell = document.createElement('td');
+        cell.className = `team-cell${physicalColumn === 0 ? ' first-slot' : ''}${team ? (isWinner(stage,team) ? ' winner' : '') : ' empty-slot'}`;
+        cell.dataset.rank = String(rank);
+        cell.dataset.divisionIndex = String(divisionIndex);
+        cell.dataset.stage = stage;
+        if (team) {
+          cell.draggable = !isRoundLocked(stage);
+          cell.title = isRoundLocked(stage) ? 'Team rearrangement is locked because this round has a recorded team-match score' : 'Drag to an adjacent division; drop on any position to insert by team rating';
+          const topThree = [...team.members].sort((a,b) => b[1]-a[1]).slice(0,3);
+          const teamRating = topThree.reduce((sum,member) => sum+member[1],0);
+          const bye = byes[divisionIndex].has(rank) ? '<span class="bye-badge">BYE</span>' : '';
+          if (bye) cell.classList.add('has-bye');
+          const rosterRows = team.members.map(member => `<div class="roster-member"><span class="roster-rating">${member[1].toLocaleString()}</span><span class="roster-player-name">${member[0]}</span></div>`).join('');
+          const rosterId = `roster-${divisionIndex}-${rank}`;
+          const winnerTitle = isWinner(stage,team) ? ' — team-match winner' : '';
+          cell.setAttribute('aria-label', `${team.name}, rating ${teamRating}${winnerTitle}`);
+          cell.innerHTML = `<div class="team-info"><div class="team-name-line"><span class="team-name" title="${team.name} (${team.states})${winnerTitle}">${team.name}</span></div><span class="team-summary"><span class="rating" title="Sum of top 3 player ratings: ${topThree.map(member=>member[1]).join(' + ')} = ${teamRating}">${teamRating.toLocaleString()}</span><span class="team-state">${team.states}</span></span><div class="cell-actions">${bye}<div class="roster-anchor"><button type="button" class="people-trigger" aria-label="Show roster for ${team.name}" aria-describedby="${rosterId}" title="View team members"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="6" r="3"></circle><circle cx="14" cy="7" r="2.5"></circle><path d="M1.5 17v-1.4a5.5 5.5 0 0 1 11 0V17zm11.3-6.9a4.6 4.6 0 0 1 5.7 4.4V17h-4.4v-1.4a7 7 0 0 0-1.3-4.1z"></path></svg></button><div class="roster-popup" id="${rosterId}" role="tooltip"><div class="roster-popup-title">${team.name}</div>${rosterRows}</div></div></div></div>`;
+        } else {
+          cell.setAttribute('aria-label', `Division ${String.fromCharCode(65 + divisionIndex)} rank ${rank} empty`);
+        }
+        row.appendChild(cell);
+      }
+      body.appendChild(row);
+      if (stage !== 'rr' && divisionIndex < divisions.length - 1) {
+        const connectorRow = document.createElement('tr');
+        connectorRow.className = 'connector-row';
+        const rowLabel = document.createElement('th');
+        rowLabel.setAttribute('aria-hidden', 'true');
+        connectorRow.appendChild(rowLabel);
+        for (let column = 0; column < 8; column++) {
+          const cell = document.createElement('td');
+          cell.className = 'connector-cell';
+          connectorRow.appendChild(cell);
+        }
+        const upperIndex = divisionIndex;
+        const lowerIndex = divisionIndex + 1;
+        for (let offset = 0; offset < 4; offset++) {
+          const upperRank = stage === 'up' ? 8 - offset : offset + 1;
+          const lowerRank = stage === 'up' ? offset + 1 : 8 - offset;
+          const upperCell = row.querySelector(`[data-rank="${upperRank}"]`);
+          if (!upperCell || upperCell.classList.contains('empty-slot') || !getTeamPositions(stage,lowerIndex)[lowerRank-1]) continue;
+          const upperColumn = upperIndex % 2 === 0 ? upperRank - 1 : 8 - upperRank;
+          const lowerColumn = lowerIndex % 2 === 0 ? lowerRank - 1 : 8 - lowerRank;
+          if (upperColumn !== lowerColumn) continue;
+          const matchupCell = connectorRow.children[upperColumn + 1];
+          const tablesForMatch = matchupIndex < twoTableMatchCount ? 2 : 1;
+          const tablesLabel = tablesForMatch === 2 ? `Tables ${tableNumber}, ${tableNumber + 1}` : `Table ${tableNumber}`;
+          const pairing = `${division.name} rank ${upperRank} vs ${divisions[lowerIndex].name} rank ${lowerRank}`;
+          const result = demoResultsByStage[stage]?.get(`${upperIndex}:${upperRank}:${lowerRank}`);
+          matchupCell.classList.add('has-match');
+          const resultLabel = result?.status === 'final' ? `, final score ${result.upperScore} to ${result.lowerScore}, ${result.winner.name} won` : result?.status === 'in-progress' ? `, in progress, ${result.upperScore} to ${result.lowerScore}` : '';
+          matchupCell.setAttribute('aria-label', `${pairing}, ${tablesLabel}, ${time}${resultLabel}`);
+          const resultTitle = result?.status === 'final' ? `; ${result.upperTeam.name} ${result.upperScore}, ${result.lowerTeam.name} ${result.lowerScore}; ${result.winner.name} won` : result?.status === 'in-progress' ? `; in progress ${result.upperTeam.name} ${result.upperScore}, ${result.lowerTeam.name} ${result.lowerScore}` : '';
+          const resultText = result?.status === 'final' ? `Final ${result.upperScore}–${result.lowerScore}` : result?.status === 'in-progress' ? `In Progress ${result.upperScore}–${result.lowerScore}` : '';
+          matchupCell.innerHTML = `<div class="matchup-content" title="${pairing} (${upperRank} + ${lowerRank} = 9)${resultTitle}"><span class="match-info"><strong>${tablesLabel}</strong><span>${time}</span>${resultText ? `<span class="match-result">${resultText}</span>` : ''}</span></div>`;
+          tableNumber += tablesForMatch;
+          matchupIndex++;
+        }
+        body.appendChild(connectorRow);
+      }
+    });
+    table.appendChild(body);
+    wrapper.appendChild(table);
+  }
+  ['up','down'].forEach(stage => {
+    makeDrawTable(document.querySelector(`[data-stage="${stage}"]`), stage);
+  });
+  makeDrawTable(document.querySelector('[data-stage="rr"]'), 'rr');
+  const undoMoveButton = document.getElementById('undo-move-button');
+  let dragSource = null;
+  let lastManualMove = null;
+  const drawFeedback = document.getElementById('draw-feedback');
+  function updateUndoButton() {
+    undoMoveButton.disabled = !lastManualMove || isRoundLocked(lastManualMove.stage);
+  }
+  const ratingOf = team => calculateTeamRating(team.members);
+  const clonePositions = positions => [...positions];
+  function divisionTeamCount(positions) { return positions.filter(Boolean).length; }
+  function getDropRule(stage, sourceDivisionIndex, sourceRank, targetDivisionIndex, targetRank) {
+    if (isRoundLocked(stage)) return {allowed:false, message:'This round has a recorded team-match score; team rearrangement is locked.'};
+    const sourcePositions = getTeamPositions(stage, sourceDivisionIndex);
+    const targetPositions = getTeamPositions(stage, targetDivisionIndex);
+    const sourceTeam = sourcePositions[sourceRank - 1];
+    const targetTeam = targetPositions[targetRank - 1];
+    if (!sourceTeam) return {allowed:false, message:'This team is no longer in that position.'};
+    if (sourceDivisionIndex === targetDivisionIndex) {
+      if (!targetTeam || targetRank === sourceRank) return {allowed:false, message:'Within a division, move a team only within its equal-rating tie group.'};
+      if (ratingOf(sourceTeam) !== ratingOf(targetTeam)) return {allowed:false, message:'Teams must remain in rating order. Within a division, only equal-rated teams can exchange positions.'};
+      return {allowed:true, kind:'same-division', sourceTeam, targetTeam};
+    }
+    if (Math.abs(sourceDivisionIndex - targetDivisionIndex) !== 1) {
+      return {allowed:false, message:'Teams can move only to an adjacent division.'};
+    }
+    const count = divisionTeamCount(targetPositions);
+    if (count < 8) return {allowed:true, kind:'insert', sourceTeam};
+    if (targetTeam && ratingOf(sourceTeam) === ratingOf(targetTeam)) {
+      return {allowed:true, kind:'equal-swap', sourceTeam, targetTeam};
+    }
+    return {allowed:false, message:'That division is full. Make room first, or swap directly with an equal-rated team.'};
+  }
+  function insertInRatingOrder(positions, team) {
+    const teams = positions.filter(Boolean);
+    const index = teams.findIndex(existing => ratingOf(existing) < ratingOf(team));
+    teams.splice(index < 0 ? teams.length : index, 0, team);
+    return [...teams, ...Array(8 - teams.length).fill(null)];
+  }
+  function sortedCompact(positions) {
+    return positions.filter(Boolean).sort((a,b) => ratingOf(b) - ratingOf(a)).concat(Array(8 - positions.filter(Boolean).length).fill(null));
+  }
+  // Called by round progression after results identify the teams that exchange divisions.
+  function advanceTeamsToNextRound(completedStage, divisionExchanges = []) {
+    const stageOrder = ['up','down','rr'];
+    const nextStage = stageOrder[stageOrder.indexOf(completedStage) + 1];
+    if (!nextStage) return;
+    manualTeamPositions[nextStage] = divisions.map((_, divisionIndex) => clonePositions(getTeamPositions(completedStage, divisionIndex)));
+    for (const [teamA, teamB] of divisionExchanges) {
+      let divisionA = -1, divisionB = -1, rankA = -1, rankB = -1;
+      manualTeamPositions[nextStage].forEach((positions, divisionIndex) => positions.forEach((team, rankIndex) => {
+        if (team === teamA) { divisionA = divisionIndex; rankA = rankIndex; }
+        if (team === teamB) { divisionB = divisionIndex; rankB = rankIndex; }
+      }));
+      if (divisionA < 0 || divisionB < 0 || Math.abs(divisionA - divisionB) !== 1) continue;
+      manualTeamPositions[nextStage][divisionA][rankA] = teamB;
+      manualTeamPositions[nextStage][divisionB][rankB] = teamA;
+      manualTeamPositions[nextStage][divisionA] = sortedCompact(manualTeamPositions[nextStage][divisionA]);
+      manualTeamPositions[nextStage][divisionB] = sortedCompact(manualTeamPositions[nextStage][divisionB]);
+    }
+    refreshDrawTable(nextStage);
+  }
+  function refreshDrawTable(stage) {
+    const wrapper = document.querySelector(`[data-stage="${stage}"]`);
+    wrapper.replaceChildren();
+    makeDrawTable(wrapper, stage);
+  }
+  document.querySelectorAll('.draw-table-wrap').forEach(wrapper => {
+    const stage = wrapper.dataset.stage;
+    wrapper.addEventListener('dragstart', event => {
+      const source = event.target.closest('td.team-cell[draggable="true"]');
+      if (!source || isRoundLocked(stage)) return;
+      dragSource = {stage, divisionIndex:Number(source.dataset.divisionIndex), rank:Number(source.dataset.rank)};
+      source.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', `${dragSource.divisionIndex}:${dragSource.rank}`);
+    });
+    wrapper.addEventListener('dragover', event => {
+      const target = event.target.closest('td.team-cell');
+      if (!dragSource || dragSource.stage !== stage || !target) return;
+      const rule = getDropRule(stage, dragSource.divisionIndex, dragSource.rank, Number(target.dataset.divisionIndex), Number(target.dataset.rank));
+      target.classList.toggle('drop-target', rule.allowed);
+      target.classList.toggle('drop-invalid', !rule.allowed);
+      drawFeedback.textContent = rule.allowed ? (rule.kind === 'insert' ? 'Release to insert by team rating; the source division will close the gap.' : rule.kind === 'equal-swap' ? 'Release to exchange the equal-rated teams.' : 'Release to exchange the equal-rated positions.') : rule.message;
+      if (!rule.allowed) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    });
+    wrapper.addEventListener('dragleave', event => {
+      event.target.closest('td.team-cell')?.classList.remove('drop-target');
+    });
+    wrapper.addEventListener('drop', event => {
+      const target = event.target.closest('td.team-cell');
+      if (!dragSource || dragSource.stage !== stage || !target) return;
+      event.preventDefault();
+      const targetDivisionIndex = Number(target.dataset.divisionIndex);
+      const targetRank = Number(target.dataset.rank);
+      const sourcePositions = getTeamPositions(stage,dragSource.divisionIndex);
+      const targetPositions = getTeamPositions(stage,targetDivisionIndex);
+      const rule = getDropRule(stage, dragSource.divisionIndex, dragSource.rank, targetDivisionIndex, targetRank);
+      if (!rule.allowed) { drawFeedback.textContent = rule.message; return; }
+      const beforeSource = clonePositions(sourcePositions);
+      const beforeTarget = dragSource.divisionIndex === targetDivisionIndex ? null : clonePositions(targetPositions);
+      if (rule.kind === 'same-division' || rule.kind === 'equal-swap') {
+        sourcePositions[dragSource.rank-1] = rule.targetTeam;
+        targetPositions[targetRank-1] = rule.sourceTeam;
+      } else {
+        sourcePositions[dragSource.rank-1] = null;
+        targetPositions[targetRank-1] = null;
+        manualTeamPositions[stage][dragSource.divisionIndex] = sortedCompact(sourcePositions);
+        manualTeamPositions[stage][targetDivisionIndex] = insertInRatingOrder(targetPositions, rule.sourceTeam);
+      }
+      lastManualMove = {stage, sourceDivisionIndex:dragSource.divisionIndex, targetDivisionIndex, beforeSource, beforeTarget};
+      updateUndoButton();
+      drawFeedback.textContent = 'Team positions updated. Preliminary matchups and BYE labels have been refreshed.';
+      refreshDrawTable(stage);
+      dragSource = null;
+    });
+    wrapper.addEventListener('dragend', event => {
+      event.target.closest('td.team-cell')?.classList.remove('dragging');
+      wrapper.querySelectorAll('.drop-target').forEach(cell => cell.classList.remove('drop-target'));
+      wrapper.querySelectorAll('.drop-invalid').forEach(cell => cell.classList.remove('drop-invalid'));
+      dragSource = null;
+    });
+  });
+  undoMoveButton.addEventListener('click', () => {
+    if (!lastManualMove) return;
+    const move = lastManualMove;
+    manualTeamPositions[move.stage][move.sourceDivisionIndex] = clonePositions(move.beforeSource);
+    if (move.beforeTarget) manualTeamPositions[move.stage][move.targetDivisionIndex] = clonePositions(move.beforeTarget);
+    lastManualMove = null;
+    updateUndoButton();
+    drawFeedback.textContent = 'The previous team move has been undone.';
+    refreshDrawTable(move.stage);
+  });
+  const tabs = document.querySelectorAll('.round-tab');
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(item => { item.classList.remove('active'); item.setAttribute('aria-selected', 'false'); });
+    tab.classList.add('active');
+    tab.setAttribute('aria-selected', 'true');
+    document.querySelectorAll('.round-panel').forEach(panel => panel.hidden = true);
+    document.getElementById(`panel-${tab.dataset.round}`).hidden = false;
+    updateUndoButton();
+  }));
+</script>
+</body>
+</html>
