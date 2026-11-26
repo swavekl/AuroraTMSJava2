@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Turn [the team event configuration spec](team-event-configuration-sdd.md) into reviewable implementation increments, beginning with team-round configuration in Rounds & Divisions and progressing to team draw generation. Registration already supports team entry. This plan does not change registration behavior.
+Turn [the team event configuration spec](team-event-configuration-sdd.md) into reviewable implementation increments, beginning with team division match-format configuration and team-round stage settings in Rounds & Divisions, then progressing to team draw generation. Registration already supports team entry. This plan does not change registration behavior.
 
 ## Recommended delivery order
 
@@ -20,32 +20,32 @@ These are tournament rules, not UI details. Down completes before Up begins; eac
 
 ### Phase 1 — Team match format configuration
 
-Implement match-format editing within each team round in the existing Rounds & Divisions editor. Do not add a separate
+Implement match-format editing within each team division in the existing Rounds & Divisions editor. Do not add a separate
 Team Configuration tab solely for match sequences.
 
-1. Add a versioned `teamMatchFormat` object to each team round in the existing rounds configuration model on server and client.
-2. Implement the five guide formats as named presets that populate the same configuration shape used by Custom; persist the resolved ordered match slots (including each slot's `bestOfGames`), participants, team win threshold, completion policy, doubles rules, and captain instructions. Editing a preset must not create a separate persistence path. Default each slot to best of 5, while allowing singles and doubles slots to use different lengths.
+1. Add a versioned `teamMatchFormat` object and `tablesPerTeamMatchup` value to each team division in the existing rounds/divisions configuration model on server and client.
+2. Implement the five guide formats as named presets that populate the same configuration shape used by Custom; persist the resolved ordered match slots (including each slot's `bestOfGames`), participant roles and choice types, team win threshold, completion policy, and captain instructions. Editing a preset must not create a separate persistence path. Default each slot to best of 5, while allowing singles and doubles slots to use different lengths.
 3. Keep the existing team rating calculation and min/max roster controls on General Information.
-4. Build the preset selector and editable custom match-sequence UI in the team round editor. Editing preset data changes it to Custom; switching presets after edits warns that those settings will be replaced.
+4. Build the preset selector and editable custom match-sequence UI in the team division editor's Match Format tab. Editing preset data changes it to Custom; switching presets after edits warns that those settings will be replaced.
 5. Validate team roster range against lineup size, match slot shape, participant role references, sequence order, and team win threshold before save.
-   Validate `bestOfGames` per slot as a supported odd game count; do not introduce a team-wide or round-wide individual-match length that conflicts with slot settings. Round and division settings remain responsible for tables, points, and scheduling.
-6. Ensure round load/save, round copying, and event cloning preserve each round's format values; existing rounds without the optional field remain readable.
-7. Edit per-round captain instructions on the General Settings tab and make them available to entry-facing event details.
+   Validate `bestOfGames` per slot as a supported odd game count; do not introduce a team-wide individual-match length that conflicts with slot settings. Division settings own tables per team matchup and match format; rounds own stage type and schedule.
+6. Ensure division load/save, division copying, and event cloning preserve each division's format values; existing divisions without the optional field remain readable.
+7. Edit division captain instructions on the General Settings tab and make them available to entry-facing event details.
 
-**Completion gate:** directors can configure and save every standard format and a valid custom format independently on each team round without changing individual-event behavior or team registration.
+**Completion gate:** directors can configure and save every standard format and a valid custom format independently on each team division without changing individual-event behavior or team registration.
 
 ### Phase 2 — Shared rounds model and team-aware editor
 
 Extend the current ordered rounds/divisions model rather than introducing a parallel team-round hierarchy.
 
 1. Add a typed stage discriminator that can represent `ROUND_ROBIN`, `SINGLE_ELIMINATION`, and team crossover stages; preserve compatibility with existing `singleElimination` JSON while existing individual events are migrated/read. Model Up and Down as separate ordered crossover rounds, using a direction field or distinct stage values.
-2. Add optional team division settings for rating assignment and capacity, plus team group size/advancement fields where needed. Keep rating division capacity separate from teams per round-robin group. Store that stage's `teamMatchFormat` on the round so formats can differ between rounds.
+2. Add optional team division settings for rating assignment, capacity, tables per team matchup, and `teamMatchFormat`, plus team group size/advancement fields where needed. Keep rating division capacity separate from teams per round-robin group. Divisions own their team-match format so formats can differ within a round.
    Configure initial team divisions by team rating and capacity. Generate each crossover matchup from current division positions. After an upset, immediately swap the teams' division assignments and sort affected divisions by team rating before generating the next matchup in that phase. Do not perform a separate record-based division draw. Keep division placement separate from the round's Up/Down direction.
 3. Add round-level configuration for snake division placement and adjacent-row pairing. In the Down round, pair adjacent division rows A–B, C–D, and so on; in the Up round, pair B–C, D–E, and so on. The Up round must use current division rosters after completed Down results and upset swaps; order teams within affected divisions by rating before pairing.
 4. Add a configurable `topDivisionByeCount` for the Down round; apply byes to the highest-ranked teams in Division A and validate the count against the division size. Under same-position pairing, show corresponding unmatched Division B positions in the preview.
 5. Update Java and TypeScript models, copy constructors, defaults, serialization, and editor dialogs together. Correct the existing round copy constructor so it copies `day`.
 6. Make shared division-dialog labels contextual: players for individual events, teams for team events. Show rating-and-capacity placement for the first team round and current division assignments for later crossover rounds; keep this separate from round direction and hide unsupported generic draw methods such as `BY_RECORD` for team events.
-7. Add a distinct **Edit Team Round Settings** dialog with General Settings and Team Match Format tabs; preserve the current singles/doubles round dialog unchanged.
+7. Add a distinct **Edit Team Round Settings** dialog for round name, schedule, and stage type. Add a **Match Format** tab to the team division dialog for team-match format; preserve the current singles/doubles round dialog unchanged.
 8. Add stage-type-aware editing while retaining the existing ordered round columns, division cards, Add Round/Add Division, Edit/Delete, and Reset interactions.
 
 **Completion gate:** a director can manually represent a Down round, an Up round, and a following round robin without generating matches; existing individual round configurations still load and edit as before.
@@ -64,7 +64,7 @@ Add a team-only quick-start flow in the empty Rounds & Divisions state, with a c
 7. Keep template initialization separate from actual draw generation and make Reset behavior clear.
 8. Include the top-division Down Round bye count in the team template and preview which Division A and corresponding Division B positions will not be paired.
 
-**Completion gate:** the chosen quick-start creates a complete, editable stage configuration, applies a format to every team round, and shows the exact snake-based rating division assignment before draw generation.
+**Completion gate:** the chosen quick-start creates a complete, editable stage configuration, initializes team divisions with match formats, and shows the exact snake-based rating division assignment before draw generation.
 
 ### Phase 4 — Crossover pairing and movement engine
 
@@ -101,7 +101,7 @@ After the rating-divisions workflow is established, add the separate USATT guide
 - Keep `TournamentRoundsConfiguration` as the persisted parent for ordered stages; use optional fields to evolve event JSON without adding per-format database columns.
 - Keep all corresponding Java and TypeScript representations aligned.
 - Existing individual events and saved round JSON must continue to deserialize and display correctly.
-- Team-only match format fields belong to team rounds and should be absent or ignored for individual event rounds.
+- Team-only match format fields belong to team divisions and should be absent or ignored for individual event divisions.
 - Cloning an event must deep-copy nested team format, crossover, division, and round data.
 - Store generated assignment/pairing snapshots separately from editable configuration.
 - Do not interpret player ranking fields as team rating assignment or cross-division movement.
@@ -116,4 +116,4 @@ After the rating-divisions workflow is established, add the separate USATT guide
 
 ## First implementation increment
 
-Start with Phase 1 only: per-round format model, five presets, Custom sequence editing in the round editor, persistence, validation, and compatibility. Keep quick-start generation and actual team draws as subsequent increments so each round's match rules can be saved and reviewed before they are consumed by draw generation.
+Start with Phase 1 only: per-division format model, five presets, Custom sequence editing in the division editor, persistence, validation, and compatibility. Keep quick-start generation and actual team draws as subsequent increments so each division's match rules can be saved and reviewed before they are consumed by draw generation.

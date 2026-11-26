@@ -20,30 +20,31 @@ Settled rules to implement:
 
 ## Phase 1 — Team match format configuration
 
-- [ ] Add a versioned `teamMatchFormat` model to each team round in the rounds configuration in Java and TypeScript.
-- [ ] Define the shared persisted format fields: preset identifier, required lineup size, ordered match slots with per-slot `bestOfGames`, participant roles, team wins required, completion policy, doubles eligibility, and captain instructions.
+- [ ] Add a versioned `teamMatchFormat` model and `tablesPerTeamMatchup` value to each team division in the rounds configuration in Java and TypeScript.
+- [ ] Define the shared persisted format fields: preset identifier, required lineup size, ordered match slots with per-slot `bestOfGames`, participant roles and choice types, team wins required, completion policy, and captain instructions.
 - [ ] Implement the five USATT guide formats as preset data using the same model as Custom.
 - [ ] Keep team rating calculation and minimum/maximum team player controls on General Information.
-- [ ] Add the format preset selector to each team round's configuration; support preset-to-Custom editing and copying a preset into Custom.
-- [ ] Add the editable ordered match sequence for Custom formats within each round, including add, remove, reorder, match type, and side participants.
+- [ ] Add the format preset selector to each team's division configuration; support preset-to-Custom editing and copying a preset into Custom.
+- [ ] Add the editable ordered match sequence for Custom formats within each division, including add, remove, reorder, match type, and side participants.
 - [ ] Add a games-per-match setting to every singles/doubles slot; initialize preset slots to best of 5 and allow mixed lengths (for example, singles best of 5 and doubles best of 3).
 - [ ] Add validation for lineup/roster compatibility, match slot participants, sequence order, and team win threshold.
 - [ ] Validate each slot's supported odd `bestOfGames` value; keep individual match game length out of team-wide and round-wide settings.
 - [ ] Preserve existing round settings and optional team format data when loading/saving older events.
 - [ ] Deep-copy nested format configuration when cloning an event.
-- [ ] Edit round-specific captain instructions on the General Settings tab and make them available to entry-facing event details.
+- [ ] Edit division-specific captain instructions on the General Settings tab and make them available to entry-facing event details.
 
-**Done when:** directors can save all five presets and a custom format independently for each team round, and individual event configuration and team registration continue to behave as before.
+**Done when:** directors can save all five presets and a custom format independently for each team division, and individual event configuration and team registration continue to behave as before.
 
 ## Phase 2 — Team-aware round and division configuration
 
 - [ ] Extend the shared round model with a typed stage kind for round robin, single elimination, and team crossover stages while preserving existing `singleElimination` JSON compatibility.
-- [ ] Store each stage's `teamMatchFormat` on its own round so preliminary and final stages may use different sequences.
+- [ ] Store `teamMatchFormat` and `tablesPerTeamMatchup` on each team division so divisions may use different formats and table counts within the same round.
 - [ ] Configure the first team round's division placement by team rating and capacity; later crossover rounds use the current division rosters from the prior round.
 - [ ] Generate each crossover matchup from current division positions; after an upset, immediately swap the teams' division memberships and sort affected divisions by team rating before generating the next matchup in that round.
 - [ ] Do not use or expose generic `BY_RECORD` as a team draw method; it is an existing enum/UI option without a generator implementation.
 - [ ] Show division placement source separately from round type/direction (One Up or One Down), with contextual helper text.
-- [ ] Build a separate team-round settings dialog with General Settings and Team Match Format tabs; leave the existing singles/doubles round dialog unchanged.
+- [ ] Build a separate team-round settings dialog for round name, schedule, and stage type; leave the existing singles/doubles round dialog unchanged.
+- [ ] Add a Match Format tab to the team division dialog for team-match rules and ordered match sequence; keep table count and captain instructions on General Settings.
 - [ ] Represent preliminary **Down** and **Up** as distinct ordered crossover rounds.
 - [ ] Add team division settings for rating-based assignment, team capacity, and group size without conflating division capacity with teams per round-robin group.
 - [ ] Add snake placement configuration and adjacent-row pairing configuration.
@@ -67,7 +68,7 @@ Settled rules to implement:
 - [ ] Offer quick-start choices for One Up, One Down, One Up and One Down (as two ordered rounds), and Round Robin formats, with a final-stage choice where applicable.
 - [ ] For Team events, hide the individual/doubles Getting Started templates and show team preliminary templates, final-stage choices, and Build from scratch.
 - [ ] Generate the selected editable team rounds in order; generate Down before Up for the One Up and One Down template.
-- [ ] Apply a format preset to each generated round and allow each round's format to be changed or copied into Custom independently.
+- [ ] Initialize team divisions with a format preset and allow each division's format to be changed or copied into Custom independently.
 - [ ] Reuse consistent division names and identities across all generated rounds.
 - [ ] Derive planned division count from event capacity and target division size (default 8).
 - [ ] Balance actual entries across the planned divisions so their sizes differ by no more than one.

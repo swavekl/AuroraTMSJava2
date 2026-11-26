@@ -3,14 +3,14 @@
 ## Status
 
 Proposed. This document defines the first implementation slice: configuring team match formats as part of each team
-round in the Rounds & Divisions editor. Generating team draws and team match cards are later slices.
+division and stage settings as part of each round in the Rounds & Divisions editor. Generating team draws and team match cards are later slices.
 
 ## Problem
 
 Team entry is supported for tournament events, including a minimum and maximum roster size and team rating calculation.
-The rounds editor does not yet describe how two teams play their team match in each stage. Draw generation will need
-this information on each configured team round to generate the correct team-vs-team fixture and ordered individual
-matches within it. Different stages may use different formats.
+The rounds editor does not yet describe how two teams play their team match. Draw generation will need this information
+on each configured team division to generate the correct team-vs-team fixture and ordered individual matches within it.
+Different divisions may use different formats within the same round.
 
 ## Team rating calculation: Sum of top 3 players
 
@@ -38,11 +38,11 @@ roster size is distinct from the number of players required to play a team match
 
 ## Goals
 
-- Let a tournament director select any of the five guide formats independently for each team round.
+- Let a tournament director select any of the five guide formats independently for each team division.
 - Let the director define a custom format without requiring a new software release for each variant.
 - Make roster size, match lineup size, match order, match types, and team victory conditions explicit and reviewable.
 - Preserve and extend the existing event rounds and divisions configuration for preliminary stages and final divisions,
-  with team match format settings owned by each team round.
+  with team match format settings owned by each team division.
 - Support direct rating-based team divisions, assigning successive rating bands to divisions (for example, Division A
   contains the top 8 teams, Division B the next 8).
 - Keep the configuration understandable in the entry-facing event details so captains know the method of play before
@@ -59,7 +59,7 @@ roster size is distinct from the number of players required to play a team match
 
 The format selector must offer these five named presets plus **Custom**. All presets and Custom use the same underlying
 format configuration shape and persist the resolved values (ordered match slots, participants, per-slot individual
-match length, team win condition, completion policy, doubles rules, and instructions). A preset is a named starting configuration
+match length, team win condition, completion policy, and instructions). A preset is a named starting configuration
 that populates this shared shape; it is not a separate hard-coded format representation. Directors can edit any preset,
 after which it is treated as Custom while retaining all values. This makes every preconfigured format a special case of
 Custom and permits future formats without changing the data model.
@@ -85,14 +85,16 @@ other formats, the standard policy is to stop when the team win condition is rea
 different policy.
 
 The 2-player and Olympic formats include a doubles match. The 7-match format permits a doubles pair made up of singles
-players or separate roster members. Presets must initialize these participation rules, while custom configuration must
-make doubles eligibility explicit.
+players or separate roster members. Presets initialize the participant choice type and eligible role set on each match
+slot. Custom configuration uses these same per-slot controls to specify fixed roles, captain-selected roles, and
+non-doubles players; do not add a separate doubles-participation setting that can conflict with slot configuration.
 
-## Proposed round configuration model
+## Proposed division configuration model
 
-Add a versioned `teamMatchFormat` object to each team round in the existing rounds configuration. This keeps match
-sequence details with the stage that uses them and allows formats to vary between preliminary and final rounds.
-Existing rounds with no team format continue to load; directors can assign a preset or custom format when editing them.
+Add a versioned `teamMatchFormat` object, `tablesPerTeamMatchup` value, and `captainInstructions` text to each team
+division in the existing rounds/divisions configuration. This keeps matchup rules and instructions with the division
+they govern and allows divisions in the same round to use different formats. Existing divisions with no team format
+continue to load; directors can assign a preset or custom format when editing them.
 
 Conceptual shape:
 
@@ -101,36 +103,74 @@ Conceptual shape:
   "rounds": [
     {
       "name": "Division Round Robin",
-      "teamMatchFormat": {
-        "version": 1,
-        "preset": "CLASSIC_SWAYTHLING_CUP_9",
-        "playersRequiredPerTeam": 3,
-        "matches": [
-          {
-            "sequence": 1,
-            "type": "SINGLES",
-            "bestOfGames": 5,
-            "sideAPlayers": ["A"],
-            "sideBPlayers": ["X"]
+      "divisions": [
+        {
+          "name": "Division B",
+          "tablesPerTeamMatchup": 2,
+          "captainInstructions": "Captains submit their singles order before the team match.",
+          "teamMatchFormat": {
+            "version": 1,
+            "preset": "OLYMPIC_3_PLAYER_BEST_OF_5",
+            "playersRequiredPerTeam": 3,
+            "matches": [
+              {
+                "sequence": 1,
+                "type": "SINGLES",
+                "bestOfGames": 5,
+                "sideAPlayers": [{"choiceType": "FIXED", "roles": ["A"]}],
+                "sideBPlayers": [{"choiceType": "FIXED", "roles": ["X"]}]
+              },
+              {
+                "sequence": 2,
+                "type": "SINGLES",
+                "bestOfGames": 5,
+                "sideAPlayers": [{"choiceType": "FIXED", "roles": ["B"]}],
+                "sideBPlayers": [{"choiceType": "FIXED", "roles": ["Y"]}]
+              },
+              {
+                "sequence": 3,
+                "type": "DOUBLES",
+                "bestOfGames": 5,
+                "sideAPlayers": [{"choiceType": "FIXED", "roles": ["C"]}, {"choiceType": "CAPTAIN_CHOOSES", "roles": ["A", "B"]}],
+                "sideBPlayers": [{"choiceType": "FIXED", "roles": ["Z"]}, {"choiceType": "CAPTAIN_CHOOSES", "roles": ["X", "Y"]}]
+              },
+              {
+                "sequence": 4,
+                "type": "SINGLES",
+                "bestOfGames": 5,
+                "sideAPlayers": [{"choiceType": "NON_DOUBLES_PLAYER", "roles": ["A", "B"], "sourceMatchSequence": 3}],
+                "sideBPlayers": [{"choiceType": "FIXED", "roles": ["Z"]}]
+              },
+              {
+                "sequence": 5,
+                "type": "SINGLES",
+                "bestOfGames": 5,
+                "sideAPlayers": [{"choiceType": "FIXED", "roles": ["C"]}],
+                "sideBPlayers": [{"choiceType": "NON_DOUBLES_PLAYER", "roles": ["X", "Y"], "sourceMatchSequence": 3}]
+              }
+            ],
+            "teamWinsRequired": 3,
+            "completionPolicy": "STOP_ON_DECISION"
           }
-        ],
-        "teamWinsRequired": 5,
-        "completionPolicy": "STOP_ON_DECISION",
-        "doublesEligibility": "NOT_APPLICABLE",
-        "captainInstructions": ""
-      }
+        }
+      ]
     }
-  }
+  ]
 }
 ```
 
 `matches` is an ordered list of match slots. Each slot includes `bestOfGames`, the odd number of games for its
 individual singles or doubles match (for example, 3, 5, 7, or 9). This is configured per slot, not at team-match or
-team-match level. A preset initializes every slot to best of 5 games; directors may edit slots independently. Round and
-division settings continue to control tables, points, and scheduling and do not override match game length. Each side's
-participants are role references (A/B/C and X/Y/Z), or a
-captain-selected pair where the format allows selection. A slot records singles or doubles and the participants required
-from each side. For custom formats, the UI must support adding, removing, reordering, and editing slots, and assigning
+team-match level. A preset initializes every slot to best of 5 games; directors may edit slots independently. Division
+settings control tables per team matchup and do not override match game length. Each side's
+participants are structured entries with a `choiceType` and editable `roles` list. `FIXED` uses the listed role;
+`CAPTAIN_CHOOSES` lets the captain choose one role from the list when submitting the lineup; and `NON_DOUBLES_PLAYER`
+uses the listed role not selected for the referenced doubles match, identified by `sourceMatchSequence`. In the
+Olympic example, the doubles slot requires fixed roles C and Z plus a captain choice from A/B and X/Y; the later
+singles slots use the non-doubles role from each pair. The UI can show role lists as slash-separated text such as
+`A/B`, while the configuration stores them as arrays for reliable parsing. For custom formats, the UI must support
+adding, removing, reordering, and editing slots, and assigning each side's participant choice type and role list.
+The model should allow a match sequence to reference a player in multiple slots.
 each side's participants. The model should allow a match sequence to reference a player in multiple slots.
 
 The existing `minTeamPlayers` and `maxTeamPlayers` remain the permitted roster range. `playersRequiredPerTeam` describes
@@ -147,16 +187,17 @@ instructions; it does not enforce them during play.
 Keep the existing event tabs and leave Team Rating Calculation, Minimum Team Players, and Maximum Team Players on
 General Information. Do not add a separate Team Configuration tab solely for match sequences.
 
-For team events, add a **Team Match Format** section to each round's configuration dialog. Each round independently
-offers the five guide presets plus Custom, an ordered editable match sequence, players required per team match, team
-win threshold, completion policy, and doubles participation. Each individual match slot stores its own games setting.
-Captain instructions are stored with that round's team-match format but edited on the dialog's General Settings tab to
-leave more room for the match sequence. Creating or editing one round must not silently change another round's format.
+For team events, configure the **Team Match Format** on each division, not on each round. The division's Match Format
+tab offers the five guide presets plus Custom, an ordered editable match sequence, players required per team match,
+team win threshold, and completion policy. Each match slot configures its own participant roles and choice types.
+General Settings includes tables per team matchup
+(default 2) and division-specific captain instructions. Each individual match slot stores its own games setting.
+Divisions may use different team-match formats within the same round.
 
 Use a distinct **Edit Team Round Settings** dialog for team rounds rather than adding team-only fields to the current
-round dialog, which is designed for singles and doubles events. Keep the familiar **General Settings** and **Team Match
-Format** tabs: general settings hold round name, day, start time, and round type; the format tab holds the per-round
-team match configuration. Preserve the existing round dialog unchanged for individual events.
+round dialog, which is designed for singles and doubles events. The team round dialog holds round name, day, start time,
+and round type only. The **Edit Team Division** dialog holds division placement and capacity on General Settings and
+team-match rules on Match Format. Preserve the existing round dialog unchanged for individual events.
 
 Keep the per-slot game setting as the only team-event source for individual singles and doubles match length. Do not
 use the existing division-level number-of-games selector to set a team match's individual-match length. Round and
@@ -182,7 +223,7 @@ distinct ways to form divisions:
 
 ### Team division placement and prior-round assignments
 
-For the first preliminary round, assign teams to divisions by team rating and configured division capacity. Generate
+For the first preliminary round, assign teams to divisions by team rating and configured division capacity. Each division has a configurable **Tables per Team Matchup** value, defaulting to 2, which controls how many tables are assigned to every matchup involving teams in that division. Generate
 each crossover matchup from the teams' current division positions. After each upset, immediately swap the two teams'
 division assignments, then order teams in each affected division by team rating before generating the next matchup in
 that phase. The next matchup therefore uses the post-swap rosters. Do not run a separate record-based division draw or
