@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose Players — Team Matchup Mockup</title>
+  <style>
+    :root {
+      --primary: #673ab7;
+      --ink: #26232d;
+      --secondary: #66636d;
+      --divider: #dedde2;
+      --surface: #fff;
+      --background: #f7f7f8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--background); color: var(--ink); font-family: Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    .mobile-screen { width: min(100%, 440px); min-height: 100vh; margin: 0 auto; display: flex; flex-direction: column; background: var(--background); }
+    .toolbar { height: 58px; flex: 0 0 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; gap: 12px; border-top: 6px solid var(--primary); }
+    .mat-raised-button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 4px; background: var(--surface); color: var(--ink); box-shadow: 0 2px 5px #00000026, 0 1px 2px #00000016; font: 500 14px Roboto, "Helvetica Neue", Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+    .mat-raised-button.primary { color: #fff; background: var(--primary); }
+    .mat-raised-button:disabled { color: #8a878e; background: #dedde2; box-shadow: none; cursor: default; }
+    main { flex: 1; padding: 9px 18px 24px; }
+    h1 { margin: 8px 0 16px; font-size: 23px; line-height: 1.2; font-weight: 500; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; background: var(--surface); }
+    th { height: 37px; border-bottom: 1px solid var(--divider); color: var(--secondary); font-size: 12px; font-weight: 600; text-align: left; }
+    th:first-child, td:first-child { width: 58px; text-align: center; }
+    th:last-child, td:last-child { width: 46px; text-align: center; padding-right: 0; }
+    td { height: 65px; border-bottom: 1px solid var(--divider); padding: 7px 8px 7px 0; vertical-align: middle; }
+    .letter-cell { font-size: 16px; font-weight: 600; }
+    .mat-form-field { width: 100%; display: block; position: relative; padding-top: 2px; }
+    .mat-select {
+      width: 100%; height: 42px; padding: 0 30px 0 0; appearance: none; border: 0; border-bottom: 1px solid #77747d;
+      border-radius: 0; background: transparent; color: var(--ink); font: 400 14px Roboto, "Helvetica Neue", Arial, sans-serif;
+      outline: none; cursor: pointer;
+    }
+    .mat-select:focus { border-bottom: 2px solid var(--primary); }
+    .mat-select:invalid { color: #77747d; }
+    .select-arrow { position: absolute; right: 5px; top: 14px; pointer-events: none; color: #65616a; font-size: 13px; }
+    .clear-button { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #65616a; font: 400 22px/1 Roboto, "Helvetica Neue", Arial, sans-serif; cursor: pointer; }
+    .clear-button:hover:not(:disabled) { background: #f0edf5; color: var(--primary); }
+    .clear-button:disabled { opacity: .3; cursor: default; }
+    .error { min-height: 19px; margin-top: 10px; padding: 5px 0 0; color: #b3261e; font-size: 12px; }
+    .saved-note { display: none; margin-top: 16px; color: var(--ink); font-size: 13px; }
+    .saved-note.visible { display: block; }
+    .confirmed-word { color: #2e6c3f; font-weight: 700; }
+    @media (min-width: 600px) {
+      body { padding: 20px; }
+      .mobile-screen { min-height: min(850px, calc(100vh - 40px)); border-radius: 10px; overflow: hidden; box-shadow: 0 8px 30px #1d1a291a; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-screen">
+    <header class="toolbar">
+      <button class="mat-raised-button" type="button" onclick="history.back()">Back</button>
+      <button class="mat-raised-button primary" id="actionButton" type="button" disabled>Confirm Choices</button>
+    </header>
+    <main>
+      <h1>Choose Players</h1>
+      <table aria-label="Player assignments">
+        <thead><tr><th scope="col">Letter</th><th scope="col">Player Name</th><th scope="col" aria-label="Clear selection"></th></tr></thead>
+        <tbody id="playerRows"></tbody>
+      </table>
+      <div class="error" id="errorMessage" aria-live="polite"></div>
+      <div class="saved-note" id="savedNote" aria-live="polite"></div>
+    </main>
+  </div>
+  <script>
+    // These values come from the locked matchup designation and configured team format.
+    const query = new URLSearchParams(window.location.search);
+    const assignedSide = query.get('side') === 'B'
+      ? { name: 'Team B', labels: ['X', 'Y', 'Z'] }
+      : { name: 'Team A', labels: ['A', 'B', 'C'] };
+    const team = { players: ['Miroslaw Lepa', 'Wenchuan Qi', 'Kevin Blank', 'Tharun Beygan'] };
+
+    const playerRows = document.getElementById('playerRows');
+    assignedSide.labels.forEach((letter, index) => {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td class="letter-cell">${letter}</td><td><label class="mat-form-field"><select class="mat-select" required aria-label="Player for ${letter}"><option value="" selected disabled>Choose player</option>${team.players.map((player, playerIndex) => `<option value="player-${playerIndex}">${player}</option>`).join('')}</select><span class="select-arrow" aria-hidden="true">▾</span></label></td><td><button class="clear-button" type="button" aria-label="Clear player for ${letter}" title="Clear selection" disabled>×</button></td>`;
+      playerRows.appendChild(row);
+    });
+
+    const selects = [...document.querySelectorAll('.mat-select')];
+    const actionButton = document.getElementById('actionButton');
+    const errorMessage = document.getElementById('errorMessage');
+    const savedNote = document.getElementById('savedNote');
+    let confirmed = false;
+
+    function updateAvailablePlayers() {
+      const selected = selects.map(select => select.value).filter(Boolean);
+      const hasDuplicates = new Set(selected).size !== selected.length;
+      selects.forEach((select, index) => {
+        playerRows.rows[index].querySelector('.clear-button').disabled = !select.value;
+      });
+      const complete = selects.every(select => select.value !== '');
+      actionButton.disabled = !complete || hasDuplicates;
+      errorMessage.textContent = hasDuplicates ? 'Choose a different player for each letter.' : '';
+    }
+    selects.forEach((select, index) => {
+      select.addEventListener('change', updateAvailablePlayers);
+      playerRows.rows[index].querySelector('.clear-button').addEventListener('click', () => {
+        select.value = '';
+        updateAvailablePlayers();
+      });
+    });
+    actionButton.addEventListener('click', () => {
+      if (confirmed || actionButton.disabled) return;
+      confirmed = true;
+      selects.forEach(select => select.disabled = true);
+      document.querySelectorAll('.clear-button').forEach(button => button.disabled = true);
+      savedNote.innerHTML = 'Your choices have been <span class="confirmed-word">confirmed</span>.';
+      savedNote.classList.add('visible');
+      actionButton.textContent = 'Matches';
+    });
+  </script>
+</body>
+</html>

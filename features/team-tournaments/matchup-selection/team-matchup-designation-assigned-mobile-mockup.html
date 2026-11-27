@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Choose Team Side — Team Matchup Mockup</title>
+  <style>
+    :root {
+      --ink: #20243a;
+      --muted: #686d80;
+      --line: #e3e6ef;
+      --purple: #5636a5;
+      --purple-pale: #f3efff;
+      --surface: #fff;
+      --page: #f4f5f9;
+      --green: #16794a;
+      --green-pale: #eaf7ef;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .phone { width: min(100%, 430px); min-height: 100vh; margin: 0 auto; background: var(--surface); box-shadow: 0 0 36px #25264a12; display: flex; flex-direction: column; }
+    .topbar { height: 58px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .toolbar-button { min-height: 38px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 5px; background: #fff; color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 650; text-decoration: none; box-shadow: 0 2px 5px #00000024; cursor: pointer; }
+    .toolbar-button.primary { width: auto; min-height: 38px; padding: 0 14px; border-radius: 5px; background: var(--purple); color: #fff; font-size: 14px; }
+    .toolbar-button:disabled { background: #dedde2; color: #8b8990; box-shadow: none; cursor: default; }
+    main { padding: 23px 20px 28px; flex: 1; }
+    .eyebrow { margin: 0 0 7px; color: var(--purple); font-size: 11px; letter-spacing: .09em; font-weight: 750; text-transform: uppercase; }
+    h1 { margin: 0; font-size: 25px; letter-spacing: -.035em; line-height: 1.16; }
+    .intro { margin: 9px 0 20px; color: var(--muted); line-height: 1.45; font-size: 14px; }
+    .matchup { margin: 14px 0 20px; }
+    .matchup-title { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+    .teams { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; font-weight: 700; font-size: 16px; }
+    .vs { align-self: flex-start; color: #999caf; font-size: 12px; font-weight: 700; }
+    .section-title { margin: 0 0 9px; font-size: 14px; font-weight: 750; }
+    .choice-list { display: grid; gap: 10px; }
+    .choice { width: 100%; position: relative; display: block; text-align: left; padding: 14px 42px 14px 14px; border: 1.5px solid var(--line); border-radius: 13px; background: #fff; color: var(--ink); cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s; }
+    .choice:not(:disabled):hover { border-color: #aaa0cf; }
+    .choice:disabled { cursor: not-allowed; }
+    .choice[aria-pressed="true"] { border-color: var(--purple); background: var(--purple-pale); box-shadow: 0 0 0 2px #5636a51a; }
+    .choice-name { display: block; font-weight: 750; font-size: 15px; }
+    .choice-letters { display: flex; gap: 7px; margin-top: 10px; }
+    .letter { min-width: 34px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--purple); background: #fff; border: 1px solid #ded6f6; font-size: 13px; font-weight: 750; }
+    .choice-hint { margin-top: 9px; font-size: 12px; color: var(--muted); }
+    .radio { position: absolute; top: 50%; right: 15px; transform: translateY(-50%); width: 20px; height: 20px; border: 1.5px solid #b8bbca; border-radius: 50%; display: grid; place-items: center; }
+    .choice[aria-pressed="true"] .radio { border-color: var(--purple); }
+    .choice[aria-pressed="true"] .radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--purple); }
+    .footer { position: sticky; bottom: 0; padding: 13px 20px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #ffffffed; backdrop-filter: blur(8px); }
+    .primary { width: 100%; min-height: 48px; border: 0; border-radius: 11px; background: var(--purple); color: white; font-size: 15px; font-weight: 750; cursor: pointer; }
+    .primary:disabled { background: #c9c7d2; cursor: not-allowed; }
+    .confirmation { display: none; margin-top: 13px; padding: 12px; border: 1px solid #dce7df; border-radius: 10px; background: #f7fbf8; color: var(--ink); font-size: 13px; line-height: 1.4; }
+    .confirmation.visible { display: block; }
+    .assignment-line { padding: 5px 0; border-bottom: 1px solid #e5ece7; }
+    .assignment-line:last-of-type { border-bottom: 0; }
+    .own-assignment { color: var(--green); font-weight: 700; margin-bottom: 4px; }
+    .lock-footer { margin: 14px 0 0; padding-top: 11px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .confirmed-word { color: var(--green); font-weight: 700; }
+    @media (min-width: 600px) { body { padding: 24px; } .phone { min-height: min(850px, calc(100vh - 48px)); border-radius: 22px; overflow: hidden; } .footer { position: static; } }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <header class="topbar">
+      <a class="toolbar-button" href="team-matchup-roster-status-mobile-mockup.html">Back</a>
+      <button class="toolbar-button primary" id="choosePlayersButton" type="button">Choose Players</button>
+    </header>
+    <main>
+      <section class="choice-screen" id="choiceScreen">
+        <h1 id="pageTitle">Team Sides</h1>
+        <div class="matchup">
+          <div class="teams"><span id="captainTeamName"></span><span class="vs">VS</span><span id="opponentTeamName"></span></div>
+        </div>
+        <div class="choice-list" id="choiceList" role="radiogroup" aria-label="Assigned team side"></div>
+        <p class="lock-footer">Your choices have been <span class="confirmed-word">confirmed</span>. Please choose players next.</p>
+      </section>
+    </main>
+  </div>
+  <script>
+    // Mock the state shown to the second captain after the first captain locks the designation.
+    const matchup = {
+      teams: [
+        { id: 'RIVER_CITY', name: 'River City' },
+        { id: 'LAKESIDE', name: 'Lakeside TTC' }
+      ],
+      sides: [
+        { id: 'TEAM_A', name: 'Team A', labels: ['A', 'B', 'C'] },
+        { id: 'TEAM_B', name: 'Team B', labels: ['X', 'Y', 'Z'] }
+      ]
+    };
+    const choiceList = document.getElementById('choiceList');
+    const currentTeamId = 'LAKESIDE';
+    const teamAFk = 'RIVER_CITY';
+    const currentTeam = matchup.teams.find(team => team.id === currentTeamId);
+    const otherTeam = matchup.teams.find(team => team.id !== currentTeamId);
+    document.getElementById('captainTeamName').textContent = currentTeam.name;
+    document.getElementById('opponentTeamName').textContent = otherTeam.name;
+
+    matchup.sides.forEach(side => {
+      const button = document.createElement('button');
+      const selected = (side.id === 'TEAM_A') === (currentTeamId === teamAFk);
+      button.type = 'button'; button.className = 'choice'; button.setAttribute('aria-pressed', String(selected)); button.setAttribute('aria-disabled', 'true'); button.disabled = true; button.dataset.side = side.id;
+      button.innerHTML = `<span class="choice-name">${side.name}</span><span class="choice-letters">${side.labels.map(label => `<span class="letter">${label}</span>`).join('')}</span><span class="radio" aria-hidden="true"></span>`;
+      if (selected) button.classList.add('selected');
+      choiceList.appendChild(button);
+    });
+  </script>
+</body>
+</html>

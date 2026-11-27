@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Matchup — Mobile Mockup</title>
+  <style>
+    :root {
+      --primary: #673ab7;
+      --primary-dark: #512da8;
+      --primary-pale: #f4f0fb;
+      --ink: #252333;
+      --secondary: #62616a;
+      --divider: #dedde2;
+      --background: #f7f7f8;
+      --surface: #fff;
+      --ready: #168348;
+      --late: #ed9900;
+      --unknown: #66666b;
+      --withdrawn: #df3030;
+      --shadow: 0 2px 5px #00000024, 0 1px 2px #00000014;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--ink);
+      font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mobile-screen {
+      width: min(100%, 440px);
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--background);
+      display: flex;
+      flex-direction: column;
+    }
+    .toolbar {
+      height: 58px;
+      flex: 0 0 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 16px;
+      background: var(--background);
+      border-top: 6px solid var(--primary);
+    }
+    .mat-button {
+      min-height: 38px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--ink);
+      font: 500 14px Roboto, "Helvetica Neue", Arial, sans-serif;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .mat-button.text { color: var(--primary); box-shadow: none; background: transparent; padding-left: 0; }
+    .mat-button.primary { color: #fff; background: var(--primary); }
+    .choose-side-button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap; }
+    .choose-side-button[hidden] { display: none; }
+    main { flex: 1; padding: 5px 14px 18px; }
+    .event-summary, .team-card, .side-card {
+      background: var(--surface);
+      border-radius: 4px;
+      box-shadow: var(--shadow);
+    }
+    .event-summary { padding: 13px 14px 11px; margin-bottom: 12px; }
+    .event-time { display: flex; align-items: baseline; gap: 15px; font-size: 20px; font-weight: 600; }
+    .event-name { margin-top: 4px; color: var(--secondary); font-size: 14px; }
+    .round-name { margin-top: 3px; color: var(--secondary); font-size: 13px; }
+    .team-card { padding: 12px 14px 5px; margin-bottom: 11px; }
+    .team-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+    .team-name { font-size: 15px; font-weight: 600; }
+    .team-caption { display: block; margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--secondary); }
+    .team-rating { color: var(--primary); font-weight: 750; margin-right: 7px; white-space: nowrap; }
+    .player-row {
+      min-height: 43px;
+      border-top: 1px solid var(--divider);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+    }
+    .player { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+    .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+    .rating { color: var(--secondary); font-size: 12px; min-width: 34px; text-align: right; }
+    .status { display: inline-flex; align-items: center; justify-content: center; }
+    .status-icon { width: 18px; height: 18px; display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 800; line-height: 1; }
+    .status.ready .status-icon { background: var(--ready); }
+    .status.late .status-icon { background: var(--late); }
+    .status.unknown .status-icon { background: var(--unknown); font-size: 13px; }
+    .status.withdrawn .status-icon { background: var(--withdrawn); }
+    .legend { background: var(--surface); border-radius: 4px; box-shadow: var(--shadow); padding: 12px 14px; margin: 2px 0 4px; }
+    .legend-title { margin: 0 0 6px; color: var(--secondary); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .legend-row { min-height: 33px; display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 7px; color: #41404a; font-size: 12px; line-height: 1.35; }
+    .legend-row .status-icon { width: 18px; height: 18px; }
+    .bottom-bar {
+      position: sticky;
+      bottom: 0;
+      padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+      background: #fff;
+      box-shadow: 0 -2px 6px #00000012;
+    }
+    .bottom-bar .mat-button { width: 100%; min-height: 44px; font-size: 14px; font-weight: 600; }
+    .bottom-bar .mat-button:disabled { color: #8b8990; background: #dedde2; box-shadow: none; cursor: default; }
+    @media (min-width: 600px) {
+      body { padding: 20px; }
+      .mobile-screen { min-height: min(850px, calc(100vh - 40px)); border-radius: 10px; overflow: hidden; box-shadow: 0 8px 30px #1d1a291a; }
+      .bottom-bar { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-screen">
+    <header class="toolbar">
+      <button class="mat-button" type="button">Back</button>
+      <button class="mat-button" type="button">Call Player</button>
+      <a class="mat-button primary choose-side-button" id="chooseSideButton" href="team-matchup-designation-mobile-mockup.html">Choose side</a>
+    </header>
+
+    <main>
+      <section class="event-summary" aria-label="Match schedule">
+        <div class="event-time"><span>5:30 PM</span><span>Tables 5–6</span></div>
+        <div class="event-name">Open Teams</div>
+        <div class="round-name">Division: Championship</div>
+      </section>
+
+      <section class="team-card" aria-labelledby="yourTeamHeading">
+        <div class="team-heading">
+          <div class="team-name" id="yourTeamHeading"><span class="team-rating">4,673</span>River City</div>
+        </div>
+        <div class="player-row"><div class="player"><span class="rating">1714</span><span class="player-name">Miroslaw Lepa</span></div><span class="status ready" aria-label="Checked in and ready" title="Checked in and ready"><span class="status-icon" aria-hidden="true">✓</span></span></div>
+        <div class="player-row"><div class="player"><span class="rating">1518</span><span class="player-name">Wenchuan Qi</span></div><span class="status ready" aria-label="Checked in and ready" title="Checked in and ready"><span class="status-icon" aria-hidden="true">✓</span></span></div>
+        <div class="player-row"><div class="player"><span class="rating">1441</span><span class="player-name">Kevin Blank</span></div><span class="status late" aria-label="Running late" title="Running late"><span class="status-icon" aria-hidden="true">◷</span></span></div>
+        <div class="player-row"><div class="player"><span class="rating">1240</span><span class="player-name">Tharun Beygan</span></div><span class="status withdrawn" aria-label="Withdrawn" title="Withdrawn"><span class="status-icon" aria-hidden="true">×</span></span></div>
+      </section>
+
+      <section class="team-card" aria-labelledby="opponentHeading">
+        <div class="team-heading">
+          <div class="team-name" id="opponentHeading"><span class="team-rating">4,526</span>Lakeside TTC</div>
+        </div>
+        <div class="player-row"><div class="player"><span class="rating">1652</span><span class="player-name">Mikhail Koreev</span></div><span class="status ready" aria-label="Checked in and ready" title="Checked in and ready"><span class="status-icon" aria-hidden="true">✓</span></span></div>
+        <div class="player-row"><div class="player"><span class="rating">1498</span><span class="player-name">Dmitry Veretenko</span></div><span class="status ready" aria-label="Checked in and ready" title="Checked in and ready"><span class="status-icon" aria-hidden="true">✓</span></span></div>
+        <div class="player-row"><div class="player"><span class="rating">1376</span><span class="player-name">Andrzej Zawrotniak</span></div><span class="status unknown" aria-label="Unknown or not checked in" title="Unknown or not checked in"><span class="status-icon" aria-hidden="true">?</span></span></div>
+      </section>
+
+      <section class="legend" aria-labelledby="legendTitle">
+        <h2 class="legend-title" id="legendTitle">Status legend</h2>
+        <div class="legend-row"><span class="status-icon" style="background:var(--unknown)" aria-hidden="true">?</span><span>Unknown / Not checked in yet.</span></div>
+        <div class="legend-row"><span class="status-icon" style="background:var(--ready)" aria-hidden="true">✓</span><span>Checked in and ready to play.</span></div>
+        <div class="legend-row"><span class="status-icon" style="background:var(--late)" aria-hidden="true">◷</span><span>Running late. Tap the orange icon for ETA and reason.</span></div>
+        <div class="legend-row"><span class="status-icon" style="background:var(--withdrawn)" aria-hidden="true">×</span><span>Withdrawn. Tap the red icon for the reason.</span></div>
+      </section>
+
+    </main>
+
+  </div>
+  <script>
+    // Demo-only shared state between the roster and designation mockups.
+    if (localStorage.getItem('teamMatchupDesignationSaved') === 'true') {
+      document.getElementById('chooseSideButton').hidden = true;
+    }
+  </script>
+</body>
+</html>
