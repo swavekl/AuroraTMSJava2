@@ -149,6 +149,31 @@ These are comparison values for the current aggregate calculator, not accepted t
 why dividing by table count is insufficient: it gives only 90 minutes for formats for which the guide says to allow at
 least 105 or 120 minutes. The full-sequence simulation and guide minimum must both contribute to the initial reservation.
 
+## Personalized player schedule lookup
+
+Team matchup cards must be discoverable for every player on either team, including roster members who are not selected
+for an individual match. `PlayerScheduleService` already loads the player's `TournamentEventEntry` records. For a team
+event entry, use its nonzero `teamFk` to find the player's team; do not rely on the team's draw item `playerId`, which
+may represent only the team fee payer.
+
+Create one matchup `MatchCard` per team-vs-team fixture and store both participating team IDs on it. For each team
+event entry, find matchup cards in that event where either participant ID matches the entry's `teamFk`:
+
+```text
+matchCard.teamOneFk == eventEntry.teamFk
+    OR matchCard.teamTwoFk == eventEntry.teamFk
+```
+
+Add each matching card once to that player's schedule, deduplicating by match-card ID, then sort all individual-event
+and team-event schedule items by day and start time as today. This makes the same team matchup appear in every team
+member's personalized schedule regardless of whether the lineup has been selected or that member appears in a child
+`Match` row. Use the card's scheduled day, start time, and assigned tables for the schedule item; expose its duration
+if the schedule view needs to show the full reservation interval. The card's two team IDs also let the matchup detail
+handler load both rosters for status display.
+
+This discovery path requires each registered team member to have a team event entry carrying the correct `teamFk`.
+Continue using individual draw items and individual match participants for individual-event schedule lookup.
+
 ## Java implementation requirements
 
 - Add a team-specific scheduling path in `MatchSchedulingService`. During day scheduling, identify team divisions and
@@ -164,6 +189,9 @@ least 105 or 120 minutes. The full-sequence simulation and guide minimum must bo
   `MatchCardService` only if its generated team matchup cards do not provide one card per team matchup and the
   corresponding round/division context. No `TableAvailabilityMatrix` change is expected; it already reserves table
   time in 30-minute intervals.
+- Extend `PlayerScheduleService` to use each team event entry's `teamFk` to find matchup cards where either stored
+  team participant ID matches. Add each matchup once to every member's schedule, including members who are not in a
+  resolved individual `Match`; preserve the existing draw-based lookup for individual events.
 - Enhance the server-side Java duration calculator to accept heterogeneous team-match slots. Preserve existing
   individual-event behavior and duration assumptions unless a separate change approves revising them.
 - Add an explicit best-of-9 slot duration or a clear validation/override path before team formats can contain best of
