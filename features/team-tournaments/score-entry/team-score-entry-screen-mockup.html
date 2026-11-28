@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team Score Entry — Mockup</title>
+  <style>
+    :root { font-family: Roboto, "Segoe UI", Arial, sans-serif; color:#25232a; --purple:#673ab7; --line:#d6d3d9; --green:#4caf50; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:1180px; background:#f6f6f7; }
+    .appbar { height:64px; display:flex; align-items:center; gap:16px; padding:0 24px; color:#fff; background:var(--purple); font-size:18px; font-weight:600; }
+    .spacer { flex:1; }
+    .layout { display:grid; grid-template-columns:185px 205px 300px minmax(630px,1fr); min-height:calc(100vh - 64px); }
+    .menu,.events,.cards { background:#fff; border-right:1px solid #ddd; }
+    .menu h2,.events h2,.cards h2 { margin:0; padding:12px 14px; font-size:18px; font-weight:500; }
+    .menu-items { padding:0 14px; font-size:14px; line-height:2.7; }
+    .events .event { padding:14px 12px; font-size:14px; }
+    .event.selected { background:#ffbf00; }
+    .cards { min-width:0; display:flex; flex-direction:column; }
+    .cards-head { padding-bottom:8px; border-bottom:1px solid var(--line); }
+    .round-selector { width:calc(100% - 16px); height:40px; margin:0 8px 8px; padding:0 36px 0 12px; border:1px solid #77727d; border-radius:4px; background:#fff; color:#302d34; font:500 14px Roboto, "Segoe UI", Arial, sans-serif; }
+    .match-list { overflow:auto; max-height:calc(100vh - 199px); }
+    .division-heading { position:sticky; top:0; z-index:2; padding:7px 12px; background:#f3f2f4; border-bottom:1px solid #ddd; font-size:16px; font-weight:700; }
+    .match-row { display:flex; align-items:center; gap:8px; min-height:54px; padding:6px 10px 6px 12px; border-bottom:1px solid #e7e5e9; cursor:pointer; }
+    .match-row:hover { background:#f8f5fc; }
+    .match-row.selected { background:#ffbf00; }
+    .match-row .copy { flex:1; min-width:0; }
+    .context { display:none; }
+    .teams { display:grid; grid-template-columns:22px minmax(0,1fr); grid-template-rows:auto auto; column-gap:5px; row-gap:1px; align-items:center; font-size:15px; line-height:18px; }
+    .team:first-child { grid-column:2; grid-row:1; }
+    .team:last-child { grid-column:2; grid-row:2; }
+    .versus { display:block; grid-column:1; grid-row:1 / span 2; align-self:center; }
+    .team { overflow:hidden; font-size:15px; text-overflow:ellipsis; white-space:nowrap; }
+    .versus { color:#77727d; text-align:center; font-size:14px; }
+    .status { flex:0 0 18px; width:18px; height:18px; display:grid; place-items:center; border-radius:50%; color:white; font-size:12px; font-weight:700; }
+    .status.done { background:#62bd69; }
+    .status:not(.done) { visibility:hidden; }
+    main { min-width:0; padding:18px 22px 30px; }
+    .tournament-title { margin:0 0 12px; font-size:27px; font-weight:400; }
+    .matchup-summary { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:14px; width:100%; padding:5px 6px; }
+    .team-side { min-width:0; }
+    .team-side:last-child { text-align:right; }
+    .team-side strong { display:block; overflow:hidden; font-size:16px; text-overflow:ellipsis; white-space:nowrap; }
+    .team-rating { display:block; margin-top:4px; color:#69656e; font-size:12px; }
+    .vs { color:#66616b; font-size:13px; font-weight:700; }
+    .detail-grid { display:grid; grid-template-columns:minmax(470px,1fr) 280px; align-items:start; gap:24px; max-width:1120px; }
+    .match-card-header,.match-display,.ranking { width:100%; border-collapse:collapse; background:#fff; }
+    .match-card-header { margin-bottom:10px; }
+    .match-card-header th,.match-card-header td,.match-display th,.match-display td,.ranking th,.ranking td { padding:7px 8px; border:1px solid #222; font-size:12px; }
+    .match-card-header th { background:#f3f3f3; text-align:left; font-size:14px; font-weight:700; }
+    .match-card-header .tournament-name-row { border:0; background:transparent; font-size:27px; font-weight:400; }
+    .match-card-header .event-name-col { width:42%; }
+    .match-card-header .event-division-col { width:9%; }
+    .match-card-header .event-round-col { width:21%; }
+    .match-card-header .event-assigned-tables-col { width:12%; }
+    .match-card-header .event-time-col { width:16%; }
+    .match-card-header td { font-size:24px; }
+    .match-display { table-layout:fixed; }
+    .match-display th,.match-display td { font-size:14px; }
+    .match-display th { background:#f3f3f3; text-align:center; }
+    .match-display .match-number { width:44px; text-align:center; }
+    .match-display .letter { width:42px; text-align:center; }
+    .match-display .player-rating { width:60px; text-align:right; }
+    .match-display .name-column { width:240px; }
+    .match-display .player-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .match-display .defaulted { width:58px; text-align:center; }
+    .match-display .match-game-score { width:34px; text-align:right; }
+    .match-display .enter-score-button { width:70px; text-align:center; }
+    .match-display .match-winner { background:#a5ff22; }
+    .match-display tr.match-separator td { height:7px; padding:0; border:0; background:#d1d1d1; }
+    .enter { padding:6px 10px; border:0; border-radius:4px; background:#fff; box-shadow:0 1px 4px #0004; font-size:12px; font-weight:600; }
+    .ranking-title { padding:8px; border:1px solid #222; border-bottom:0; background:#f5f5f5; text-align:center; font-size:12px; font-weight:700; }
+    .ranking th:first-child,.ranking td:first-child { width:48px; text-align:center; }
+    .ranking th:last-child,.ranking td:last-child { width:76px; text-align:center; }
+    .explain-row { display:flex; justify-content:flex-end; padding:10px 0; }
+    @media (max-width:1350px) { .layout { grid-template-columns:155px 175px 270px minmax(580px,1fr); } main { padding:16px; } .detail-grid { grid-template-columns:minmax(420px,1fr) 230px; gap:14px; } }
+  </style>
+</head>
+<body>
+  <header class="appbar"><span>☰</span><span>TTAurora</span><span class="spacer"></span><span>Swavek</span></header>
+  <div class="layout">
+    <aside class="menu"><h2>Menu</h2><div class="menu-items">Home<br>Tournaments<br>My Registrations<br>Tournaments Config<br><b>Match Scores</b><br>Manage Tables<br>Referee Dashboard<br>Umpire Book<br>Prizes<br>Account<br>Profile<br>Clubs<br>Officials</div></aside>
+    <aside class="events"><h2>Events</h2><div class="event selected">Americas Team Championship</div></aside>
+    <aside class="cards">
+      <div class="cards-head"><h2>Match Cards</h2><select class="round-selector" id="roundSelector" aria-label="Select round"><option value="up">One Up</option><option value="down">One Down</option><option value="rr">Round Robin</option></select></div>
+      <div class="match-list" id="matchList"></div>
+    </aside>
+    <main>
+      <div class="detail-grid">
+        <section>
+          <table class="match-card-header">
+            <thead>
+              <tr><th colspan="5" class="tournament-name-row">2023 Americas Team Championship</th></tr>
+              <tr><th class="event-name-col">Event</th><th class="event-round-col">Round</th><th class="event-division-col">Division</th><th class="event-assigned-tables-col">Tables</th><th class="event-time-col">Time</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Americas Team Championship</td><td id="matchRound">One Up</td><td id="matchDivision">A–B</td><td>20, 21</td><td>9:00 AM</td></tr>
+              <tr><td colspan="5"><div class="matchup-summary"><div class="team-side"><strong id="teamA">Africansindiaspora</strong><span class="team-rating" id="teamADivision">Division A</span></div><span class="vs">VS</span><div class="team-side"><strong id="teamB">The Invincibles</strong><span class="team-rating" id="teamBDivision">Division B</span></div></div></td></tr>
+            </tbody>
+          </table>
+          <table class="match-display">
+            <thead>
+              <tr><th class="match-number">Match</th><th class="letter">&nbsp;</th><th class="player-rating">Rating</th><th class="name-column">Player Name</th><th class="defaulted">Default</th><th colspan="5">Games</th><th class="enter-score-button">Enter</th></tr>
+              <tr><th>#</th><th></th><th></th><th></th><th></th><th >1</th><th >2</th><th >3</th><th >4</th><th >5</th><th>Score</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="match-number" rowspan="2">1</td><td class="letter">A</td><td class="player-rating">2,542</td><td class="player-name match-winner">Hammed-Taiwo Adeyinka</td><td class="defaulted"></td><td class="match-game-score">11</td><td class="match-game-score">11</td><td class="match-game-score">11</td><td class="match-game-score">0</td><td class="match-game-score">0</td><td class="enter-score-button" rowspan="2"><button class="enter">Enter</button></td></tr>
+              <tr><td class="letter">X</td><td class="player-rating">2,103</td><td class="player-name">Allan Anzagira</td><td class="defaulted"></td><td class="match-game-score">8</td><td class="match-game-score">9</td><td class="match-game-score">7</td><td class="match-game-score">0</td><td class="match-game-score">0</td></tr>
+              <tr class="match-separator"><td colspan="11"></td></tr>
+              <tr><td class="match-number" rowspan="2">2</td><td class="letter">B</td><td class="player-rating">2,252</td><td class="player-name">Maxwell Liu</td><td class="defaulted"></td><td class="match-game-score">8</td><td class="match-game-score">11</td><td class="match-game-score">9</td><td class="match-game-score">0</td><td class="match-game-score">0</td><td class="enter-score-button" rowspan="2"><button class="enter">Enter</button></td></tr>
+              <tr><td class="letter">Y</td><td class="player-rating">2,111</td><td class="player-name match-winner">Karl Rosenberg</td><td class="defaulted"></td><td class="match-game-score">11</td><td class="match-game-score">9</td><td class="match-game-score">11</td><td class="match-game-score">0</td><td class="match-game-score">0</td></tr>
+              <tr class="match-separator"><td colspan="11"></td></tr>
+              <tr><td class="match-number" rowspan="2">3</td><td class="letter">A/B</td><td class="player-rating">4,703</td><td class="player-name match-winner" title="Adeyinka, Hammed-Taiwo / Yu, Mandy">Adeyinka, Hammed-Taiwo / Yu, Mandy</td><td class="defaulted"></td><td class="match-game-score">11</td><td class="match-game-score">11</td><td class="match-game-score">11</td><td class="match-game-score">0</td><td class="match-game-score">0</td><td class="enter-score-button" rowspan="2"><button class="enter">Enter</button></td></tr>
+              <tr class="match-end"><td class="letter">X,Y</td><td class="player-rating">4,214</td><td class="player-name" title="Anzagira, Allan / Rosenberg, Karl">Anzagira, Allan / Rosenberg, Karl</td><td class="defaulted"></td><td class="match-game-score">7</td><td class="match-game-score">9</td><td class="match-game-score">8</td><td class="match-game-score">0</td><td class="match-game-score">0</td></tr>
+              <tr class="match-separator"><td colspan="11"></td></tr>
+              <tr><td class="match-number" rowspan="2">4</td><td class="letter">C</td><td class="player-rating">2,426</td><td class="player-name">Olouwachehoun Guiganfode</td><td class="defaulted"></td><td class="match-game-score">11</td><td class="match-game-score">9</td><td class="match-game-score">8</td><td class="match-game-score">11</td><td class="match-game-score">7</td><td class="enter-score-button" rowspan="2"><button class="enter">Enter</button></td></tr>
+              <tr class="match-end"><td class="letter">Z</td><td class="player-rating">2,065</td><td class="player-name match-winner">Sam Lawton</td><td class="defaulted"></td><td class="match-game-score">9</td><td class="match-game-score">11</td><td class="match-game-score">11</td><td class="match-game-score">8</td><td class="match-game-score">11</td></tr>
+              <tr class="match-separator"><td colspan="11"></td></tr>
+              <tr><td class="match-number" rowspan="2">5</td><td class="letter">A</td><td class="player-rating">2,483</td><td class="player-name">Yinka Olasoji</td><td class="defaulted"></td><td class="match-game-score">11</td><td class="match-game-score">9</td><td class="match-game-score">8</td><td class="match-game-score">0</td><td class="match-game-score">0</td><td class="enter-score-button" rowspan="2"><button class="enter">Enter</button></td></tr>
+              <tr class="match-end"><td class="letter">Y</td><td class="player-rating">2,049</td><td class="player-name match-winner">Medha Krishna</td><td class="defaulted"></td><td class="match-game-score">9</td><td class="match-game-score">11</td><td class="match-game-score">11</td><td class="match-game-score">0</td><td class="match-game-score">0</td></tr>
+              <tr class="match-separator"><td colspan="11"></td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <div class="ranking-title">Team ranking</div>
+          <table class="ranking"><thead><tr><th>Rank</th><th>Team Name</th><th>Score</th></tr></thead><tbody>
+            <tr><td>1</td><td><strong id="rankOneTeam">The Invincibles</strong></td><td>3</td></tr>
+            <tr><td>2</td><td id="rankTwoTeam">Africansindiaspora</td><td>2</td></tr>
+          </tbody></table>
+          <div class="explain-row"><button class="enter">Explain</button></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    const divisions = [
+      {name:'A',teams:['Africansindiaspora','MNIL','United','Ping Pong Wizards','STTC','IndyPong TAN-tricks','Florida State University']},
+      {name:'B',teams:['The Invincibles','HMG','JS Academy','Team Best Team The Re-Return','United Nations','United Nations Two','2KB2Y','Mean Blockers']},
+      {name:'C',teams:['IndyPong','Table Tennis Titans','MTTC','Asian Hot Pot','Iowa State A','Equipment Junkies','McAnaney & The MN Magic','Net Ninjas']},
+      {name:'D',teams:['MatchpointOne','Spin Masters','Surescripts','Tao of TT','Mad TT Club','Wausau TT Club','Wolf Pack']},
+      {name:'E',teams:['We Are Borg','Sakes','ChatGPT said Ball Busters','Splash Zone','Tyler Brown','Iowa State University 2','Evolutions','FSU']}
+    ];
+    const completed = new Set(['up:0:0','up:0:1','down:1:0','rr:A:0']);
+    const live = new Set(['up:1:2']);
+    const matchups = [];
+    for (let division = 0; division < divisions.length - 1; division++) {
+      for (let offset = 0; offset < 4; offset++) {
+        const teamA = divisions[division].teams[7 - offset];
+        const teamB = divisions[division + 1].teams[offset];
+        if (teamA && teamB) matchups.push({stage:'up', divisionA:divisions[division].name, divisionB:divisions[division+1].name, context:`One Up · ${divisions[division].name}–${divisions[division+1].name} · Match ${offset+1}`, teamA, teamB, key:`up:${division}:${offset}`});
+      }
+    }
+    for (let division = 0; division < divisions.length - 1; division++) {
+      for (let offset = 0; offset < 4; offset++) {
+        const teamA = divisions[division].teams[offset];
+        const teamB = divisions[division + 1].teams[7 - offset];
+        if (teamA && teamB) matchups.push({stage:'down', divisionA:divisions[division].name, divisionB:divisions[division+1].name, context:`One Down · ${divisions[division].name}–${divisions[division+1].name} · Match ${offset+1}`, teamA, teamB, key:`down:${division}:${offset}`});
+      }
+    }
+    for (const division of divisions) {
+      let match = 0;
+      for (let i = 0; i < division.teams.length; i++) for (let j = i+1; j < division.teams.length; j++) {
+        match++;
+        matchups.push({stage:'rr', divisionA:division.name, divisionB:division.name, context:`Round Robin · ${division.name} · Match ${match}`, teamA:division.teams[i], teamB:division.teams[j], key:`rr:${division.name}:${match-1}`});
+      }
+    }
+    const matchList = document.getElementById('matchList');
+    const stageStorageKey = 'teamScoreEntrySelectedRound';
+    const availableStages = ['up', 'down', 'rr'];
+    let currentStage = localStorage.getItem(stageStorageKey);
+    if (!availableStages.includes(currentStage)) currentStage = 'up';
+    const roundSelector = document.getElementById('roundSelector');
+    roundSelector.value = currentStage;
+    function showMatches(stage) {
+      currentStage = stage;
+      matchList.replaceChildren();
+      const visible = matchups.filter(match => match.stage === stage);
+      let lastGroup = '';
+      for (const match of visible) {
+        const group = stage === 'rr' ? match.divisionA : '';
+        if (stage === 'rr' && group !== lastGroup) {
+          const heading = document.createElement('div');
+          heading.className = 'division-heading';
+          heading.textContent = `Division: ${group}`;
+          matchList.appendChild(heading);
+          lastGroup = group;
+        }
+        const row = document.createElement('div');
+        row.className = `match-row${match.stage === 'rr' ? ' round-robin' : ''}`;
+        row.dataset.key = match.key;
+        const state = completed.has(match.key) ? 'done' : live.has(match.key) ? 'live' : 'pending';
+        const icon = state === 'done' ? '✓' : state === 'live' ? '•' : '';
+        row.innerHTML = `<div class="copy"><div class="context">${match.context}</div><div class="teams"><span class="team" title="${match.teamA}">${match.teamA}</span><span class="versus">vs</span><span class="team" title="${match.teamB}">${match.teamB}</span></div></div><span class="status ${state}" title="${state === 'done' ? 'Completed match card' : state === 'live' ? 'Score entry in progress' : 'Incomplete match card'}">${icon}</span>`;
+        row.addEventListener('click', () => selectMatch(match, row));
+        matchList.appendChild(row);
+      }
+      const firstRow = document.querySelector('.match-row');
+      if (firstRow && visible.length) selectMatch(visible[0], firstRow);
+    }
+    function selectMatch(match, row) {
+      document.querySelectorAll('.match-row.selected').forEach(selected => selected.classList.remove('selected'));
+      row.classList.add('selected');
+      document.getElementById('teamA').textContent = match.teamA;
+      document.getElementById('teamB').textContent = match.teamB;
+      document.getElementById('teamADivision').textContent = `Division ${match.divisionA}`;
+      document.getElementById('teamBDivision').textContent = `Division ${match.divisionB}`;
+      document.getElementById('matchDivision').textContent = match.stage === 'rr' ? match.divisionA : `${match.divisionA}–${match.divisionB}`;
+      document.getElementById('matchRound').textContent = match.stage === 'up' ? 'One Up' : match.stage === 'down' ? 'One Down' : 'Round Robin';
+      document.getElementById('rankOneTeam').textContent = match.teamB;
+      document.getElementById('rankTwoTeam').textContent = match.teamA;
+    }
+    roundSelector.addEventListener('change', () => {
+      currentStage = roundSelector.value;
+      localStorage.setItem(stageStorageKey, currentStage);
+      showMatches(currentStage);
+    });
+    showMatches(currentStage);
+  </script>
+</body>
+</html>

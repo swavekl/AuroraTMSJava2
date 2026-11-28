@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage Tables — Team Event Mockup</title>
+  <style>
+    :root { font-family: Roboto, "Segoe UI", Arial, sans-serif; color:#24212a; --purple:#673ab7; --line:#ddd9e1; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:1080px; background:#fafafa; }
+    .top-rule { height:10px; background:var(--purple); }
+    .toolbar { min-height:72px; display:flex; align-items:center; gap:12px; padding:10px 18px; border-bottom:1px solid var(--line); background:#f7f6f8; }
+    .filter-label { font-size:16px; font-weight:500; white-space:nowrap; }
+    select,button { font:500 14px Roboto, "Segoe UI", Arial, sans-serif; }
+    .event-select { width:275px; height:40px; padding:0 12px; border:1px solid #8b8492; border-radius:4px; background:#fff; }
+    .spacer { flex:1; }
+    button { min-height:38px; padding:0 16px; border:0; border-radius:4px; background:#fff; box-shadow:0 2px 4px #0003; cursor:pointer; }
+    button:disabled { color:#8d8990; background:#e0dee2; box-shadow:none; cursor:default; }
+    .print-wrap { position:relative; }
+    .print-menu { position:absolute; top:44px; right:0; z-index:5; min-width:230px; padding:5px 0; border-radius:4px; background:#fff; box-shadow:0 5px 16px #0004; }
+    .print-menu[hidden] { display:none; }
+    .print-menu button { display:block; width:100%; min-height:42px; text-align:left; box-shadow:none; }
+    .workspace { display:grid; grid-template-columns:310px minmax(0,1fr); height:calc(100vh - 82px); min-height:520px; }
+    .matches-panel { min-width:0; overflow:auto; border-right:1px solid var(--line); background:#fff; }
+    .matches-title { position:sticky; top:0; z-index:2; margin:0; padding:13px 16px; border-bottom:1px solid var(--line); background:#fff; font-size:18px; font-weight:500; }
+    .match-list { padding-bottom:20px; }
+    .division-heading { position:sticky; top:45px; z-index:1; padding:9px 16px; border-bottom:1px solid #e4e1e7; background:#f3f2f4; font-size:15px; font-weight:600; }
+    .match-item { padding:12px 16px 11px; border-bottom:1px solid #e6e3e8; cursor:pointer; }
+    .match-item:hover { background:#faf8fc; }
+    .match-item.selected { background:#ffbf00; }
+    .match-name { overflow:hidden; margin-bottom:4px; font-size:15px; line-height:19px; text-overflow:ellipsis; white-space:nowrap; }
+    .versus { padding:0 4px; color:#68636d; font-size:12px; }
+    .match-details { margin-bottom:4px; color:#747079; font-size:14px; }
+    .status { font-size:14px; line-height:18px; }
+    .status.ready { color:#16832a; }
+    .status.waiting { color:#ed8b00; }
+    .status.in-progress { color:#1769aa; }
+    .table-area { overflow:auto; padding:20px; }
+    .table-grid { display:grid; grid-template-columns:repeat(8,minmax(70px,1fr)); gap:26px 22px; max-width:1120px; }
+    .table-unit { display:flex; flex-direction:column; align-items:center; gap:5px; color:#504b55; font-size:13px; }
+    .table-shape { position:relative; width:100%; max-width:105px; height:138px; border:1px solid #514c55; background:#82c9f1; }
+    .table-shape:after { position:absolute; top:50%; left:-4px; right:-4px; border-top:2px solid #27232a; content:""; }
+    .table-shape.busy { background:#bda4df; }
+    .busy-label { position:absolute; inset:12px 4px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; line-height:15px; }
+    .table-number { min-height:17px; }
+    @media (max-width:1250px) { .toolbar { gap:7px; padding-inline:10px; } .toolbar button { padding:0 10px; } .workspace { grid-template-columns:285px minmax(0,1fr); } .table-grid { gap:20px 12px; } }
+  </style>
+</head>
+<body>
+  <div class="top-rule"></div>
+  <header class="toolbar">
+    <label class="filter-label" for="eventFilter">Event:</label>
+    <select class="event-select" id="eventFilter">
+      <option value="all">All Today's Events</option>
+      <option value="mens-singles">Men's Singles RR</option>
+      <option value="womens-singles">Women's Singles RR</option>
+      <option value="teams-up" selected>Teams: One Up</option>
+      <option value="teams-down">Teams: One Down</option>
+      <option value="teams-rr">Teams: Round Robin</option>
+    </select>
+    <span class="spacer"></span>
+    <button id="startAll" type="button">Start Matches</button>
+    <button id="startSelected" type="button" disabled>Start Match</button>
+    <button type="button" disabled>Stop Match</button>
+    <button type="button" disabled>Move Match</button>
+    <button type="button">Refresh</button>
+    <div class="print-wrap">
+      <button id="printButton" type="button" aria-expanded="false">Print</button>
+      <div class="print-menu" id="printMenu" hidden>
+        <button type="button" id="printScope">Print Match Cards for Selection</button>
+        <button type="button" disabled>Print Selected Match Card</button>
+      </div>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="matches-panel">
+      <h2 class="matches-title">Match Cards</h2>
+      <div class="match-list" id="matchList"></div>
+    </aside>
+    <main class="table-area" aria-label="Tournament tables">
+      <div class="table-grid" id="tableGrid"></div>
+    </main>
+  </div>
+  <script>
+    const teamRounds = {
+      'teams-up': [
+        {division:'A–B', teamA:'Florida State University', teamB:'HMG', time:'9:00 AM', tables:'20, 21', status:'Ready', state:'ready'},
+        {division:'A–B', teamA:'IndyPong TAN-tricks', teamB:'JS Academy', time:'9:00 AM', tables:'22, 23', status:'Ready', state:'ready'},
+        {division:'B–C', teamA:'Mean Blockers', teamB:'MTTC', time:'9:30 AM', tables:'7, 8', status:'Waiting for both teams to choose sides', state:'waiting'},
+        {division:'C–D', teamA:'Net Ninjas', teamB:'Spin Masters', time:'9:30 AM', tables:'9, 10', status:'Waiting for both teams to assign players', state:'waiting'},
+        {division:'D–E', teamA:'Wolf Pack', teamB:'We Are Borg', time:'10:00 AM', tables:'11, 12', status:'Ready', state:'ready'}
+      ],
+      'teams-down': [
+        {division:'A–B', teamA:'Africansindiaspora', teamB:'The Invincibles', time:'12:00 PM', tables:'1, 2', status:'Ready', state:'ready'},
+        {division:'B–C', teamA:'United Nations Two', teamB:'Iowa State A', time:'12:00 PM', tables:'3, 4', status:'Waiting for a team to assign players', state:'waiting'},
+        {division:'C–D', teamA:'Equipment Junkies', teamB:'Mad TT Club', time:'12:30 PM', tables:'5, 6', status:'Ready', state:'ready'},
+        {division:'D–E', teamA:'Wausau TT Club', teamB:'FSU', time:'12:30 PM', tables:'7, 8', status:'Ready', state:'ready'}
+      ],
+      'teams-rr': [
+        {division:'A', teamA:'Africansindiaspora', teamB:'MNIL', time:'3:00 PM', tables:'1, 2', status:'Ready', state:'ready'},
+        {division:'A', teamA:'United', teamB:'Ping Pong Wizards', time:'3:00 PM', tables:'3, 4', status:'Ready', state:'ready'},
+        {division:'A', teamA:'STTC', teamB:'Florida State University', time:'3:30 PM', tables:'5, 6', status:'Waiting for both teams to assign players', state:'waiting'},
+        {division:'B', teamA:'The Invincibles', teamB:'HMG', time:'3:00 PM', tables:'7, 8', status:'Ready', state:'ready'},
+        {division:'B', teamA:'JS Academy', teamB:'Mean Blockers', time:'3:30 PM', tables:'9, 10', status:'Ready', state:'ready'}
+      ],
+      'mens-singles': [
+        {name:"Men's Singles RR Group 1", time:'9:00 AM', tables:'20', status:'Ready', state:'ready'},
+        {name:"Men's Singles RR Group 2", time:'9:00 AM', tables:'21', status:'Ready', state:'ready'}
+      ],
+      'womens-singles': [
+        {name:"Women's Singles RR Group 1", time:'9:00 AM', tables:'22', status:'Ready', state:'ready'},
+        {name:"Women's Singles RR Group 2", time:'9:00 AM', tables:'23', status:'Ready', state:'ready'}
+      ],
+      all: [
+        {name:"Men's Singles RR Group 1", time:'9:00 AM', tables:'20', status:'Ready', state:'ready'},
+        {name:"Women's Singles RR Group 1", time:'9:00 AM', tables:'22', status:'Ready', state:'ready'},
+        {division:'A–B', teamA:'Florida State University', teamB:'HMG', time:'9:00 AM', tables:'20, 21', status:'Ready', state:'ready', team:true}
+      ]
+    };
+    let selectedItem = null;
+    const eventFilter = document.getElementById('eventFilter');
+    const matchList = document.getElementById('matchList');
+    const startAll = document.getElementById('startAll');
+    const startSelected = document.getElementById('startSelected');
+    function renderList(filter) {
+      selectedItem = null;
+      startSelected.disabled = true;
+      const items = (teamRounds[filter] || []).filter(item => item.state !== 'in-progress');
+      matchList.replaceChildren();
+      let previousDivision = null;
+      items.forEach((item, index) => {
+        if (item.division && filter === 'teams-rr' && item.division !== previousDivision) {
+          const heading = document.createElement('div');
+          heading.className = 'division-heading';
+          heading.textContent = `Division: ${item.division}`;
+          matchList.appendChild(heading);
+          previousDivision = item.division;
+        }
+        const row = document.createElement('div');
+        row.className = 'match-item';
+        const teamMatchup = item.teamA && item.teamB;
+        row.innerHTML = `<div class="match-name">${teamMatchup ? `${item.teamA}<span class="versus">vs</span>${item.teamB}` : item.name}</div><div class="match-details">${item.time} on table${item.tables.includes(',') ? 's' : ''}: ${item.tables}</div><div class="status ${item.state}">Status: ${item.status}</div>`;
+        row.addEventListener('click', () => {
+          document.querySelectorAll('.match-item.selected').forEach(selected => selected.classList.remove('selected'));
+          row.classList.add('selected');
+          selectedItem = item;
+          startSelected.disabled = item.state !== 'ready';
+        });
+        matchList.appendChild(row);
+      });
+      startAll.disabled = filter === 'all';
+    }
+    eventFilter.addEventListener('change', () => renderList(eventFilter.value));
+    startSelected.addEventListener('click', () => {
+      if (selectedItem) {
+        selectedItem.state = 'in-progress';
+        selectedItem.status = 'In Progress';
+      }
+      renderList(eventFilter.value);
+    });
+    startAll.addEventListener('click', () => {
+      (teamRounds[eventFilter.value] || []).filter(item => item.state === 'ready').forEach(item => {
+        item.state = 'in-progress';
+        item.status = 'In Progress';
+      });
+      renderList(eventFilter.value);
+    });
+    const printButton = document.getElementById('printButton');
+    const printMenu = document.getElementById('printMenu');
+    printButton.addEventListener('click', () => {
+      printMenu.hidden = !printMenu.hidden;
+      printButton.setAttribute('aria-expanded', String(!printMenu.hidden));
+    });
+    document.getElementById('printScope').addEventListener('click', () => { printMenu.hidden = true; });
+    const tableGrid = document.getElementById('tableGrid');
+    for (let tableNum = 1; tableNum <= 24; tableNum++) {
+      const unit = document.createElement('div');
+      unit.className = 'table-unit';
+      const shape = document.createElement('div');
+      shape.className = `table-shape${tableNum === 5 || tableNum === 9 ? ' busy' : ''}`;
+      if (tableNum === 5 || tableNum === 9) {
+        const label = document.createElement('div');
+        label.className = 'busy-label';
+        label.textContent = tableNum === 5 ? 'Teams: One Up' : 'Women’s Singles RR';
+        shape.appendChild(label);
+      }
+      const number = document.createElement('div');
+      number.className = 'table-number';
+      number.textContent = tableNum;
+      unit.append(shape, number);
+      tableGrid.appendChild(unit);
+    }
+    renderList(eventFilter.value);
+  </script>
+</body>
+</html>
