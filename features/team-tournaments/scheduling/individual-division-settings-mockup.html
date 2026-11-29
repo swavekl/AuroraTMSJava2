@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Individual Event Division — Mockup</title>
+  <style>
+    :root { color-scheme:light; --primary:#673ab7; --ink:#29272d; --muted:#66636b; --line:#e0dfe3; font-family:Roboto,"Segoe UI",Arial,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:760px; background:#dedde0; color:var(--ink); }
+    .backdrop { min-height:100vh; display:grid; place-items:center; padding:22px; background:#16131b55; }
+    .dialog { width:760px; max-height:calc(100vh - 44px); display:flex; flex-direction:column; overflow:hidden; border-radius:5px; background:#fff; box-shadow:0 12px 36px #0004; }
+    .title { margin:0; padding:21px 26px 17px; font-size:20px; font-weight:500; }
+    .tabs { display:flex; padding:0 24px; border-bottom:1px solid var(--line); }
+    .tab { flex:1; min-height:48px; border:0; border-bottom:2px solid transparent; background:none; color:#656269; font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
+    .tab.active { border-bottom-color:var(--primary); color:var(--primary); }
+    .content { min-height:0; overflow:auto; padding:22px 26px 14px; }
+    .panel[hidden] { display:none; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 12px; }
+    .grid.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .field { min-width:0; }
+    .field label { display:block; margin:0 0 5px 12px; color:#66636b; font-size:12px; }
+    input,select { width:100%; height:56px; padding:20px 12px 7px; border:0; border-bottom:1px solid #88858c; border-radius:4px 4px 0 0; outline:none; background:#f4f3f5; color:var(--ink); font:inherit; font-size:14px; }
+    input:focus,select:focus { border-bottom:2px solid var(--primary); }
+    .section-title { margin:25px 0 12px; color:#55525a; font-size:14px; font-weight:600; }
+    .checkbox { display:flex; align-items:center; gap:10px; margin:20px 8px 5px; font-size:14px; }
+    .checkbox input { width:18px; height:18px; padding:0; accent-color:var(--primary); }
+    .schedule-toggle { margin:0 0 15px; }
+    .schedule-controls { min-width:0; margin:0; padding:0; border:0; }
+    .schedule-controls:disabled { opacity:.48; }
+    .schedule-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    .schedule-table th { padding:0 8px 8px; color:#68656c; text-align:left; font-size:11px; font-weight:600; text-transform:uppercase; }
+    .schedule-table td { padding:7px 6px; border-top:1px solid #eeedf0; }
+    .schedule-table th:first-child,.schedule-table td:first-child { width:27%; padding-left:0; }
+    .schedule-table select { height:44px; padding:12px 9px 5px; font-size:13px; }
+    .round-name { font-size:13px; font-weight:500; }
+    .hint { margin:9px 0 0; color:var(--muted); font-size:12px; line-height:1.4; }
+    .add-round { margin-top:10px; padding:7px 12px; border:1px solid #b9b5c0; border-radius:4px; background:#fff; color:var(--primary); font:inherit; font-size:13px; font-weight:500; }
+    .actions { display:flex; justify-content:space-between; padding:12px 26px; border-top:1px solid #eee; }
+    .actions button { min-height:38px; padding:0 16px; border:1px solid #d3d0d8; border-radius:4px; background:#fff; font:inherit; font-weight:500; }
+    .actions .save { border-color:var(--primary); background:var(--primary); color:#fff; }
+  </style>
+</head>
+<body>
+<div class="backdrop">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <h1 class="title" id="dialog-title">Edit Division</h1>
+    <nav class="tabs" aria-label="Division settings">
+      <button class="tab" type="button" data-panel="general">General Settings</button>
+      <button class="tab" type="button" data-panel="format">Match Format</button>
+      <button class="tab active" type="button" data-panel="scheduling" aria-current="page">Scheduling</button>
+    </nav>
+    <main class="content">
+      <section class="panel" id="general" hidden>
+        <div class="grid">
+          <div class="field"><label for="division-name">Division/Class Name</label><input id="division-name" value="Championship"></div>
+          <div class="field"><label for="draw-method">Draw method</label><select id="draw-method"><option>Snake</option><option>Division</option><option>By Record</option><option selected>Single Elimination</option></select></div>
+        </div>
+        <div class="grid three" style="margin-top:22px">
+          <div class="field"><label for="players-group">Players Per Group</label><input id="players-group" value="4"></div>
+          <div class="field"><label for="players-seed">Players to Seed</label><input id="players-seed" value="0"></div>
+          <div class="field"><label for="players-advance">Players to Advance</label><input id="players-advance" value="1"></div>
+        </div>
+        <h2 class="section-title">Draw Players from Source Division</h2>
+        <div class="grid three">
+          <div class="field"><label for="source-division">Source Division</label><select id="source-division"><option selected>Qualifying</option><option>Division A</option></select></div>
+          <div class="field"><label for="rank-start">Player Ranking Start</label><input id="rank-start" value="1"></div>
+          <div class="field"><label for="rank-end">Player Ranking End</label><input id="rank-end" value="1"></div>
+        </div>
+        <label class="checkbox"><input type="checkbox">Advance Unrated Player from Source Division</label>
+      </section>
+
+      <section class="panel" id="format" hidden>
+        <div class="grid">
+          <div class="field"><label for="tables-group">Tables Per Group</label><input id="tables-group" value="1"></div>
+          <div class="field"><label for="points-game">Points per Game</label><input id="points-game" value="11"></div>
+        </div>
+        <h2 class="section-title">Single Elimination Game Counts</h2>
+        <div class="grid">
+          <div class="field"><label for="games-early">Early Rounds</label><select id="games-early"><option selected>Best of 5</option><option>Best of 3</option><option>Best of 7</option></select></div>
+          <div class="field"><label for="games-qf">Quarter Finals</label><select id="games-qf"><option selected>Best of 5</option><option>Best of 3</option><option>Best of 7</option></select></div>
+          <div class="field"><label for="games-sf">Semi Finals</label><select id="games-sf"><option selected>Best of 5</option><option>Best of 3</option><option>Best of 7</option></select></div>
+          <div class="field"><label for="games-final">Finals</label><select id="games-final"><option selected>Best of 5</option><option>Best of 3</option><option>Best of 7</option></select></div>
+        </div>
+        <label class="checkbox"><input type="checkbox">Play 3rd &amp; 4th place</label>
+      </section>
+
+      <section class="panel" id="scheduling">
+        <h2 class="section-title">Single Elimination Round Schedule</h2>
+        <label class="checkbox schedule-toggle"><input id="enable-round-schedule" type="checkbox">Override SE Round Schedule</label>
+        <button class="add-round" id="add-bracket-round" type="button" disabled>+ Add Bracket Round</button>
+        <p class="hint">Adds the next earlier bracket round (for example, Round of 32 before Round of 16).</p>
+        <fieldset class="schedule-controls" id="round-schedule-controls" disabled>
+          <table class="schedule-table" aria-label="Single elimination round schedule">
+            <thead><tr><th>Bracket Round</th><th>Day</th><th>Start Time</th></tr></thead>
+            <tbody>
+              <tr data-round-of="16"><td><span class="round-name">Round of 16</span></td><td><select aria-label="Round of 16 day"><option>Friday</option><option selected>Saturday</option><option>Sunday</option></select></td><td><select aria-label="Round of 16 start time"><option selected>9:00 AM</option><option>1:00 PM</option><option>5:00 PM</option></select></td></tr>
+              <tr data-round-of="8"><td><span class="round-name">Quarterfinals</span></td><td><select aria-label="Quarterfinals day"><option>Saturday</option><option selected>Sunday</option></select></td><td><select aria-label="Quarterfinals start time"><option>9:00 AM</option><option selected>10:00 AM</option><option>1:00 PM</option></select></td></tr>
+              <tr data-round-of="4"><td><span class="round-name">Semifinals</span></td><td><select aria-label="Semifinals day"><option>Saturday</option><option selected>Sunday</option></select></td><td><select aria-label="Semifinals start time"><option>10:00 AM</option><option selected>12:45 PM</option><option>3:00 PM</option></select></td></tr>
+              <tr data-round-of="2"><td><span class="round-name">Final</span></td><td><select aria-label="Final day"><option>Saturday</option><option selected>Sunday</option></select></td><td><select aria-label="Final start time"><option>12:45 PM</option><option selected>5:00 PM</option><option>6:00 PM</option></select></td></tr>
+            </tbody>
+          </table>
+        </fieldset>
+        <p class="hint">Leave this off when all bracket rounds are scheduled on the same day. When enabled, set round defaults within the round's configured day range; Manage Tables assigns actual tables.</p>
+      </section>
+    </main>
+    <footer class="actions"><button type="button">Cancel</button><button class="save" type="button">Save</button></footer>
+  </section>
+</div>
+<script>
+  const enableRoundSchedule = document.getElementById('enable-round-schedule');
+  const roundScheduleControls = document.getElementById('round-schedule-controls');
+  const addBracketRound = document.getElementById('add-bracket-round');
+  enableRoundSchedule.addEventListener('change', () => {
+    roundScheduleControls.disabled = !enableRoundSchedule.checked;
+    addBracketRound.disabled = !enableRoundSchedule.checked;
+  });
+  addBracketRound.addEventListener('click', () => {
+    const body = roundScheduleControls.querySelector('tbody');
+    const existingRounds = [...body.querySelectorAll('tr[data-round-of]')];
+    const nextRoundOf = Math.max(...existingRounds.map(row => Number(row.dataset.roundOf))) * 2;
+    const row = document.createElement('tr');
+    row.dataset.roundOf = String(nextRoundOf);
+    const roundCell = document.createElement('td');
+    const roundName = document.createElement('span');
+    roundName.className = 'round-name';
+    roundName.textContent = `Round of ${nextRoundOf}`;
+    roundCell.appendChild(roundName);
+    row.appendChild(roundCell);
+    [
+      {label: `Round of ${nextRoundOf} day`, choices: ['Friday', 'Saturday', 'Sunday'], selected: 'Saturday'},
+      {label: `Round of ${nextRoundOf} start time`, choices: ['9:00 AM', '1:00 PM', '5:00 PM'], selected: '9:00 AM'}
+    ].forEach(column => {
+      const cell = document.createElement('td');
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', column.label);
+      column.choices.forEach(choice => {
+        const option = document.createElement('option');
+        option.value = choice;
+        option.textContent = choice;
+        option.selected = choice === column.selected;
+        select.appendChild(option);
+      });
+      cell.appendChild(select);
+      row.appendChild(cell);
+    });
+    body.insertBefore(row, existingRounds[0]);
+  });
+
+  const tabs = document.querySelectorAll('.tab');
+  const panels = document.querySelectorAll('.panel');
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(item => { item.classList.remove('active'); item.removeAttribute('aria-current'); });
+    panels.forEach(panel => panel.hidden = panel.id !== tab.dataset.panel);
+    tab.classList.add('active');
+    tab.setAttribute('aria-current', 'page');
+  }));
+</script>
+</body>
+</html>

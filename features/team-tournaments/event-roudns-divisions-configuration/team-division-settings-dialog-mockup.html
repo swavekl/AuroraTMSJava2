@@ -7,10 +7,26 @@
 <main class="content"><section class="panel" id="general">
 <div class="grid">
 <div class="field"><label for="division-name">Division/Class Name</label><input id="division-name" value="Division B"></div>
-<div class="field"><label for="capacity">Teams per division</label><input id="capacity" type="number" value="8" min="1"></div>
+<div class="field"><label for="capacity">Division capacity (teams)</label><input id="capacity" type="number" value="8" min="1"></div>
 <div class="field"><label for="tables-per-matchup">Tables per team matchup</label><input id="tables-per-matchup" type="number" value="2" min="1"><p class="hint">Defaults to 2 tables for each team matchup.</p></div>
 </div>
-<section class="section"><h2>Team placement source</h2><div class="field"><label for="placement-source">Division placement</label><select id="placement-source"><option>Initial placement by team rating</option><option selected>Use current division rosters from prior round</option></select><p class="hint">Choose which teams belong to this division before pairing. Round type and crossover direction are set in Round Settings.</p></div><div class="callout"><strong>Prior round:</strong> use the current division rosters after any upset swaps. Keep swapped memberships and sort teams within affected divisions by team rating before pairing.</div></section>
+<section class="section"><h2>Round Robin grouping and advancement</h2>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:start">
+<div class="field"><label for="teams-per-group">Teams per Group</label><input id="teams-per-group" type="number" value="4" min="1"><p class="hint">Eight teams in this division with four per group form two groups.</p></div>
+<div class="field"><label for="teams-to-seed">Teams to Seed</label><input id="teams-to-seed" type="number" value="0" min="0"></div>
+<div class="field"><label for="teams-to-advance">Teams to Advance</label><input id="teams-to-advance" type="number" value="2" min="0"><p class="hint">Number advancing from each group.</p></div>
+<div class="field"><label for="group-draw-method">Draw method</label><select id="group-draw-method"><option selected value="SNAKE">Snake</option><option value="DIVISION">Division</option></select><p class="hint">Controls team placement among this division's Round Robin groups.</p></div>
+</div>
+<p class="hint">Group count is derived from the teams assigned to the division and Teams per Group. Division capacity remains a separate setting.</p></section>
+<section class="section"><h2>Feeder placement</h2>
+<div class="field"><label for="placement-source">Division placement</label><select id="placement-source"><option>Initial placement by team rating</option><option selected>Use finishing places from a prior round</option><option>Use current division rosters after crossover results</option></select><p class="hint">Round type and crossover direction are configured in Round Settings.</p></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start">
+<div class="field"><label for="source-division">Source Division</label><select id="source-division"><option selected>Qualifying</option><option>Division A</option><option>Division B</option></select></div>
+<div class="field"><label for="ranking-start">Team Ranking Start</label><input id="ranking-start" type="number" value="1" min="1"></div>
+<div class="field"><label for="ranking-end">Team Ranking End</label><input id="ranking-end" type="number" value="2" min="1"></div>
+</div>
+<div class="callout"><strong>Feeder rule:</strong> ranks 1–2 are selected from every group in the Qualifying source division. If it has four groups, this division receives eight teams. Other destination divisions can use different, non-overlapping ranking ranges from the same source.</div>
+<div class="callout" style="margin-top:10px"><strong>Prior crossover round:</strong> use its current division rosters after upset swaps and sort teams within affected divisions by team rating before pairing.</div></section>
 <section class="section"><h2>Captain Instructions</h2><div class="field"><label for="captain-instructions">Instructions shown with this division's team matches</label><textarea id="captain-instructions">Captains submit their singles order before the team match. Player C must be included in the doubles pair.</textarea><p class="hint">Displayed with team-match information for this division.</p></div></section>
 </section>
 <section class="panel" id="match-format-panel" hidden>

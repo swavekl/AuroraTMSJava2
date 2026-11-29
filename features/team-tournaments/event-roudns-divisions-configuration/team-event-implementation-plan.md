@@ -11,12 +11,12 @@ Turn [the team event configuration spec](team-event-configuration-sdd.md) into r
 Before implementing team preliminary generation, lock the remaining rules that affect which teams meet and which division they occupy afterward:
 
 - **Settled:** assign rating-ranked teams to division rows in snake order; configure Down and Up as separate sequential rounds, in that order; process Down results and update division placements before generating Up pairings.
-- Initial rating-division count and target capacity. When actual entries are fewer than event capacity, default to an even distribution across the planned divisions with sizes differing by at most one (e.g. 28 entries in a 32-team/four-division event gives four divisions of 7); define how the director can override it.
+- **Settled:** initial rating-based division allocation offers the **Team Distribution Method** choices **Balanced sizes** and **Compressed**. With 250 teams, 16 divisions, and capacity 16, balanced allocation produces ten divisions of 16 and six of 15; compressed allocation produces fifteen divisions of 16 and one of 10.
 - **Settled:** generate crossover matchups one at a time from current division positions. If a team from a higher division loses to one from a lower division, immediately swap their division assignments and resort affected divisions by team rating before generating the next matchup. Apply this rule in both Down and Up rounds.
 - Configure a top-division bye count for the Down round; the director can specify how many highest-ranked Division A teams rest (for example, 4 of 8).
 - **Settled:** the giant round robin uses the division assignments after Preliminary Round 2 (Up). Preliminary results determine which division each team enters; do not treat the preliminary match scores as round-robin standings results unless that is separately specified.
 
-These are tournament rules, not UI details. Down completes before Up begins; each round generates its next matchup from the current division rosters, applying and sorting after any upset before continuing. The remaining draw-rule decisions are division allocation/remainder overrides and how team-rating ties are ordered when resorting.
+These are tournament rules, not UI details. Down completes before Up begins; each round generates its next matchup from the current division rosters, applying and sorting after any upset before continuing. The remaining draw-rule decision is how team-rating ties are ordered when resorting.
 
 ### Phase 1 — Team match format configuration
 
@@ -39,14 +39,16 @@ Team Configuration tab solely for match sequences.
 Extend the current ordered rounds/divisions model rather than introducing a parallel team-round hierarchy.
 
 1. Add a typed stage discriminator that can represent `ROUND_ROBIN`, `SINGLE_ELIMINATION`, and team crossover stages; preserve compatibility with existing `singleElimination` JSON while existing individual events are migrated/read. Model Up and Down as separate ordered crossover rounds, using a direction field or distinct stage values.
-2. Add optional team division settings for rating assignment, capacity, tables per team matchup, and `teamMatchFormat`, plus team group size/advancement fields where needed. Keep rating division capacity separate from teams per round-robin group. Divisions own their team-match format so formats can differ within a round.
+2. Add optional team division settings for rating assignment, `teamDivisionCapacity`, `teamsPerGroup`, existing `drawMethod` (`SNAKE` or `DIVISION` for Round Robin groups), `teamsToSeed`, `teamsToAdvance`, prior-round feeder placement, tables per team matchup, and `teamMatchFormat`. Keep rating division capacity separate from group size. A feeder selects one prior source division and an inclusive finishing rank range applied to every group in that source division; allow multiple destination divisions to use separate ranges from the same source.
    Configure initial team divisions by team rating and capacity. Generate each crossover matchup from current division positions. After an upset, immediately swap the teams' division assignments and sort affected divisions by team rating before generating the next matchup in that phase. Do not perform a separate record-based division draw. Keep division placement separate from the round's Up/Down direction.
 3. Add round-level configuration for snake division placement and adjacent-row pairing. In the Down round, pair adjacent division rows A–B, C–D, and so on; in the Up round, pair B–C, D–E, and so on. The Up round must use current division rosters after completed Down results and upset swaps; order teams within affected divisions by rating before pairing.
 4. Add a configurable `topDivisionByeCount` for the Down round; apply byes to the highest-ranked teams in Division A and validate the count against the division size. Under same-position pairing, show corresponding unmatched Division B positions in the preview.
-5. Update Java and TypeScript models, copy constructors, defaults, serialization, and editor dialogs together. Correct the existing round copy constructor so it copies `day`.
-6. Make shared division-dialog labels contextual: players for individual events, teams for team events. Show rating-and-capacity placement for the first team round and current division assignments for later crossover rounds; keep this separate from round direction and hide unsupported generic draw methods such as `BY_RECORD` for team events.
-7. Add a distinct **Edit Team Round Settings** dialog for round name, schedule, and stage type. Add a **Match Format** tab to the team division dialog for team-match format; preserve the current singles/doubles round dialog unchanged.
-8. Add stage-type-aware editing while retaining the existing ordered round columns, division cards, Add Round/Add Division, Edit/Delete, and Reset interactions.
+5. Add round-level `endDay`, initialized to the selected `day`, as the inclusive last day on which this round's match cards can be scheduled. A round is single-day by default; a multi-day round can be discovered on every eligible daily Manage Tables screen before its cards have been assigned.
+6. Add team round-level `teamDivisionDistribution` with `BALANCED` and `COMPRESSED` values for initial rating-based division allocation. Do not apply it to feeder-derived teams or conflate it with division-level Round Robin group `drawMethod`.
+7. Update Java and TypeScript models, copy constructors, defaults, serialization, and editor dialogs together. Correct the existing round copy constructor so it copies `day` and the new `endDay`.
+8. Make shared division-dialog labels contextual: players for individual events, teams for team events. Show rating-and-capacity placement for the first team round and current division assignments for later crossover rounds; keep this separate from round direction and hide unsupported generic draw methods such as `BY_RECORD` for team events.
+9. Add a distinct **Edit Team Round Settings** dialog for round name, applicable team distribution method, start weekday, start time, end weekday, and stage type. Display weekday names mapped to 1-based tournament-day ordinals; preserve the current singles/doubles round dialog unchanged.
+10. Add stage-type-aware editing while retaining the existing ordered round columns, division cards, Add Round/Add Division, Edit/Delete, and Reset interactions.
 
 **Completion gate:** a director can manually represent a Down round, an Up round, and a following round robin without generating matches; existing individual round configurations still load and edit as before.
 
@@ -58,7 +60,7 @@ Add a team-only quick-start flow in the empty Rounds & Divisions state, with a c
    For Team events, hide the existing singles/doubles quick-start cards (Standard Progression, Giant Round Robin, and Single Elimination) and show team-specific preliminary choices, final-stage options, and Build from scratch.
 2. Initialize the selected ordered rounds using the chosen templates; for One Up and One Down create distinct Down then Up rounds, followed by the configured final stage. Keep division names/identities consistent across rounds and build Up pairings from placements after Down movement is applied.
 3. Apply a team match format preset to each generated round and let the director select another preset, copy a preset into Custom, or configure that round's sequence manually.
-4. Propose division count using the event's configured maximum and a default target capacity of eight; distribute actual entries as evenly as possible across those divisions, with sizes differing by at most one (e.g. 28 entries across four planned divisions gives 7 per division). Support director edits for capacities, labels, and number of divisions.
+4. Propose rating-division count using the event's configured maximum and a default target capacity of eight. Default to `BALANCED` sizing, with sizes differing by at most one, and allow `COMPRESSED`; keep division capacity separate from `teamsPerGroup`, which controls Round Robin group size. Support director edits for capacities, labels, and number of divisions.
 5. Preview team-rating order, proposed team-to-division assignments, rating ties at boundaries, and team count per division before generation.
 6. Allow authorized manual assignment adjustments before the draw snapshot is created.
 7. Keep template initialization separate from actual draw generation and make Reset behavior clear.
@@ -84,11 +86,12 @@ Implement the agreed preliminary-stage rules as a deterministic domain service, 
 
 Generate the round-robin stage using division assignments resulting from Preliminary Round 2 (Up).
 
-1. Generate a full round robin within each configured rating division after the Down and Up movements (an eight-team division means one group of eight and seven team matches per team).
-2. Respect separate division capacity and round-robin group size settings; permit multiple groups only where configured.
-3. Apply the configured team-match format to each team-vs-team fixture and preserve existing scheduling/table settings where applicable.
-4. Use Up/Down results to determine division membership; round-robin standings begin with the division round robin unless a separate carry-over rule is specified.
-5. Store stage membership and generated fixtures as draw data so later rating changes do not move teams after generation.
+1. Apply each destination division's feeder source and rank range to every group in that source division; then assign those teams to groups using `teamsPerGroup`.
+2. Derive group count from assigned team count and `teamsPerGroup`. For example, 14 teams with seven per group create two groups; an eight-team division with four per group creates two groups of four.
+3. Respect separate division capacity and Round Robin group size settings. Keep `teamsToSeed` and `teamsToAdvance` specific to groups and feeder behavior.
+4. Apply the configured team-match format to each team-vs-team fixture and preserve existing scheduling/table settings where applicable.
+5. Use Up/Down results to determine division membership; round-robin standings begin with the division round robin unless a separate carry-over rule is specified.
+6. Store stage membership and generated fixtures as draw data so later rating changes do not move teams after generation.
 
 **Completion gate:** generated round-robin fixtures contain the right teams for every division and honor configured team-match rules.
 

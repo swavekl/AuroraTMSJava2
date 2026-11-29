@@ -7,12 +7,14 @@
   <style>
     :root { color-scheme: light; --purple:#673ab7; --ink:#25232b; --muted:#696572; --line:#dedbe4; font-family:Roboto,"Segoe UI",Arial,sans-serif; }
     * { box-sizing:border-box; }
-    body { margin:0; min-width:760px; color:var(--ink); background:#e9e7ec; }
+    body { margin:0; min-width:800px; color:var(--ink); background:#e9e7ec; }
     .backdrop { min-height:100vh; display:grid; place-items:center; padding:28px; background:#17131f55; }
-    .dialog { width:720px; border-radius:8px; background:#fff; box-shadow:0 12px 36px #0004; overflow:hidden; }
+    .dialog { width:760px; border-radius:8px; background:#fff; box-shadow:0 12px 36px #0004; overflow:hidden; }
     .title { margin:0; padding:22px 26px; border-bottom:1px solid var(--line); font-size:21px; font-weight:600; }
     main { padding:24px 26px 30px; }
-    .meta { display:grid; grid-template-columns:1.35fr 1fr 1fr; gap:18px; }
+    .meta-row { display:grid; gap:18px; }
+    .meta-row.identity { grid-template-columns:.8fr 1.2fr; }
+    .meta-row.schedule { grid-template-columns:1fr 1fr 1.25fr; }
     .field { min-width:0; margin-bottom:20px; }
     label,.field-label { display:block; margin-bottom:6px; color:#56525e; font-size:13px; font-weight:500; }
     input,select { width:100%; min-height:42px; padding:8px 11px; border:1px solid #cfcbd5; border-radius:4px; color:var(--ink); background:#fff; font:inherit; font-size:14px; }
@@ -32,10 +34,14 @@
 <body><div class="backdrop"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
   <h1 class="title" id="title">Edit Team Round Settings</h1>
   <main>
-    <div class="meta">
+    <div class="meta-row identity">
       <div class="field"><label for="round-name">Round Name</label><input id="round-name" value="Division Round Robin"><p class="hint">Give this round a descriptive name.</p></div>
-      <div class="field"><label for="round-day">Round Day</label><select id="round-day"><option selected>Saturday</option><option>Sunday</option><option>Friday</option></select></div>
-      <div class="field"><label for="round-time">Round Start Time</label><select id="round-time"><option selected>11:30 AM</option><option>9:00 AM</option><option>3:30 PM</option></select></div>
+      <div class="field"><label for="team-distribution-method">Team Distribution Method</label><select id="team-distribution-method"><option selected value="BALANCED">Balanced sizes</option><option value="COMPRESSED">Compressed</option></select><p class="hint" id="distribution-help">Spreads teams as evenly as possible so division sizes differ by no more than one.</p></div>
+    </div>
+    <div class="meta-row schedule">
+      <div class="field"><label for="round-day">Start Day</label><select id="round-day"><option>Friday</option><option selected>Saturday</option><option>Sunday</option></select></div>
+      <div class="field"><label for="round-time">Round Start Time</label><select id="round-time"><option>8:00 AM</option><option selected>9:00 AM</option><option>11:30 AM</option></select></div>
+      <div class="field"><label for="round-end-day">End Day</label><select id="round-end-day"><option>Saturday</option><option selected>Sunday</option></select><p class="hint">Inclusive last day</p></div>
     </div>
     <div class="type-label">Round Type</div>
     <div class="type-group" role="radiogroup" aria-label="Round type">
@@ -44,7 +50,16 @@
       <button class="type selected" type="button" role="radio" aria-checked="true"><span class="check">&#10003;</span>Round Robin</button>
       <button class="type" type="button" role="radio" aria-checked="false"><span class="check">&#10003;</span>Single Elimination</button>
     </div>
-    <p class="hint">For a One Up and One Down preliminary, add two separate rounds and schedule Down before Up. Team matchup rules are configured for each division.</p>
   </main>
   <footer><button type="button">Cancel</button><button class="primary" type="button">Save</button></footer>
-</section></div></body></html>
+</section></div>
+<script>
+  const distributionMethod = document.getElementById('team-distribution-method');
+  const distributionHelp = document.getElementById('distribution-help');
+  distributionMethod.addEventListener('change', () => {
+    distributionHelp.textContent = distributionMethod.value === 'COMPRESSED'
+      ? 'Fills each division to capacity before starting the next.'
+      : 'Spreads teams as evenly as possible so division sizes differ by no more than one.';
+  });
+</script>
+</body></html>

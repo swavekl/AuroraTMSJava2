@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit Individual Event Round Settings — Mockup</title>
+  <style>
+    :root { color-scheme:light; --primary:#673ab7; --ink:#29272d; --muted:#66636b; --line:#e0dfe3; font-family:Roboto,"Segoe UI",Arial,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:620px; background:#dedde0; color:var(--ink); }
+    .backdrop { min-height:100vh; display:grid; place-items:center; padding:22px; background:#16131b55; }
+    .dialog { width:580px; border-radius:5px; background:#fff; box-shadow:0 12px 36px #0004; overflow:hidden; }
+    .title { margin:0; padding:21px 24px 17px; font-size:20px; font-weight:500; }
+    .tabs { display:flex; padding:0 24px; border-bottom:1px solid var(--line); }
+    .tab { flex:1; min-height:48px; border:0; border-bottom:2px solid transparent; background:none; color:#656269; font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
+    .tab.active { border-bottom-color:var(--primary); color:var(--primary); }
+    .content { min-height:300px; padding:24px 25px; }
+    .panel[hidden] { display:none; }
+    .field { margin-bottom:25px; }
+    .field label { display:block; margin:0 0 5px 12px; color:#66636b; font-size:12px; }
+    input,select { width:100%; height:58px; padding:20px 12px 7px; border:0; border-bottom:1px solid #88858c; border-radius:4px 4px 0 0; outline:none; background:#f4f3f5; color:var(--ink); font:inherit; font-size:14px; }
+    input:focus,select:focus { border-bottom:2px solid var(--primary); }
+    .hint { margin:8px 0 0; color:var(--muted); font-size:12px; line-height:1.4; }
+    .type-label { margin:27px 0 10px; color:#66636b; font-size:12px; }
+    .type-group { display:flex; overflow:hidden; border:1px solid #d4d0da; border-radius:4px; }
+    .type { flex:1; min-height:48px; padding:0 8px; border:0; border-right:1px solid #e4e1e9; background:#fff; color:#34313a; font:inherit; font-size:13px; }
+    .type:last-child { border-right:0; }
+    .type.selected { background:#e7e2ef; color:var(--primary); font-weight:500; }
+    .type .check { display:none; margin-right:7px; font-weight:700; }
+    .type.selected .check { display:inline; }
+    .schedule-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .actions { display:flex; justify-content:space-between; padding:12px 24px; border-top:1px solid #eee; }
+    .actions button { min-height:38px; padding:0 16px; border:1px solid #d3d0d8; border-radius:4px; background:#fff; font:inherit; font-weight:500; }
+    .actions .save { border-color:var(--primary); background:var(--primary); color:#fff; }
+  </style>
+</head>
+<body>
+<div class="backdrop">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <h1 class="title" id="dialog-title">Edit Round Settings</h1>
+    <nav class="tabs" aria-label="Round settings">
+      <button class="tab" type="button" data-panel="general">General Settings</button>
+      <button class="tab active" type="button" data-panel="schedule" aria-current="page">Schedule</button>
+    </nav>
+    <main class="content">
+      <section class="panel" id="general" hidden>
+        <div class="field"><label for="round-name">Round Name</label><input id="round-name" value="Single Elimination"><p class="hint">Give this round a descriptive name.</p></div>
+        <div class="type-label">Round Type</div>
+        <div class="type-group" role="radiogroup" aria-label="Round type">
+          <button class="type" type="button" role="radio" aria-checked="false"><span class="check">&#10003;</span>Round Robin</button>
+          <button class="type selected" type="button" role="radio" aria-checked="true"><span class="check">&#10003;</span>Single Elimination</button>
+        </div>
+      </section>
+      <section class="panel" id="schedule">
+        <div class="schedule-grid">
+          <div class="field"><label for="start-day">Start Day</label><select id="start-day"><option>Friday</option><option selected>Saturday</option><option>Sunday</option></select></div>
+          <div class="field"><label for="start-time">Round Start Time</label><select id="start-time"><option>9:00 AM</option><option selected>2:00 PM</option><option>5:00 PM</option></select></div>
+          <div class="field"><label for="end-day">End Day</label><select id="end-day"><option>Saturday</option><option selected>Sunday</option></select><p class="hint">Inclusive last day</p></div>
+        </div>
+        <p class="hint">End Day defaults to Start Day. Extend it when this round's matches may be scheduled over multiple days. Each match card records its actual day, start time, and assigned tables.</p>
+        <p class="hint">For Single Elimination, use the division's Match Format tab to set default day and start time by bracket round.</p>
+      </section>
+    </main>
+    <footer class="actions"><button type="button">Cancel</button><button class="save" type="button">Save</button></footer>
+  </section>
+</div>
+<script>
+  const tabs = document.querySelectorAll('.tab');
+  const panels = document.querySelectorAll('.panel');
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    tabs.forEach(item => { item.classList.remove('active'); item.removeAttribute('aria-current'); });
+    panels.forEach(panel => panel.hidden = panel.id !== tab.dataset.panel);
+    tab.classList.add('active');
+    tab.setAttribute('aria-current', 'page');
+  }));
+</script>
+</body>
+</html>

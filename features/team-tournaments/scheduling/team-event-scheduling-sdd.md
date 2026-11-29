@@ -3,8 +3,13 @@
 ## Status
 
 Proposed. This document defines how team-vs-team matchups should be estimated and scheduled using the team division's
-match format, table count, and the USATT tournament director guidance. It specifies server-side Java work only; the
-existing client is not part of this calculator change.
+match format, table count, and the USATT tournament director guidance. It specifies server-side Java duration and
+scheduling changes, plus the Manage Tables event/card discovery integration needed for multi-day rounds.
+
+Related individual-event configuration mockups:
+
+- [Individual division settings, including optional bracket-round schedule overrides](individual-division-settings-mockup.html)
+- [Individual round settings, including the multi-day schedule window](individual-round-settings-mockup.html)
 
 ## Sources and scope
 
@@ -174,11 +179,90 @@ handler load both rosters for status display.
 This discovery path requires each registered team member to have a team event entry carrying the correct `teamFk`.
 Continue using individual draw items and individual match participants for individual-event schedule lookup.
 
+## Multi-day round scheduling eligibility
+
+A team round's `day` and inclusive `endDay` define the days on which its unscheduled matchup cards are eligible to be
+assigned. New rounds initialize `endDay` to `day`, so they are single-day until the director extends the range. The
+configuration editor displays weekday names derived from the tournament dates; Java scheduling compares and persists
+the existing 1-based tournament-day ordinals. Moving the tournament dates therefore does not require changing the
+round's configured range.
+
+### Event and matchup discovery for a selected day
+
+The selected Manage Tables day is a **scheduling day**, not an event-level filter. To build that day's event and card
+lists, the server must:
+
+1. Load all event configurations for the tournament, then filter them for the selected day. Include an individual event
+   when `TournamentEvent.day == selectedDay`.
+2. For each team event, inspect its configured rounds. A round is eligible when
+   `round.day <= selectedDay <= effectiveEndDay`; when `endDay` is absent in an older configuration,
+   `effectiveEndDay = round.day`.
+3. Find cards belonging to each eligible round by event ID, round ordinal, and division. Include the team event in the
+   selected day's event list only if it has a matchup card already assigned to that day, or an unassigned matchup card
+   in an eligible round. This lets a Saturday-starting event appear on Sunday's Manage Tables screen before any of its
+   cards have been scheduled for Sunday, while omitting it when it has no cards to manage that day.
+4. Present already-scheduled cards only on their actual `MatchCard.day`. Present unscheduled cards from eligible rounds
+   as candidates for assignment on the selected day, even if the card's initial/default `day` still equals the round's
+   start day. Do not silently reassign a card already scheduled on another day; moving it requires an explicit
+   reschedule that releases its previous table reservation before assigning the new day.
+5. When scheduling or regenerating the selected day, reserve tables using cards actually assigned to that day, and
+   assign only the selected eligible cards to it. Persist the selected day on each assigned card along with its start
+   time and tables.
+6. When clearing a day's schedule, clear only cards whose actual assigned day is the selected day. Do not clear every
+   card for an event merely because some round of that event is eligible on the selected day.
+
+`endDay` is an eligibility boundary, not an instruction to duplicate or automatically assign every matchup on every day
+in the range. Keep the current numeric day model: `MatchCard.day` is the actual scheduling assignment, while the
+event's day remains its default or opening day. Use the selected day's table availability and operating hours when
+reserving time. Keep individual-event discovery and scheduling behavior unchanged.
+
+A team Round Robin remains one competition round across all eligible days; its division and group configuration do not
+change when the schedule crosses from one day to another. Generate one team matchup card per team-vs-team fixture, then
+assign each card individually by setting its existing `day`, `startTime`, and `assignedTables`. Some cards may be
+assigned to Day 1 and the rest to Day 2 without creating a second round or phase.
+
+Treat each day's table allocation independently. When scheduling Day 2, reserve tables using only cards whose actual
+`MatchCard.day` is Day 2, then assign the selected Day 2 cards. Rescheduling or clearing Day 2 must not change Day 1
+assignments. An explicit move of a card from one day to another must release its previous reservation and update that
+card's day and schedule as one operation.
+
+The scheduling algorithm must also preserve team availability across all assigned cards. It must prevent overlapping
+matchups for the same team, and, when the event's daily team-match limit is configured, enforce it across the selected
+day's cards (for example, at most five team matchups per team on Saturday). These checks apply when automatically
+assigning cards to multiple days as well as when editing or regenerating one day's schedule.
+
+The current `TournamentEventEntityService.listDaysEvents` filters strictly on `TournamentEvent.day == selectedDay` and
+has a TODO for rounds held on later days. `MatchSchedulingService.generateScheduleForDay`,
+`generateScheduleForMatchCards`, and `clearScheduleForDay` depend on that event list, so changing only the match-card
+query is insufficient. The event discovery and schedule mutation paths must all use the round day range and actual
+match-card assignment day as described above. `MatchCardService.findAllForTournamentAndDay` already filters persisted
+cards by their `day`; retain that behavior for cards assigned to a day and add a separate eligibility lookup for
+unscheduled cards from rounds spanning the selected day.
+
+There is also a client-side event filter in Manage Tables. `TableUsageContainerComponent` loads all event
+configurations, but `TableUsageComponent.ngOnChanges` currently builds its event selector with
+`event.day === tournamentDay`. Replace that filter with the same rule as the server: include an individual event when
+its event day matches; include a team event when it has a scheduled card for the selected day or an unassigned card in
+a round whose inclusive `day`–`endDay` range contains that day. The match-card feed must also include those eligible
+unassigned team cards; otherwise the event may appear in the selector while its matchup list remains empty. Keep the
+eligibility predicate consistent across the client selector, server event discovery, and server matchup lookup to
+avoid different event lists on the same day.
+
 ## Java implementation requirements
 
 - Add a team-specific scheduling path in `MatchSchedulingService`. During day scheduling, identify team divisions and
   delegate their matchup cards to a dedicated `TeamMatchSchedulingService`; leave individual event scheduling on its
   existing path.
+- Discover team matchup cards from each round's inclusive `day`–`endDay` window before assignment, independent of the
+  event-level start day. Include events with either cards already assigned to the selected day or unassigned cards
+  eligible within that round's range. On assignment, persist the selected day on each card and preserve it during later
+  schedule reads, edits, and regeneration.
+- Update day clearing and regeneration to operate only on cards assigned to the selected day; do not clear or reserve
+  cards assigned to another day just because their event has a round spanning the selected day.
+- Keep one competition round and its division/group configuration across the day range; assign each team matchup card
+  independently using its existing numeric day, start-time, and table fields.
+- Check team-level time conflicts against all assigned matchup cards and enforce any configured daily team-match cap
+  across the cards assigned to that day.
 - Add `TeamMatchSchedulingService` to read a division's team format and `tablesPerTeamMatchup`, estimate matchup
   duration, round the table reservation up to the 30-minute grid, find the required available tables, and assign those
   tables to each matchup card.
@@ -210,4 +294,5 @@ Continue using individual draw items and individual match participants for indiv
 
 - Changing individual-event duration estimates or round-robin group scheduling.
 - Generating team draws, results, or scoring behavior.
-- Making client-side scheduling changes; the schedule calculation and reservation rules in this slice are Java-only.
+- Implementing client-side duration estimation or table allocation; duration calculation and table reservation rules
+  remain Java-side. Manage Tables must consume the event and eligible-card lists using the multi-day rules above.
