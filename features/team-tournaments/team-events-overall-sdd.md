@@ -13,9 +13,10 @@ already been implemented.
 
 | Area | Specification | Supporting artifacts |
 |---|---|---|
-| Rounds and divisions configuration | [Team event configuration SDD](event-roudns-divisions-configuration/team-event-configuration-sdd.md) | [Implementation plan](event-roudns-divisions-configuration/team-event-implementation-plan.md), [task list](event-roudns-divisions-configuration/team-event-tasks.md), configuration mockups in the same folder |
+| Rounds and divisions configuration | [Team event configuration SDD](event-roudns-divisions-configuration/team-event-configuration-sdd.md) | [Implementation plan](event-roudns-divisions-configuration/team-event-implementation-plan.md), [task list](event-roudns-divisions-configuration/team-event-tasks.md), [Team event eligibility settings mockup](event-roudns-divisions-configuration/team-event-eligibility-settings-mockup.html), other configuration mockups in the same folder |
 | Team registration | [Team registration SDD](team-registration/team-registration-sdd.md) | [Implementation plan](team-registration/team-registration-implementation-plan.md), [invitation mockup](team-registration/team-invitation-response-mockup.html) |
-| Draws | [Team draws screen specification](draws/team-draws-screen-spec.md) | [Draws mockup](draws/team-draws-screen-mockup.html) |
+| Rating eligibility and notifications | [Ratings eligibility rechecks and notifications SDD](../ratings-eligibility-notifications/ratings-eligibility-notifications-sdd.md) | Shared rules for Team Builder validation and post-rating-update checks for team, individual, and doubles entries |
+| Draws | [Team draws screen specification](draws/team-draws-screen-spec.md) | [Neighboring Seeds preliminary mockup](draws/team-next-neighbor-preliminary-draws-screen-mockup.html), [division-crossover preliminary mockup](draws/team-crossover-preliminary-draws-screen-mockup.html) |
 | Scheduling | [Team event scheduling SDD](scheduling/team-event-scheduling-sdd.md) | [Individual division settings mockup](scheduling/individual-division-settings-mockup.html), [individual round settings mockup](scheduling/individual-round-settings-mockup.html); USATT guide references: [Chapter 6](usatt_2016_tournament_guide_chapter_6.md), [Chapter 7](usatt_2016_tournament_guide_chapter_7.md), [Chapter 8](usatt_2016_tournament_guide_chapter_8.md) |
 | Manage Tables | [Team Manage Tables SDD](manage-tables/team-manage-tables-sdd.md) | [Manage Tables mockup](manage-tables/team-manage-tables-mockup.html) |
 | Matchup designation and player selection | [Team matchup selection SDD](matchup-selection/team-matchup-selection-sdd.md) | Mobile screen mockups in `matchup-selection/` |
@@ -52,10 +53,14 @@ they are not player identities. Division names and indexes are reused downstream
 division labels.
 
 Team divisions also separate `teamDivisionCapacity` from `teamsPerGroup`. Group count is derived from the teams assigned
-and group size. The existing division `drawMethod` selects Snake or Division ordering within Round Robin groups. A later-round destination division selects one prior source division and an inclusive team finishing
-rank range applied to every Round Robin group in that source division. Separate destination divisions may select
-different non-overlapping ranges. These feeder settings are independent of the still-to-be-decided Two Up/Two Down
-movement behavior.
+and group size. The existing division `drawMethod` selects Snake or Division ordering within Round Robin groups.
+Preliminary Neighboring Seeds rounds use separately configured temporary group counts and sizes, balanced sizing, and
+rating-tier placement with alternating snake direction within each band. Apply state-conflict resolution through
+same-seed-position swaps across groups, then let directors make additional such swaps during review; save the reviewed
+draw snapshot. Their fixtures pair teams one or two seed positions apart within the same group. A later-round destination division selects a source round and pool type,
+plus a source division when applicable, and an inclusive team finishing rank range applied to every group in that pool.
+The JOOLA files do not establish the official preliminary-to-division mapping, so it remains director-configured.
+Separate destination divisions may select different non-overlapping ranges.
 
 Team rounds define an inclusive scheduling day range with `day` as the first eligible day and `endDay` as the last;
 `endDay` defaults to `day`. The editor displays weekday names derived from the tournament dates while storing 1-based

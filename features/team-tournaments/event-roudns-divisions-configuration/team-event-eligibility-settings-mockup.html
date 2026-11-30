@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teams Event Configuration</title>
+<style>
+  :root { font-family:Roboto,"Segoe UI",Arial,sans-serif; color:#171717; --purple:#673ab7; --field:#f5f5f5; --label:#777; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; }
+  .top-line { height:16px; background:#f4f4f4; border-bottom:1px solid #ddd; }
+  .app-shell { min-height:calc(100vh - 16px); display:grid; grid-template-columns:190px minmax(0,1fr); }
+  .sidebar { background:#fff; border-right:1px solid #ddd; }
+  .menu-title { height:58px; padding:17px 7px; font-size:20px; font-weight:500; }
+  .menu-item { height:48px; display:flex; align-items:center; padding:0 7px; font-size:14px; color:#161616; }
+  .workspace { min-width:0; }
+  .appbar { height:64px; display:flex; align-items:center; gap:14px; padding:0 28px; color:#fff; background:var(--purple); font-size:20px; }
+  .appbar .hamburger { font-size:22px; }
+  .appbar .user { margin-left:auto; font-size:16px; font-weight:500; }
+  .config { width:80%; margin:0 auto; }
+  .toolbar { height:68px; display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center; padding:0 20px; background:#f5f5f5; }
+  .toolbar .title { text-align:center; font-size:20px; font-weight:500; }
+  button { min-width:88px; height:36px; border:0; border-radius:4px; background:#fff; color:#171717; font:500 14px Roboto,"Segoe UI",Arial,sans-serif; box-shadow:0 2px 4px #0003; }
+  button.save { justify-self:end; background:var(--purple); color:#fff; }
+  .tabs { height:48px; display:grid; grid-template-columns:repeat(4,1fr); align-items:stretch; }
+  .tab { display:flex; justify-content:center; align-items:center; color:#555; font-size:16px; }
+  .tab.active { color:var(--purple); font-weight:500; border-bottom:2px solid var(--purple); }
+  main { padding:0 5px 18px; }
+  .row { display:grid; gap:12px; margin-bottom:22px; align-items:center; }
+  .row.primary { grid-template-columns:2fr 1.07fr 1.07fr 1.07fr; }
+  .row.entries { grid-template-columns:2fr 1.7fr 1.9fr 1.9fr; margin-top:0; }
+  .row.ratings { grid-template-columns:2fr 1fr 1fr 2fr; }
+  .row.age { grid-template-columns:1.6fr .9fr .9fr 1.2fr 1.2fr; }
+  .row.team { grid-template-columns:2fr 1.06fr 1.06fr 1.5fr 1.25fr; margin-bottom:10px; }
+  .field { position:relative; min-width:0; height:57px; padding:20px 16px 5px; background:var(--field); border-bottom:1px solid #8d8d8d; }
+  .field label { position:absolute; top:7px; left:16px; color:#666; font-size:12px; line-height:14px; white-space:nowrap; }
+  .value { height:30px; display:flex; align-items:center; min-width:0; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .arrow { margin-left:auto; padding-left:6px; color:#777; font-size:17px; }
+  .dropdown { position:relative; }
+  .dropdown-trigger { display:flex; align-items:center; width:100%; height:28px; padding:0 24px 0 0; border:0; outline:0; background:transparent; color:#171717; font:16px Roboto,"Segoe UI",Arial,sans-serif; text-align:left; box-shadow:none; cursor:pointer; }
+  .dropdown-menu { position:absolute; z-index:5; top:46px; left:0; right:0; padding:4px 0; background:#fff; box-shadow:0 5px 12px #0004; }
+  .dropdown-option { width:100%; height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 16px; border:0; border-radius:0; background:#fff; color:#25232b; font:14px Roboto,"Segoe UI",Arial,sans-serif; text-align:left; box-shadow:none; }
+  .dropdown-option:hover,.dropdown-option.selected { background:#f3f3f3; }
+  .dropdown-option.selected { color:var(--purple); }
+  .checkmark { color:var(--purple); font-size:20px; }
+  .seed-field { grid-column:5; }
+  .seed-field { background:#fff; border-bottom-color:#999; color:#171717; }
+  .seed-field.is-disabled { background:#f5f5f5; border-bottom-color:#ddd; color:#aaa; }
+  .seed-field.is-disabled label,.seed-field.is-disabled .arrow { color:#aaa; }
+  .radios { display:flex; align-items:center; gap:16px; font-size:18px; }
+  .radio,.check { display:flex; align-items:center; gap:12px; white-space:nowrap; }
+  .radio-dot { width:20px; height:20px; border:2px solid #888; border-radius:50%; display:grid; place-items:center; }
+  .radio-dot.selected { border-color:#f4a900; }
+  .radio-dot.selected:after { content:""; width:10px; height:10px; background:#f4a900; border-radius:50%; }
+  .checkbox { width:18px; height:18px; border:2px solid #888; border-radius:2px; }
+  .check { font-size:18px; }
+  .eligibility-details { margin:0 4px 0 0; padding:10px 12px 12px; background:#fafafa; border-left:3px solid var(--purple); display:flex; gap:22px; align-items:center; min-height:54px; font-size:13px; color:#424242; }
+  .eligibility-details .max-rating { width:220px; flex:none; }
+  .eligibility-details strong { font-weight:500; }
+  .eligibility-details .date { color:#555; }
+  .calculation-note { margin:8px 4px 0; padding:9px 12px; background:#fafafa; border-left:3px solid #9a80c8; color:#555; font-size:13px; line-height:1.45; }
+  .joola-details { display:grid; grid-template-columns:1fr; gap:8px; width:100%; align-items:center; }
+  .tiers { color:#555; line-height:1.5; }
+  [hidden] { display:none !important; }
+  @media(max-width:800px) {
+    .app-shell { grid-template-columns:58px minmax(0,1fr); }
+    .menu-title { font-size:0; }
+    .menu-item { font-size:0; justify-content:center; padding:0; }
+    .config { width:96%; }
+    .toolbar { padding:0 10px; }
+    .row.primary,.row.entries,.row.ratings,.row.age,.row.team { grid-template-columns:1fr 1fr; }
+    .seed-field { grid-column:auto; }
+    .radios { grid-column:span 2; }
+    .eligibility-details,.joola-details { display:grid; grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="top-line"></div>
+<div class="app-shell">
+<aside class="sidebar" aria-label="Main menu">
+  <div class="menu-title">Menu</div>
+  <div class="menu-item">Home</div><div class="menu-item">Tournaments</div><div class="menu-item">My Registrations</div>
+  <div class="menu-item">Tournaments Config</div><div class="menu-item">Match Scores</div><div class="menu-item">Manage Tables</div>
+  <div class="menu-item">Referee Dashboard</div><div class="menu-item">Umpire Book</div><div class="menu-item">Prizes</div>
+  <div class="menu-item">Account</div><div class="menu-item">Profile</div><div class="menu-item">Clubs</div>
+  <div class="menu-item">Officials</div><div class="menu-item">Club Affiliation</div><div class="menu-item">Insurance</div>
+  <div class="menu-item">Tournament Sanction</div><div class="menu-item">Logout</div>
+</aside>
+<div class="workspace">
+<header class="appbar"><span class="hamburger">&#9776;</span><strong>TTAurora</strong><span class="user">Swavek</span></header>
+<div class="config">
+<header class="toolbar">
+  <button type="button">Cancel</button><div class="title">TEAMS</div><button class="save" type="button">Save</button>
+</header>
+<nav class="tabs" aria-label="Event configuration sections">
+  <div class="tab active">General Information</div><div class="tab">Fees</div><div class="tab">Rounds &amp; Divisions</div><div class="tab">Prizes</div>
+</nav>
+<main>
+  <div class="row primary">
+    <div class="field"><label>Name*</label><div class="value">TEAMS</div></div>
+    <div class="field"><label>Event Day</label><div class="value">Saturday <span class="arrow">▾</span></div></div>
+    <div class="field"><label>Event Time</label><div class="value">8:00 AM <span class="arrow">▾</span></div></div>
+    <div class="field"><label>Player Eligibility*</label><div class="value">Open <span class="arrow">▾</span></div></div>
+  </div>
+  <div class="row entries">
+    <div class="radios"><span class="radio"><span class="radio-dot"></span>Individual</span><span class="radio"><span class="radio-dot selected"></span>Team</span></div>
+    <span class="check"><span class="checkbox"></span>Doubles</span>
+    <div class="field"><label>Max Entries*</label><div class="value">600</div></div>
+    <div class="field"><label>Current Entries</label><div class="value" style="color:#888">358</div></div>
+  </div>
+  <div class="row ratings">
+    <span class="check"><span class="checkbox"></span>Single Elimination</span><span></span>
+    <div class="field"><label>Minimum Player Rating*</label><div class="value">0</div></div>
+    <div class="field"><label>Maximum Combined Team Rating*</label><div class="value">3000</div></div>
+  </div>
+  <div class="row age">
+    <div class="field"><label>Age Restriction</label><div class="value">None <span class="arrow">▾</span></div></div>
+    <div class="field"><label>Minimum Player Age</label><div class="value">0</div></div>
+    <div class="field"><label>Maximum Player Age</label><div class="value">0</div></div>
+    <div class="field" style="background:#fff;border-bottom-color:transparent;color:#888"><label>Born on or Before Date</label><div class="value">&nbsp; <span class="arrow">▦</span></div></div>
+    <div class="field"><label>Gender Restriction</label><div class="value">None <span class="arrow">▾</span></div></div>
+  </div>
+  <div class="row team">
+    <div class="field"><label>Team Rating Calculation</label>
+      <div class="dropdown">
+        <button id="rating-calculation-trigger" class="dropdown-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span id="rating-calculation-value">Sum of top 3 players</span><span class="arrow" style="position:absolute;right:0;top:0;pointer-events:none">▾</span>
+        </button>
+        <div id="rating-calculation-menu" class="dropdown-menu" role="listbox" aria-label="Team Rating Calculation" hidden>
+          <button class="dropdown-option" type="button" role="option" data-value="Average of All Players">Average of All Players</button>
+          <button class="dropdown-option selected" type="button" role="option" data-value="Sum of top 3 players">Sum of top 3 players<span class="checkmark">✓</span></button>
+          <button class="dropdown-option" type="button" role="option" data-value="Sum of top 2 players">Sum of top 2 players</button>
+          <button class="dropdown-option" type="button" role="option" data-value="JOOLA algorithm">JOOLA algorithm</button>
+        </div>
+      </div>
+    </div>
+    <div class="field"><label>Minimum Team Players</label><div class="value">3</div></div>
+    <div class="field"><label>Maximum Team Players</label><div class="value">5</div></div>
+    <div class="field"><label>Team Eligibility Checker</label>
+      <select id="eligibility-checker" aria-label="Team Eligibility Checker" style="width:100%;height:28px;border:0;background:transparent;font:16px Roboto,'Segoe UI',Arial,sans-serif">
+        <option value="none">None</option><option value="upper-bound">Combined Rating Upper Bound</option><option value="joola" selected>JOOLA Qualification</option>
+      </select>
+    </div>
+    <div id="seed-date-field" class="field seed-field" aria-disabled="false"><label>Seeding Rating Date</label><div class="value">11/18/2026 <span class="arrow">▦</span></div></div>
+  </div>
+  <section id="upper-bound-settings" class="eligibility-details">
+    <div class="date"><strong>Rating eligibility date:</strong> October 7, 2026 <span>(set in tournament configuration)</span></div>
+    <div>Uses the maximum combined team rating above and the selected Team Rating Calculation for the team's roster.</div>
+  </section>
+  <section id="joola-settings" class="eligibility-details" hidden>
+      <div class="joola-details">
+      <div class="date"><strong>Qualifying rating date:</strong><br>October 7, 2026 <span>(set in tournament configuration)</span></div>
+      <div class="tiers">JOOLA qualifying rating applies the roster-size formula. Highest-player spread caps: 0–1,200: 500; 1,201–1,999: 400; 2,000–2,199: 300; 2,200+: 200.</div>
+    </div>
+  </section>
+  <section id="no-checker" class="eligibility-details" hidden>No team rating eligibility check is configured for this event.</section>
+  <section id="joola-calculation-info" class="calculation-note" hidden>
+    Qualifying rating averages all 3 players for a 3-person roster, the lowest 3 for 4 players, or the middle 3 for 5 players. Seeding rating is the average of the 3 highest players. This calculation is independent of the Team Eligibility Checker.
+  </section>
+</main>
+</div>
+</div>
+</div>
+<script>
+  const checker = document.getElementById('eligibility-checker');
+  const upperBound = document.getElementById('upper-bound-settings');
+  const joola = document.getElementById('joola-settings');
+  const none = document.getElementById('no-checker');
+  const seedDate = document.getElementById('seed-date-field');
+  const calcTrigger = document.getElementById('rating-calculation-trigger');
+  const calcMenu = document.getElementById('rating-calculation-menu');
+  const calcValue = document.getElementById('rating-calculation-value');
+  const joolaCalculationInfo = document.getElementById('joola-calculation-info');
+  function renderJoolaSettings() {
+    const usesJoolaCalculation = calcValue.textContent === 'JOOLA algorithm';
+    const seedDateEnabled = checker.value === 'joola' || usesJoolaCalculation;
+    seedDate.classList.toggle('is-disabled', !seedDateEnabled);
+    seedDate.setAttribute('aria-disabled', String(!seedDateEnabled));
+    joolaCalculationInfo.hidden = !usesJoolaCalculation;
+  }
+  function renderCheckerSettings() {
+    upperBound.hidden = checker.value !== 'upper-bound';
+    joola.hidden = checker.value !== 'joola';
+    none.hidden = checker.value !== 'none';
+    renderJoolaSettings();
+  }
+  calcTrigger.addEventListener('click', () => {
+    calcMenu.hidden = !calcMenu.hidden;
+    calcTrigger.setAttribute('aria-expanded', String(!calcMenu.hidden));
+  });
+  calcMenu.querySelectorAll('.dropdown-option').forEach(option => option.addEventListener('click', () => {
+    calcValue.textContent = option.dataset.value;
+    calcMenu.querySelectorAll('.dropdown-option').forEach(item => {
+      const selected = item === option;
+      item.classList.toggle('selected', selected);
+      item.replaceChildren(document.createTextNode(item.dataset.value));
+      if (selected) {
+        const checkmark = document.createElement('span');
+        checkmark.className = 'checkmark';
+        checkmark.textContent = '\u2713';
+        item.appendChild(checkmark);
+      }
+    });
+    calcMenu.hidden = true;
+    calcTrigger.setAttribute('aria-expanded', 'false');
+    renderJoolaSettings();
+  }));
+  checker.addEventListener('change', renderCheckerSettings);
+  renderCheckerSettings();
+</script>
+</body>
+</html>

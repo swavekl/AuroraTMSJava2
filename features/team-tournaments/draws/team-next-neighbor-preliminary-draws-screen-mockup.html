@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Preliminary Draws - Mockup</title>
+<style>
+  :root { color-scheme:light; font-family:Roboto,"Segoe UI",Arial,sans-serif; color:#26232b; --purple:#673ab7; --pale:#d9c8f3; --line:#dedbe4; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-width:1280px; background:#f7f7f8; }
+  .appbar { height:64px; display:flex; align-items:center; gap:16px; padding:0 30px; color:#fff; background:var(--purple); font-size:18px; font-weight:600; }
+  .appbar .spacer { flex:1; }
+  .layout { display:grid; grid-template-columns:200px 205px minmax(0,1fr); min-height:calc(100vh - 64px); padding:0 15px; background:#fafafa; }
+  aside { background:#fff; border-right:1px solid #e3e0e6; }
+  aside h2 { margin:0; padding:22px 16px 14px; font-size:15px; }
+  .menu-item { min-height:47px; padding:14px 16px; font-size:14px; }
+  .event-list { max-height:calc(100vh - 150px); overflow-y:auto; }
+  .event { padding:16px; font-size:14px; }
+  .event.selected { background:#ffbf00; }
+  main { min-width:0; }
+  .toolbar { min-height:82px; display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 16px; background:#f2f1f3; border-bottom:1px solid #e4e1e7; }
+  button { min-height:38px; padding:0 14px; border:1px solid #d3cfd8; border-radius:5px; background:#fff; color:#25232b; font:inherit; font-weight:600; box-shadow:0 2px 4px #0002; }
+  button.primary { border-color:var(--purple); background:var(--purple); color:#fff; }
+  .content { padding:0 30px 34px; }
+  .toolbar-hint { margin-left:auto; color:#615c68; font-size:12px; font-weight:400; }
+  .toolbar-hint[hidden] { display:none; }
+  .round-tabs { display:flex; align-items:stretch; height:58px; border-bottom:1px solid #d6d0df; margin:0 -30px 22px; padding:0 30px; background:#fafafa; }
+  .round-tab { min-width:170px; padding:0 24px; border:0; border-bottom:3px solid transparent; border-radius:0; background:transparent; color:#64616a; box-shadow:none; font-size:16px; }
+  .round-tab.active { border-bottom-color:var(--purple); color:var(--purple); font-weight:700; }
+  .groups-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+  .preliminary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; max-height:calc(100vh - 330px); overflow-y:auto; overscroll-behavior:contain; align-content:start; padding-right:6px; }
+  .preliminary-grid.expanded { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .direct-seeds-panel { width:max-content; max-width:100%; max-height:calc(100vh - 330px); overflow:auto; overscroll-behavior:contain; padding-right:6px; }
+  .group-card.direct-seeds-card { display:block; width:max-content; max-width:100%; overflow:auto; }
+  .group-card.direct-seeds-card table { width:322px; max-width:322px; table-layout:fixed; }
+  .group-card.direct-seeds-card .seed-number { width:32px; }
+  .group-card.direct-seeds-card .team-name-cell { width:128px; }
+  .group-card.direct-seeds-card .team-rating { width:44px; padding-right:7px; }
+  .group-card.direct-seeds-card .member-column { width:30px; }
+  .group-card.direct-seeds-card .placement-column { width:88px; padding-right:3px; padding-left:3px; font-size:11px; white-space:normal; }
+  .group-card.direct-seeds-card th,.group-card.direct-seeds-card td { white-space:nowrap; }
+  #group-tables[hidden] { display:none; }
+  .preliminary-modes { display:flex; align-items:center; gap:0; margin:-8px 0 14px; }
+  .preliminary-modes[hidden] { display:none; }
+  .mode-button { min-height:34px; border-radius:0; box-shadow:none; }
+  .mode-button:first-child { border-radius:4px 0 0 4px; }
+  .mode-button:last-child { border-radius:0 4px 4px 0; }
+  .mode-button.active { border-color:var(--purple); background:#eee8f6; color:#392a50; }
+  .group-card { position:relative; overflow:visible; border:1px solid #ddd8e5; border-radius:5px; background:#fff; }
+  .group-card h2 { margin:0; padding:6px 9px; border-bottom:1px solid #eeeaf2; background:#fbfaff; font-size:14px; }
+  .group-card table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  .group-card td { padding:4px 7px; border-bottom:1px solid #f0edf3; font-size:12px; text-align:left; }
+  .group-card th { padding:5px 4px; border-bottom:1px solid #e4e0e9; background:#f7f5fa; color:#514b5a; font-size:11px; font-weight:600; text-align:center; }
+  .group-card th.team-rating { text-align:center !important; }
+  .group-card thead tr:first-child th:last-child { background:#eee8f6; color:#382b4d; }
+  .group-card .seed-number { width:34px; color:#514b5a; text-align:center; white-space:nowrap; }
+  .group-card.compact-preliminary .seed-number { width:32px; }
+  .group-card.compact-preliminary .team-rating { width:44px; padding-right:7px; }
+  .group-card.compact-preliminary .team-name-cell { width:auto; }
+  .group-card.compact-preliminary td.team-name-cell { padding-left:9px; }
+  .group-card.compact-preliminary .member-column { width:30px; }
+  .group-card.compact-preliminary .conflict-column { width:44px; border-right:0; }
+  .compact-preliminary th.conflict-column { padding:4px 1px; font-size:10px; white-space:normal; }
+  .compact-preliminary td { padding:5px 3px; }
+  .preliminary-team-name { overflow:hidden; font-size:13px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+  .preliminary-team-states { overflow:hidden; margin-top:2px; color:#26232b; font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+  .group-card .member-column { width:62px; padding:3px 2px; text-align:center; }
+  .group-card .conflict-column { width:38px; padding:3px 2px; border-right:1px solid #e4e0e9; text-align:center; }
+  .group-card tr:last-child td { border-bottom:0; }
+  .group-card.drag-over { outline:2px solid #9575cd; outline-offset:1px; }
+  .prelim-team-row { cursor:grab; }
+  .prelim-team-row:active { cursor:grabbing; }
+  .prelim-team-row.dragging { opacity:.45; }
+  .team-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .team-name-cell { width:25%; }
+  .team-name-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .state-conflict-marker { display:inline-block; width:5px; height:15px; border-radius:3px; background:#eeeaf2; vertical-align:middle; }
+  .state-conflict-marker.conflict { background:#b0008d; }
+  .state-conflict-marker:focus-visible { outline:2px solid #673ab7; outline-offset:2px; }
+  .team-rating { width:56px; color:#514b5a; text-align:right !important; white-space:nowrap; }
+  .neighbor-name,.neighbor-empty { width:12%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .neighbor-name { color:#392a50; font-size:13px !important; }
+  .neighbor-empty { color:#aaa5b0; text-align:center !important; }
+  .member-anchor { position:relative; display:inline-flex; }
+  .member-trigger { display:grid; width:22px; height:22px; place-items:center; padding:0; border:0; border-radius:50%; background:transparent; color:var(--purple); box-shadow:none; cursor:pointer; }
+  .member-trigger:hover, .member-trigger:focus-visible { background:#eee8f6; outline:2px solid #b39ddb; outline-offset:1px; }
+  .member-trigger svg { width:16px; height:16px; fill:currentColor; }
+  .member-popup { position:absolute; top:calc(100% + 4px); right:-2px; z-index:30; display:none; width:max-content; min-width:250px; max-width:340px; padding:8px 10px; border:1px solid #c9b8e2; border-radius:4px; background:#fff; box-shadow:0 3px 10px #0003; color:#26232b; }
+  .roster-overlay-tooltip { position:fixed; top:0; left:0; right:auto; display:none; z-index:1000; }
+  .roster-overlay-tooltip.visible { display:block; }
+  #roster-popup-layer { position:relative; z-index:1000; }
+  .member-anchor:hover .member-popup, .member-anchor:focus-within .member-popup { display:block; }
+  .member-popup-title { overflow:hidden; margin-bottom:4px; padding-bottom:5px; border-bottom:1px solid #e6e1eb; color:#392a50; font-size:12px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+  .member-popup-row { display:grid; grid-template-columns:48px minmax(0,1fr) 24px; gap:8px; padding:3px 0; border-bottom:1px solid #eeeaf2; font-size:11px; }
+  .member-popup-row:last-child { border-bottom:0; }
+  .member-popup-rating { color:#514b5a; font-weight:600; text-align:right; white-space:nowrap; }
+  .member-popup-name { overflow:hidden; text-align:left; text-overflow:ellipsis; white-space:nowrap; }
+  .member-popup-state { color:#514b5a; text-align:right; white-space:nowrap; }
+  .division-section { margin:0 0 8px; border:1px solid #d1c4e9; border-radius:4px; background:#fff; }
+  .division-strip { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:#e7dcf5; color:#392a50; cursor:pointer; font-size:15px; font-weight:700; list-style:none; }
+  .division-strip::-webkit-details-marker { display:none; }
+  .division-strip::after { content:"+"; color:#673ab7; font-size:18px; }
+  .division-section[open] > .division-strip::after { content:"−"; }
+  .division-content { padding:8px 10px 10px; }
+  .bracket-view { height:calc(100vh - 300px); min-height:460px; overflow:auto; }
+  .se-round-header { position:sticky; top:0; z-index:20; display:grid; grid-template-columns:269px 298px 298px; width:max-content; min-width:100%; background:#ffbf00; }
+  .se-round-header div { padding:9px 8px; border-right:1px solid #fff; color:#302b20; font-size:14px; text-align:center; }
+  .bracket-board { display:grid; grid-template-columns:269px 298px 298px; width:max-content; }
+  .bracket-round { min-width:0; }
+  .bracket-round.empty { visibility:hidden; }
+  .bracket-matches { display:flex; min-height:500px; flex-direction:column; justify-content:space-around; gap:16px; padding:14px 0; }
+  .bracket-match { position:relative; width:236px; overflow:visible; border:1px solid #d6c5ef; background:#d9c8f3; }
+  .bracket-match::after { position:absolute; top:50%; right:-33px; width:33px; border-top:1px solid #b49ad9; content:""; }
+  .bracket-round:nth-child(2) .bracket-match::after { right:-62px; width:62px; }
+  .bracket-round:last-child .bracket-match::after { display:none; }
+  .bracket-team { display:flex; min-height:34px; align-items:center; gap:6px; padding:5px 7px; font-size:12px; }
+  .bracket-team + .bracket-team { border-top:1px solid #c3addf; }
+  .bracket-seed { display:grid; width:21px; height:22px; flex:none; place-items:center; background:#a878df; color:#fff; font-size:11px; }
+  .bracket-rating { flex:none; color:#514b5a; font-size:11px; }
+  .bracket-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bracket-team.tbd { color:#78717f; font-style:italic; }
+  .bracket-view[hidden] { display:none; }
+  .se-division { margin:0 0 8px; border:1px solid #d1c4e9; border-radius:4px; background:#fff; }
+  .se-division-strip { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:#e7dcf5; color:#392a50; cursor:pointer; font-size:15px; font-weight:700; list-style:none; }
+  .se-division-strip::-webkit-details-marker { display:none; }
+  .se-division-strip::after { content:"+"; color:#673ab7; font-size:18px; }
+  .se-division[open] > .se-division-strip::after { content:"−"; }
+  .se-division-content { padding:8px 10px 10px; }
+  .se-no-bracket { margin:0; padding:10px; color:#615c68; font-size:13px; }
+  @media (max-width:900px) { .groups-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<header class="appbar"><span>☰</span><span>TTAurora</span><span class="spacer"></span><span>Swavek</span></header>
+<div class="layout">
+  <aside><h2>Menu</h2>
+    <div class="menu-item">Home</div><div class="menu-item">Tournaments</div><div class="menu-item">My Registrations</div>
+    <div class="menu-item">Tournaments Config</div><div class="menu-item">Match Scores</div><div class="menu-item">Manage Tables</div>
+    <div class="menu-item">Referee Dashboard</div><div class="menu-item">Umpire Book</div><div class="menu-item">Prizes</div>
+    <div class="menu-item">Account</div><div class="menu-item">Profile</div><div class="menu-item">Clubs</div>
+    <div class="menu-item">Officials</div><div class="menu-item">Logout</div>
+  </aside>
+  <aside><h2>Select Event</h2><div class="event-list"><div class="event selected">2025 JOOLA N.A. Teams Championships</div></div></aside>
+  <main>
+    <div class="toolbar">
+      <button>Back</button><button class="primary">▣ &nbsp;Generate</button><button>× &nbsp;Clear Draw</button>
+      <button id="undo-preliminary-move" type="button" disabled>↶ &nbsp;Undo Move</button><button>Status</button><button disabled>⟳ &nbsp;Replace Team</button><button>▣ &nbsp;Print Match Cards</button>
+    </div>
+    <div class="content">
+      <nav class="round-tabs" role="tablist" aria-label="Team tournament rounds">
+        <button class="round-tab active" role="tab" aria-selected="true" data-round="preliminary">Preliminary</button>
+        <button class="round-tab" role="tab" aria-selected="false" data-round="round-robin">Round Robin</button>
+        <button class="round-tab" role="tab" aria-selected="false" data-round="single-elimination">Single Elimination</button>
+      </nav>
+      <div class="preliminary-modes" id="preliminary-modes" role="group" aria-label="Preliminary group display">
+        <button class="mode-button active" type="button" data-mode="compact" aria-pressed="true">Groups</button>
+        <button class="mode-button" type="button" data-mode="direct-seeds" aria-pressed="false">Direct Seeds</button>
+        <button class="mode-button" type="button" data-mode="expanded" aria-pressed="false">Matchups</button>
+        <span class="toolbar-hint" id="preliminary-drag-hint">Drag a team onto another group to swap teams at the same seed position.</span>
+      </div>
+      <section class="groups-grid" id="group-tables" aria-label="Preliminary groups"></section>
+      <div id="roster-popup-layer"></div>
+      <section class="bracket-view" id="single-elimination-view" hidden>
+        <div class="se-round-header"><div>Quarterfinals</div><div>Semifinals</div><div>Finals</div></div>
+        <div id="single-elimination-brackets"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+  const preliminaryGroups = {"1":{"teams":[{"name":"MDTTC 1","rating":2431,"members":[["Lin, Ryan",2472],["Hsu, Stanley",2462],["Du, Mu",2358]]},{"name":"Super Spin","rating":2119,"members":[["Zhu, Jimmy",2197],["Liang, Aiden",2125],["Sun, Michael",2035]]},{"name":"MITTT","rating":2100,"members":[["Long, Lawrence",2159],["Chen, Sean",2125],["Meng, Julia",2015],["Lin, Jingting",1999],["Chu, Cheuk Hei",1886]]},{"name":"Westchester Nets \u0026 Edges","rating":1940,"members":[["Gasio Morales, Natalia",1974],["Aamer, Shehroze",1944],["Spesick, Tyler",1902],["Guido, Zack",1831],["Xu, Peter",1804]]},{"name":"PPG Gang","rating":1935,"members":[["Lang, Lixin",1988],["Li, Zhuqing",1929],["Zheng, Kangmin",1889],["Sotero, Rey",1810]]},{"name":"PowerPuff Girls","rating":1753,"members":[["Chang, Natalie",1829],["Yang, Mia",1783],["Srinivasan, Shreya",1648]]},{"name":"CITTA-North Team","rating":1732,"members":[["Vanaparthy, Anivritt",1756],["Khanani, Mustafa",1727],["Jiang, Luca",1712]]},{"name":"NJ Topspin 3","rating":1497,"members":[["Xiao, Emma",1596],["Kang, David",1528],["Xu, Samuel",1366]]},{"name":"JARRing","rating":1485,"members":[["Adrian Guan",1600],["Sutisna, Raynaldo",1502],["Rith, Jayson",1354],["Lin, Ricky",1217]]},{"name":"CITTA-East Team","rating":1075,"members":[["Cai, Ryan",1169],["Liu, Hong",1100],["Jiang, Rico",957],["Liu, Siyuan",949]]},{"name":"LYTTC - All Stars","rating":1053,"members":[["Liu, Kevin",1248],["Kozac, Ethan",1020],["Suvorova, Arina",890]]},{"name":"OTTA 5","rating":533,"members":[["Ning, Julie",677],["Dong, Daniel",598],["Losirisup, Jordan",323]]},{"name":"Matchpoint TTC 11","rating":500,"members":[["Yang, Claire",500],["Guan, Fiona",500],["Wu, Chloe",500]]}]},"2":{"teams":[{"name":"Gold Coast TTC 1","rating":2428,"members":[["Elmallah, Ahmed",2502],["Huang, Andrew",2415],["Wei, Wilson",2366],["Li, Yuxiang",2223],["Tran, De",2217]]},{"name":"Unconditional Surrender","rating":2126,"members":[["Cui, Zhengyuan",2210],["Ma, Yi",2091],["Zhou, Dongyong",2076]]},{"name":"MDTTC 3","rating":2113,"members":[["Ghosh, Richik",2137],["Cai, Jonathan",2113],["Liu, Justin",2088]]},{"name":"Leg First","rating":1957,"members":[["He, Yiming",2008],["Song, Kai",1992],["Qiu, Yi",1872]]},{"name":"EC TT","rating":1931,"members":[["Xiao, Chris",1990],["Robertshaw, Gregg",1933],["Xue, Tom",1869],["Xiao, Jinpeng",1802],["Zhu, Xiaofeng (Frank)",1802]]},{"name":"Jericho Table Tennis 1","rating":1778,"members":[["Tang, Yongyu",1988],["Tang, Tom",1741],["Gao, Lewis",1604],["Jiang, Jason",1600]]},{"name":"Get Aced","rating":1749,"members":[["Vasan, Arya",1832],["He, Ryan",1722],["Mittal, Somya",1692]]},{"name":"PR Pong Tigers x BTT","rating":1514,"members":[["Diez, Thomas",1597],["Prabhu, Arjun",1559],["Gangrade, Siya",1385]]},{"name":"Ping Pals","rating":1447,"members":[["Rao, Rhea",1469],["Fowler, Patrick",1446],["Lakhani, Iman",1426],["Ramasubramanian, Badri",1325]]},{"name":"OTTA 1","rating":1057,"members":[["Chia, Victor",1137],["Zhuo, Leo J",1044],["Sha, Lucas",991]]},{"name":"Drive United","rating":1053,"members":[["Wu, Juphie",1255],["Devullapally, Mehr",1029],["Chou, Eric",876],["Zou, Marina",774]]},{"name":"Matchpoint TTC 10","rating":535,"members":[["Liu, William",635],["Lin, Vina",600],["Sun, Harlan",369]]},{"name":"MDTTC-The Mini Pros","rating":472,"members":[["Wang, Charlotte",535],["Liu, Caroline",489],["Lu, Julia",392]]}]},"3":{"teams":[{"name":"MDTTC 2","rating":2417,"members":[["Mazzeo Castro, Lidney",2524],["Tomoike, Eduardo",2478],["Wu, Winston",2249],["Xue, Feng",2198],["Xu, William",2159]]},{"name":"AAEA TTC","rating":2145,"members":[["Peng, Xian",2169],["Bo, Letao",2134],["Cui, Jingzhe (andrew)",2132],["Wang, Jimmy",1821]]},{"name":"NC TT","rating":2094,"members":[["Aulakh, Gauravdeep",2101],["Lawton, Sam",2093],["Sorab, Avinash",2088],["Gulabani, Sara",1986]]},{"name":"4LOM","rating":1955,"members":[["Li, Jiang",1991],["He, Harry",1980],["Li, Fangxing (fran)",1894],["Zhang, Kui",1872]]},{"name":"Power Duo","rating":1931,"members":[["Jia, Justin",2135],["Wang, Katie",1917],["Saadat, Seyed",1742],["Jia, Houcheng",1525]]},{"name":"wavemen","rating":1778,"members":[["Sako, Nylton",1837],["Chin, Wayne Ming",1775],["Jain, Shaman",1721],["Fong, Joe",1605]]},{"name":"TT Flurry","rating":1742,"members":[["Zhou, Alan",1815],["Chan, William",1713],["Berman, Andrew",1697],["Nguyen, Brenda K",1596],["Wen, Alina",1479]]},{"name":"Westchester Warriors","rating":1527,"members":[["Litra, Alin",1544],["Zhang, Bojie",1526],["Shortz, Will",1511],["Nassar, Mohanned",1463],["Mhatre, Rasik",1301]]},{"name":"MAX smasher","rating":1445,"members":[["Yu, Alex",1625],["Liu, Ethan",1391],["Wang, Matthew",1318]]},{"name":"HCTT 2","rating":1121,"members":[["Zhang, Jincheng",1231],["Wu, Jeffrey",1104],["Zhang, Ethan",1029],["Zhou, Brandon",874]]},{"name":"OTTA 2","rating":1049,"members":[["Cao, Evan",1137],["Lin, Daniel",1064],["Wang, Doris",947]]},{"name":"NJTTC6","rating":551,"members":[["Li, Rouyi",763],["Zhang, Aiden",496],["Zhou, Jocelyn",393]]},{"name":"NJ Topspin 10","rating":467,"members":[["Hao, Albert",500],["Du, Kai",500],["Hao, Isaac",400]]}]},"4":{"teams":[{"name":"Overrated Scrubs","rating":2380,"members":[["Guo, Kevin",2403],["Shen, Charles",2397],["Feng, William",2340]]},{"name":"Penn State I","rating":2169,"members":[["Ramanathan, Srinivasan",2212],["Albarracin, Juan",2160],["Shao, Kangjian",2134],["Douglas, Lennox",2013],["Mccoullum, Henry",1882]]},{"name":"Team Mavericks","rating":2084,"members":[["Desaraju, Vihaan",2142],["Mohanty, Pratyush",2095],["Zhao, Yizhou",2014],["Tsai, Ivan",1871]]},{"name":"Virginia Overdogs","rating":1953,"members":[["Dewan, Rohit",1999],["Sava, John",1979],["Ho, Quan",1882],["Potter, John",1837],["Park, Brian",1805]]},{"name":"OOP - Out of Practice","rating":1927,"members":[["Lin, Honghao",2001],["Fang, Andy",1918],["Lin, Xun",1863],["Leder, Levi",1808],["Zanko, Andrei",1776]]},{"name":"Spintropnics","rating":1786,"members":[["Dreano, Daniel",1825],["Liang, Xun",1786],["Zhan, Irving",1748]]},{"name":"Matchpoint TTC 4","rating":1720,"members":[["Naumova, Anna",1736],["Liu, Peter",1733],["Mukherjee, Oishani",1691]]},{"name":"MDTTC 9","rating":1522,"members":[["Song, Nathan",1604],["Raghavan, Kabir",1515],["Aarav, Batra",1446]]},{"name":"Ceiba Marlins Kids","rating":1441,"members":[["Cintron, April",1759],["Velazquez, Ian",1331],["Diaz, Sofia",1234],["Medina, Carlos Esteban",1185]]},{"name":"NJ Topspin 5","rating":1119,"members":[["Liu, Maxwell",1172],["Yan, Michelle",1139],["Shobin, Johan",1047]]},{"name":"Mastiff TTC","rating":1010,"members":[["Chin, Zekai",1406],["Sang, Angela",1025],["Popescu, Matthew",598]]},{"name":"Gold Coast TTC 5","rating":588,"members":[["Bai, Ethan (Eason)",650],["Wang, Alina",561],["Chen, Elton",552]]},{"name":"NJ Topspin 11","rating":400,"members":[["Maddi, Atulith",500],["Maddi, Ashrith",500],["Zhou, Adam",200]]}]},"5":{"teams":[{"name":"Nothing is impossible","rating":2363,"members":[["Zhang, Liren",2415],["Mamidyala, Tanish",2338],["Wu, Lucas",2335],["Francis, Carlough",2280]]},{"name":"Happy Cholidays","rating":2162,"members":[["Palaparthi, Saroj Siril",2329],["Swaminathan, Gayatri",2111],["Salatov, Konstantyn",2045],["Orlik, Tom",2028]]},{"name":"Paddle Palace Club","rating":2084,"members":[["Groom, Michael",2105],["Gibson, Ryan",2092],["Pidoima, Pavlo",2056],["Yan, Kyle",2055],["Wilkinson, Nate",1908]]},{"name":"NYC Titans","rating":1960,"members":[["Rabiu, Mukaila",2026],["Miyazaki, Sho",1931],["Lertruchtkul, Thanakorn",1923],["Khan, Amir",1914]]},{"name":"LYTTC - #BeastMode","rating":1912,"members":[["Dong, Jayden",1928],["Ng, Ryan",1906],["Veerasikku, Rithik",1903]]},{"name":"AYTTOWestford","rating":1576,"members":[["Nagarkar, Dhananjay",1700],["Nagarkar, Aatmaj",1693],["Vinayagam, Arunachalam",1336],["Vinayagam, Vishwanathan",1301]]},{"name":"MDTTC 7","rating":1749,"members":[["Ku, Jeremy",1775],["Li, Ryan",1771],["Peng, Ellie",1700]]},{"name":"Professional Casuals","rating":1515,"members":[["Gangrade, Shubh",1614],["Peng, Justin",1530],["Gagnon, Nikolas",1401]]},{"name":"AITTA Super-3","rating":1433,"members":[["Garg, Aarav",1504],["Jain, Roshni",1431],["Zhang, Hadrian",1365]]},{"name":"MDTTC 11","rating":1136,"members":[["Liu, Alice",1151],["Lin, Kate",1140],["Chen, Collin",1116]]},{"name":"Meadow Athletes","rating":1010,"members":[["Daneshvar, Haamoon",1285],["Gopikrishna, Gowri",1036],["Sambur, Nathan",708]]},{"name":"NJ Topspin 9","rating":598,"members":[["Li, Ryan",823],["Zhang, Ethan",500],["Zou, Bryan",470]]},{"name":"NJTTC7","rating":389,"members":[["Balganesh, Markand",512],["Yang, Sophie",361],["Li, Carrie",295],["Zhong, Breana Sofia",265]]}]},"6":{"teams":[{"name":"The Dominant Trees","rating":2316,"members":[["Wang, Zhenlong",2407],["Zhou, Ethan",2282],["Luo, Isabella",2260],["Wang, Ethan",2177]]},{"name":"LYTTC - Oompa Loompas","rating":2168,"members":[["Zhong, Nathan",2199],["Chythanya, Samarth",2153],["Liu, Andy",2152],["Yao, Marcus",2073]]},{"name":"Nison\u0027s TTC #2","rating":2080,"members":[["Manashirov, Yunis",2128],["Yusupov, Maruf",2111],["Kovalenko, Vadim",2002],["Zubatov, Alexander",1985]]},{"name":"Austin Real Estate Advisors","rating":1966,"members":[["Sule, Shreyas",2118],["Yin, Rath",1902],["Omen, Tommy",1878],["Mueller, Rick",1833],["Abraham, Lee",1789]]},{"name":"Mile High TTA 3","rating":1925,"members":[["Chandra, Varin",2043],["Badrinarayanan, Sreysht",1976],["Parchuri, Pardhu",1757]]},{"name":"Gold Coast TTC 2","rating":1801,"members":[["Charles, Jeron",1874],["Elmallah, Moataz",1810],["Chen, Jackson",1718],["Zou, Owen",1655]]},{"name":"TSA","rating":1733,"members":[["Ram, Abivridh",1824],["Kodaty, Shriya",1790],["Balamurugan, Tanisha",1585]]},{"name":"Lenlen","rating":1528,"members":[["Wang, Owen",1661],["Muller, Guillaume",1525],["Wang, Shuo",1397],["Pal, Hitansh",1289]]},{"name":"Sigma Tigers","rating":1430,"members":[["Choi, Jason",1490],["Vite, Karim",1401],["Ku, Kevin",1400],["Jin, Hantong",1329]]},{"name":"Planet Pong 2","rating":1141,"members":[["Duan, Daniel",1242],["Herrell, Jose",1105],["He, Ling",1076]]},{"name":"HCTT 1","rating":1000,"members":[["Mei, Gordon",1196],["Su, Sophie",945],["Tao, Jeremy",860],["Ha, Kent",835]]},{"name":"Dragon Z","rating":600,"members":[["Zhao, Andrew",600],["Edward Shi",600],["Liu, Wilson",600],["Sun, Easton",600],["Zhang, Aileen",440]]},{"name":"NJ Topspin 12","rating":340,"members":[["Liu, Myles",420],["Lan, Yi",300],["Ma, Ellie",300],["Shen, Jasper",150]]}]},"7":{"teams":[{"name":"Smash or Pass","rating":2316,"members":[["Lee, Sean",2499],["Sivakumar, Sai Anish Karthik",2230],["Liu, Justin",2218],["Menon, Amoolya",2182]]},{"name":"LYTTC CUTTC","rating":2222,"members":[["Qi, Paul Zhenyu",2520],["Bi, Ivan",2144],["Zhang, Zhou",2003],["Xia, Songchen",1960],["Wu, Tony",1863]]},{"name":"Scared hitless","rating":2078,"members":[["Abbas, Mohamed",2200],["Sawner, Thomas",2023],["Silva, Mauricio",2011],["Jordan, Garth",1909],["Nicolas, Frederick",1762]]},{"name":"NJ Topspin 1","rating":1990,"members":[["Ma, Evelyn",2119],["Wang, Derek",1995],["Feng, Daniel",1855]]},{"name":"Paddle PALS","rating":1926,"members":[["Avanasi, Raga",1956],["Taji, Alexandre",1949],["Shiogai, Nobuyuki",1872],["Paudyal, Bandhu",1867],["Hui, Tim",1805]]},{"name":"Just for Fun","rating":1796,"members":[["Kang, Benjamin",1851],["Lapkoff, Charlie",1778],["Du, Xuan",1759],["Kang, Michelle",1757],["Caraviello, Daniel",1743]]},{"name":"NYISC 4","rating":1684,"members":[["Zhen, Derek",1723],["Wang, Mo",1711],["Wang, Zimu",1618],["Shao, Aiden",1456]]},{"name":"Smashadelphia","rating":1536,"members":[["Pradhan, Dimosh",1650],["Bagchi, Amrit",1585],["Balganesh, Shyamkrishna",1374],["Mazumder, Shatadru",1363]]},{"name":"Matchpoint TTC 5","rating":1419,"members":[["Luter, Adelaide",1516],["Liu, Samuel",1509],["Sako, Ryuichi",1233]]},{"name":"NYISC 6","rating":1147,"members":[["Shi, Jolie",1368],["Fang, Luyi",1185],["Liu, Bella",888],["Fang, Joyi",746]]},{"name":"Lonestar Lightning","rating":991,"members":[["Siva, Shakthi",1088],["Chang, Phoebe",984],["Luo, Rong",900],["Sathish, Diya",793]]},{"name":"NJ Topspin 8","rating":611,"members":[["Chen, Bohan",792],["Chen, Bowen",573],["Shi, Shawn",469]]},{"name":"NJTTC5","rating":350,"members":[["Lin, Ryan",394],["Zhong, Muxin",340],["Chen, Brian",316]]}]},"8":{"teams":[{"name":"Matchpoint TTC 1","rating":2296,"members":[["Gryk, Konrad",2395],["Liao, Yizhou",2300],["Yu, Marvin",2192],["Yang, Emma",2163]]},{"name":"ATN Hitters","rating":2235,"members":[["David, Paul",2299],["Goldstein, Emile",2276],["Rupchin, Olin",2129],["Nanevie, Courage",2104],["Llona, David",1985]]},{"name":"Fantastic 3","rating":2061,"members":[["Ramakrishnan, Akhil",2160],["Aswin Kumar, Aarudhran",2015],["Afrakhteh, Ali",2007]]},{"name":"Mile High TTA 2","rating":1994,"members":[["De Guzman, Janek",2024],["Beniwal, Ahan",1980],["Chandra, Vivaan",1979],["Rao, Rishab",1869]]},{"name":"5C Rockets","rating":1907,"members":[["Wen Wen Hou",1958],["Kanchanapelly, Radha Krushna M",1904],["Yu, Preston",1860]]},{"name":"Lower Back Problems","rating":1825,"members":[["Shah, Bhavesh",1850],["Mahmudov, Bahrillo",1832],["Kanchi, Narender",1794],["Fahimi, Nader",1666],["Kolodkin, Max",1621]]},{"name":"Just TT","rating":1717,"members":[["Hentschel, Felix",1815],["Saengdet, Willie",1755],["Qian, Justin",1581]]},{"name":"NYISC 3","rating":1543,"members":[["Xiao, Rachel",1589],["Lu, Tiffany",1533],["Truong, Zoe",1506]]},{"name":"MLTT BALLBOYS","rating":1408,"members":[["Chopra, Vandita",1577],["Zhong, Hua",1461],["Huang, Yoyo",1185],["Liu, Alex",1067]]},{"name":"NJTTC2","rating":1192,"members":[["Churi, Aaric",1367],["Wang, Songyang",1192],["Wei, Owen",1018],["Zhao, Zhenyu",999]]},{"name":"AITTA 4","rating":918,"members":[["Wang, Ivan",1011],["Cai, Leo",1003],["Cai, Clair",739]]},{"name":"OTTA 4","rating":642,"members":[["Losirisup, Adam",765],["Yang, Michael",610],["Dai, Ethan",551]]}]},"9":{"teams":[{"name":"3 Beauties plus 1 Dude","rating":2293,"members":[["Xia, Yuan",2336],["Quan, Emily",2279],["Feng, Dariah",2265],["Jin, Yudi",2239]]},{"name":"Queens Blvd","rating":2212,"members":[["Leibovitz, Tahl",2321],["Fernandez, David",2189],["Murillo, Augustin",2125],["Vasquez, Jerry",2074]]},{"name":"Lonestar Boba","rating":2056,"members":[["Sathish, Yashwanth",2107],["Xue, Michael",2038],["Joy, Neave",2023],["Qiu, Shandra",1907]]},{"name":"Team Cary","rating":1997,"members":[["Avadhanula, Tejas",2102],["Hu, Dominic",2016],["Singh, Samarveer",1872],["Singh, Ajai",1755]]},{"name":"Planet Pong 1","rating":1878,"members":[["Suen, Edmund",1962],["Medved, Jane",1937],["Heister, Matthew",1734],["He, Hai",1731]]},{"name":"Boston TT Dragon","rating":1805,"members":[["Kokkodu Balakrishna, Sanketh",1983],["Xie, Pingfan",1912],["Martirosov, Vadim",1520],["Gao, Jane",1509]]},{"name":"Starblazers","rating":1710,"members":[["Thaul, Aaron",1762],["Ramachandran, Sanjay",1720],["Kottaidurai, Kodi Bhaskar",1648],["Mercer, Derwin",1485],["Thomas, Marvin",1466]]},{"name":"Princeton Pong\u0027s Team 7","rating":1564,"members":[["Wang, Nancy",1611],["Chen, Edward",1569],["Wey, Michael",1513],["Raguindin, Revan",1194],["Jahama, Heba",1045]]},{"name":"Gold Coast TTC 3","rating":1406,"members":[["Hu, Joseph",1594],["Huang, Lucas",1355],["Bazhenov, Nikolai",1268],["Neyman, Ian",1219]]},{"name":"DC TT","rating":1223,"members":[["Rodriguez Gomez, Oscar",1541],["Gehrkin, Jonathan",1115],["Dancis, Barry",1014],["Chau, Kevin",1013],["Singer, Paul",1011]]},{"name":"Matchpoint TTC 6","rating":974,"members":[["Su, Cheng",1026],["Li, Enya",986],["Li, Angela",909]]},{"name":"Virginia Beach Table Tennis","rating":654,"members":[["Yang, Lachlan",807],["Baring, Halley",656],["Cheng, Jackson",500],["Sethi, Suvina",488]]}]},"10":{"teams":[{"name":"TV Konnections","rating":2286,"members":[["Sivakumar, Vishal",2366],["Balamurugan, Tanish",2263],["Sridhar, Keshav",2228]]},{"name":"K-Pop Topspin Hunters","rating":2214,"members":[["Jiao, Ethan",2251],["Lopez Arteaga, Johnnie",2214],["Joseph, Joshua",2178],["Ramos, Jonathan",2091]]},{"name":"NYISC 1","rating":2074,"members":[["Wu, Nathan",2240],["Liu, Eason",2005],["Feng, Ryan (shuoyang)",1978],["Zhang, Aaron",1960]]},{"name":"Boston TTC","rating":2013,"members":[["Li, Zheng (Jackson)",2174],["Laronde, Roy",1950],["Sheng, Ben",1915],["Tungare, Kunal",1861],["Fomin, Dmitri",1832]]},{"name":"MDTTC 5","rating":1904,"members":[["Strobach Lovon, Jurgen",1942],["Zheng, Yuzhou",1893],["Yang, Kevin",1878]]},{"name":"Empire Smashers","rating":1811,"members":[["Cudjoe, Timothy",1951],["Lima, Leandro",1768],["Tran, Steven",1714],["Tan, Lisa",1648]]},{"name":"NJ Topspin 2","rating":1678,"members":[["Zhang, Kevin",1790],["Sarkar, Arinjoy",1733],["Ashok, Iniya",1512]]},{"name":"MDTTC 15","rating":1601,"members":[["Ghosh, Projesh",1696],["Wadkar, Sameer",1618],["Draper, Bill",1490],["Zhang, Eugene",1485]]},{"name":"TOP Spin NC","rating":1402,"members":[["Chen, Steven",1490],["Thulluru, Sumukh",1379],["Luo, Jeffrey",1336],["Huang, Isaac",1281]]},{"name":"AOM","rating":1209,"members":[["Lee, Chris",1316],["Ning, Alvin",1272],["Huang, Jinghui",1040]]},{"name":"NJ Topspin 6","rating":946,"members":[["Miller, Ethan",998],["Jiang, Mason",959],["Yan, Yan",881]]},{"name":"Gold Coast TTC 4","rating":729,"members":[["Hu, Jolie",783],["Hu, Joshua",741],["Jin, Lan",664],["Elmallah, Adam",598]]}]},"11":{"teams":[{"name":"Mile High TTA 1","rating":2279,"members":[["Wang, Timothy",2455],["Madurai Narayanamurthy, Anish",2235],["Venkateraman, Priya",2146],["Venkateraman, Shreya",2072]]},{"name":"PAOer","rating":2214,"members":[["Qumahong, Tuluhong",2300],["Wang, Winston",2175],["Yu, Thomas",2168],["Shtofmakher, Simon",2085],["Cheung, Ming",2075]]},{"name":"MDTTC 4","rating":2050,"members":[["Salatov, Aj",2060],["Zhang, Aaron",2058],["Holtzblatt, Elijah",2031]]},{"name":"LYTTC-HiTTers 1","rating":2023,"members":[["Chopra, Dhruv",2186],["Ogunshola, Abolaji",1965],["Bardhan, Suman",1918],["Hassan, Danyal",1899],["Wuensch, Nicholas",1877]]},{"name":"NYISC 2","rating":1899,"members":[["Yu, Jacob",1958],["Chen, Aaron",1896],["Chiu, Evan",1842],["Liu, Xin",1744]]},{"name":"All Stars","rating":1822,"members":[["Vangala, Raja Kumar",1932],["Vangala, Aahan",1776],["Gulabani, Aadi",1758],["Liu, Elvin",1723]]},{"name":"LYTTC - Underdogs","rating":1696,"members":[["Xin, Rina",1734],["Siddamsettiwar, Rayan",1692],["Ahuja, Mayra",1663]]},{"name":"Side Spinners","rating":1588,"members":[["Chandrasekaran, Santosh",1750],["Khazan, Cyril",1527],["Mekhaiel, Albert",1488],["Ren, Chen",1414]]},{"name":"Boston TT Stars","rating":1401,"members":[["Sethi, Varun",1477],["Tao, Jonathan",1400],["Liung, Ivy",1326],["Coombs, William",1254],["Arun, Ruhaan",862]]},{"name":"OTTA 6","rating":1230,"members":[["Yan, Jace",1271],["Ye, Gavin",1258],["Yang, Andy",1161]]},{"name":"PA Table Tennis club","rating":946,"members":[["Zhang, Hao",1000],["Xu, Jianwei",1000],["Xu, Huixin",837],["Zhang, Emily",807]]},{"name":"LYTTC - Minions","rating":737,"members":[["Ng, Kyle",906],["Kasichayanula, Srivatsa",752],["Bokil, Sia",553],["Sahu, Myra",300]]}]},"12":{"teams":[{"name":"Dallas Spinternational","rating":2270,"members":[["Rayamajhi, Ranjit Singh",2308],["Pech, Keith",2275],["Bittencourt, Iago",2228],["Dusad, Dhruv",2204]]},{"name":"Underdog","rating":2213,"members":[["Reed, Barney",2342],["Herlekar, Mihir",2211],["Talukdar, Jishnu",2085],["Mahajan, Shishir",1926],["Parfenov, Sasha",1890]]},{"name":"The Black, Green, and Gold","rating":2062,"members":[["Lamm, Joel",2072],["Henry, Michael D.",2058],["Johnson, Azizi",2057],["Ebanks, Jayden",2045],["Blake, Brian",2008]]},{"name":"Hina\u0027s Hayata","rating":2028,"members":[["Kang, Namgyu",2066],["Yao, Andy",2012],["Touton, Jean-augustin",2007],["Kim, Joseph",1956],["Liu, Joel",1885]]},{"name":"NJTTC1","rating":1906,"members":[["Zhang, Yihui",1952],["Mei, Jason",1920],["Chao, Sean",1847],["Barua, Rohit",1838]]},{"name":"Danger Zone","rating":1816,"members":[["Kakarala, Abhinav",2010],["Kodaty, Siddharth",1851],["Burch, Andrew",1586]]},{"name":"AITTA DRAGON SPIRIT","rating":1695,"members":[["Fu, Leon",1715],["Shen, Emilie",1691],["Yu, Devin",1678]]},{"name":"CITTA-South Team","rating":1582,"members":[["Khanani, Sheza",1711],["Gupta, Rhea",1647],["Ye, Lauren",1387]]},{"name":"NJTTC8","rating":1397,"members":[["Petty, Alec",1535],["Do, Ethan",1375],["Wong, Grace",1281],["Christensen, Viggo",1235]]},{"name":"MDTTC 10","rating":1244,"members":[["Sun, Alec",1311],["Ku, Joey",1218],["Orlik, Saul",1202]]},{"name":"Westchester Wizards","rating":841,"members":[["Rodriguez, Sebastian",1101],["Finkelstein, Jacob",765],["Finkelstein, Sammy",658]]},{"name":"Matchpoint TTC 9","rating":800,"members":[["Cui, Ilan",800],["Hadawale, Rudra",800],["Weng, Declan",800]]}]},"13":{"teams":[{"name":"TT Island National Team","rating":2269,"members":[["Shulkin, Igor",2293],["Cohen, Arthur",2274],["Zhang, Michael",2240],["Granaturov, Steven",2228]]},{"name":"LYTTC 2","rating":2187,"members":[["Bernard, Jameson",2219],["Conroy, Mitch",2207],["Iyer, Venkateshwaran",2134],["Martin, Michael",2129]]},{"name":"Super Smash Bros","rating":2052,"members":[["Guo, Rei (mike)",2087],["Sun, Wade",2037],["Nasser, Moustapha",2032],["Moyer, Joshua",1909],["Santos, Alan",1824]]},{"name":"Matchpoint TTC 2","rating":2030,"members":[["Sharma, Siddharth",2069],["Rangdal, Ishan",2024],["Lodha, Riaan",1997]]},{"name":"MDTTC 6","rating":1877,"members":[["Morse-achtenberg, Yonatan",1940],["Paudel, Akshan",1854],["Xiong, Jacob",1837]]},{"name":"Lonestar Lions","rating":1823,"members":[["Subbiah, Siva",1859],["Siva, Siddharth",1832],["Odinokov, Leonid",1779],["Lo, Morris",1686]]},{"name":"NJ Topspin 7","rating":1717,"members":[["Ding, Lawrence",1850],["Xu, Shiyou",1700],["Sarkar, Sam",1600],["Du, Weiming",1500]]},{"name":"Pavón 1","rating":1619,"members":[["Rojas, Genaris",1660],["Shakalu, Mossa",1640],["Bohne, Adrian",1557]]},{"name":"Lonestar Warriors","rating":1389,"members":[["Grover, Eeshaay",1574],["Sekar, Sathish",1415],["Syed, Umair",1177],["Kumar, Rajiv",1113]]},{"name":"Cowboys","rating":1232,"members":[["Rosales, Justin",1274],["Hoover, Robert",1263],["Yoo, David",1160]]},{"name":"OTTA 3","rating":909,"members":[["Chen, Tony",954],["Chen, Tommy",889],["Chen, Nikki",884]]},{"name":"MDTTC Smash 5","rating":801,"members":[["Tong, Isaac",1123],["Kashikar, Mihir",650],["Chekuri, Rithwik",629],["Hoople, JB",517],["Paudel, Aksita",500]]}]},"14":{"teams":[{"name":"Ball Slappers","rating":2262,"members":[["Tran, Joshua",2301],["Ratti, Stefano",2262],["Lin, Allen",2224],["Zhang, Aron",2034]]},{"name":"Paddle Pensioners","rating":2228,"members":[["Chu, Anthony",2315],["Li, Michael",2228],["Yang, Peter Jie",2140],["Ma, Tony",2122]]},{"name":"HI.TTA","rating":2049,"members":[["Dinu Varghese",2171],["Zhou, Arthur",1998],["Joseph, Isabella",1979],["Raghuram, Vishruth",1971]]},{"name":"Smashing Success","rating":2031,"members":[["Wang, Tianrong",2126],["Han, Leo",2045],["Tang, Feng",1922],["Fan, Huafeng",1905]]},{"name":"Matchpoint TTC 3","rating":1846,"members":[["Li, Aaron",1900],["Sinha, Yug",1849],["Avhad, Ronit",1789]]},{"name":"North Texas Superstars","rating":1801,"members":[["Aswin, Vedanth",1827],["Bhatia, Saheb",1810],["Muthukumar, Aswin",1765],["Dusad, Kanika",1714]]},{"name":"Chaos in Motion","rating":1707,"members":[["Brown, Craig",1756],["Adeleye, Ayomikun",1695],["Yap, Connie",1671],["Ellis, Isaac",1480]]},{"name":"Ping Pong Boys","rating":1634,"members":[["Rane, Ashutosh",1842],["Rane, Aarnav",1653],["Rane, Aarav",1406]]},{"name":"LYTTC - You\u0027re Cooked","rating":1381,"members":[["Mohanty, Aryan",1431],["Abdurakhmonov, Savlatjon",1375],["Zhang, Victoria",1338],["Lin, Mylo",1279]]},{"name":"SATTA","rating":1256,"members":[["Moawad, Rafik",1297],["Hanna, Michael",1283],["Soliman, Markous",1187],["Hanna, Adel",1050],["Ibrahim, Ayman",919]]},{"name":"NJTTC4","rating":888,"members":[["Zeng, Xiantong",1035],["Zhao, Kevin",827],["Zeng, Zihang",802],["Sterling, Jing Hong",800]]},{"name":"MDTTC-E.A.J. Smashers","rating":804,"members":[["Feng-yu, Aiden",1019],["Liu, Judith",814],["Zhang, Emily",578]]}]},"15":{"teams":[{"name":"JAT","rating":2250,"members":[["Lu, Changbo",2320],["Kordus, Jacob",2261],["Sui, Thomas",2169],["Mao, Allen",2152]]},{"name":"NYISC","rating":2231,"members":[["Shao, Yu",2431],["Kong, Xiaomeng",2140],["Shao, Leo",2123],["Song, Michael",2086],["Lo, Jasmine",1853]]},{"name":"Naveen’s Dream Team","rating":2059,"members":[["Gong, Daniel",2073],["Nash, Nicholas",2068],["Yang, Mohan",2037],["Vaddadi, Naveen",1983],["Yu, Ronald",1869]]},{"name":"LYTTC - Double or Nothing","rating":2033,"members":[["Liu, Max",2085],["Pinninti, Avighn",2018],["Yao, Melvin",1996],["Chathlani, Ishaan",1949]]},{"name":"Old Court Vampires","rating":1844,"members":[["Jang, Bong",1853],["Yasinov, Grigoriy",1844],["Danilau, Maksim",1834],["Minkin, Ilia",1825]]},{"name":"theunderacheivers","rating":1835,"members":[["Nie, George",1875],["Chen, Justin",1849],["Chen, Kevin",1781],["Gu, Hao",1718]]},{"name":"Upper Back Problems","rating":1659,"members":[["Xiong, Charles (ying)",1754],["Mohanty, Rags",1619],["Zhitomirskiy, Dmitriy",1603],["Beckett, Christopher",1589]]},{"name":"Old Court Crew","rating":1650,"members":[["Johnson, Rodney",1731],["Gray, Brian",1659],["Shah, Mohit",1559],["Willis, Reginald",1551]]},{"name":"NYISC 5","rating":1358,"members":[["Liu, Jayden S",1408],["Wang, Ziyu",1389],["Chen, Adele",1277],["Hu, Yuhan",1258]]},{"name":"Matchpoint TTC 7","rating":1277,"members":[["Mishra, Suhaan",1448],["Wang, Faye",1367],["Zhang, Edward",1016]]},{"name":"NJTTC3","rating":830,"members":[["Li, Qing",910],["Kakariya, Kian",872],["Yao, Eddie",707]]},{"name":"CITTA-West Team","rating":813,"members":[["Sagar, Agneya",840],["Jain, Yug",800],["Jain, Rudra",800],["Navien, Adhvik",715],["Sagar, Agastya",649]]}]},"16":{"teams":[{"name":"CITTA-Central","rating":2236,"members":[["Elboubou, Rachid",2387],["Liung, Liang (vincent)",2212],["Yu, Terrie",2110],["Lee, Jintao",2039],["Liung, Eva",1905]]},{"name":"Senoda","rating":2205,"members":[["Dinh, Khoi",2291],["Tran, Tuan-anh",2270],["Nguyen, Vinh",2054],["Luong, Thang",1882],["Sakai, David",1785]]},{"name":"Philly Team 2","rating":2042,"members":[["Qiang, Qiang",2104],["Tong, Fan",2073],["Feng, Jackie",1950],["Zhang, Zhongqi",1933],["Dong, Zhiyuan",1866]]},{"name":"PINGPOD CHEFS","rating":2034,"members":[["Dalvi, Farhad",2102],["Hsu, Leo",2039],["Tsitoghdzyan, Tigran",1961],["Kogler, Maximilian",1935]]},{"name":"ATTC Tornadoes","rating":1842,"members":[["Rao, Arnav",1982],["Subbaiah, Lekha",1776],["Pavlicek, Clayton",1769],["Govindarajan, Vidyut",1674]]},{"name":"LYTTC - The Dream Team","rating":1832,"members":[["Brito, Ricardo",1863],["Gill, Jonathan",1863],["Dassarma, Devaditya",1771],["Kothapalli, Hemanth",1617]]},{"name":"MDTTC 8","rating":1655,"members":[["Meng, Michael",1688],["Jeng, Faith",1640],["Sharma, Aarush",1636]]},{"name":"Los Compadres de ACL","rating":1638,"members":[["Crouzet, Julian",1701],["Shen, Brian",1609],["Farkas, Anderson",1605],["Paz-solano, Marco",1505]]},{"name":"NJ Topspin 4","rating":1304,"members":[["Chang, Felix",1360],["Liu, Ethan",1311],["Shobin, Joshua",1240]]},{"name":"smy","rating":1303,"members":[["Cheung, Mitchell",1619],["Zhang, Xiaohui",1169],["Schreiner, Thomas",1122],["Kaup, Paul",918],["Chan, Eddie",387]]},{"name":"Jericho Table Tennis 2","rating":984,"members":[["Zhong, Henry",1085],["Zhang, Leon",971],["Xuan, Benedict",897]]},{"name":"Matchpoint TTC 8","rating":821,"members":[["Sharma, Ahaan",1013],["Wang, Valerie",850],["Zhang, Alexander",601]]}]}};
+  const roundRobinDivisions = {"10":{"groups":{"1":{"teams":[{"name":"MDTTC 9","rating":1522,"place":1},{"name":"SATTA","rating":1256,"place":7},{"name":"Cowboys","rating":1232,"place":3},{"name":"AOM","rating":1209,"place":5},{"name":"NYISC 6","rating":1147,"place":6},{"name":"HCTT 2","rating":1121,"place":4},{"name":"LYTTC - All Stars","rating":1053,"place":8},{"name":"Westchester Wizards","rating":841,"place":2}]},"2":{"teams":[{"name":"Boston TT Stars","rating":1401,"place":1},{"name":"Matchpoint TTC 7","rating":1277,"place":2},{"name":"DC TT","rating":1223,"place":8},{"name":"NJTTC2","rating":1192,"place":5},{"name":"MDTTC 11","rating":1136,"place":6},{"name":"OTTA 1","rating":1057,"place":4},{"name":"HCTT 1","rating":1000,"place":7},{"name":"Jericho Table Tennis 2","rating":984,"place":3}]}}},"11":{"groups":{"1":{"teams":[{"name":"MDTTC 10","rating":1244,"place":2},{"name":"Drive United","rating":1053,"place":3},{"name":"OTTA 2","rating":1049,"place":5},{"name":"Matchpoint TTC 6","rating":974,"place":4},{"name":"PA Table Tennis club","rating":946,"place":7},{"name":"OTTA 3","rating":909,"place":1},{"name":"NJTTC4","rating":888,"place":8},{"name":"NJ Topspin 8","rating":611,"place":6}]},"2":{"teams":[{"name":"Planet Pong 2","rating":1141,"place":5},{"name":"CITTA-East Team","rating":1075,"place":2},{"name":"Mastiff TTC","rating":1010,"place":6},{"name":"Meadow Athletes","rating":1010,"place":1},{"name":"NJ Topspin 6","rating":946,"place":7},{"name":"AITTA 4","rating":918,"place":8},{"name":"NJTTC3","rating":830,"place":3},{"name":"Matchpoint TTC 8","rating":821,"place":4}]}}},"12":{"groups":{"1":{"teams":[{"name":"smy","rating":1303,"place":8},{"name":"MDTTC-E.A.J. Smashers","rating":804,"place":1},{"name":"Matchpoint TTC 9","rating":800,"place":3},{"name":"Gold Coast TTC 4","rating":729,"place":2},{"name":"Virginia Beach Table Tennis","rating":654,"place":4},{"name":"Dragon Z","rating":600,"place":7},{"name":"NJTTC6","rating":551,"place":5},{"name":"OTTA 5","rating":533,"place":6}]},"2":{"teams":[{"name":"Lonestar Lightning","rating":991,"place":2},{"name":"CITTA-West Team","rating":813,"place":3},{"name":"MDTTC Smash 5","rating":801,"place":7},{"name":"LYTTC - Minions","rating":737,"place":1},{"name":"OTTA 4","rating":642,"place":4},{"name":"NJ Topspin 9","rating":598,"place":6},{"name":"Gold Coast TTC 5","rating":588,"place":5},{"name":"MDTTC-The Mini Pros","rating":472,"place":8}]}}},"13":{"groups":{"1":{"teams":[{"name":"Matchpoint TTC 10","rating":535,"place":3},{"name":"Matchpoint TTC 11","rating":500,"place":6},{"name":"NJ Topspin 10","rating":467,"place":2},{"name":"NJ Topspin 11","rating":400,"place":4},{"name":"NJTTC7","rating":389,"place":7},{"name":"NJTTC5","rating":350,"place":1},{"name":"NJ Topspin 12","rating":340,"place":5}]}}},"1":{"groups":{"1":{"teams":[{"name":"MLTT 1","rating":2753,"place":1},{"name":"Overrated Scrubs","rating":2380,"place":3},{"name":"Nothing is impossible","rating":2363,"place":2},{"name":"TV Konnections","rating":2286,"place":5},{"name":"TT Island National Team","rating":2269,"place":4}]},"2":{"teams":[{"name":"Team Gewo","rating":2496,"place":1},{"name":"MDTTC 2","rating":2417,"place":5},{"name":"The Dominant Trees","rating":2316,"place":2},{"name":"Mile High TTA 1","rating":2279,"place":4},{"name":"JAT","rating":2250,"place":3}]},"3":{"teams":[{"name":"LYTTC - Banana Boys !","rating":2482,"place":1},{"name":"Gold Coast TTC 1","rating":2428,"place":2},{"name":"Smash or Pass","rating":2316,"place":4},{"name":"Dallas Spinternational","rating":2270,"place":3},{"name":"Ball Slappers","rating":2262,"place":5}]},"4":{"teams":[{"name":"Westford Table Tennis Club","rating":2459,"place":2},{"name":"MDTTC 1","rating":2431,"place":1},{"name":"Matchpoint TTC 1","rating":2296,"place":4},{"name":"3 Beauties plus 1 Dude","rating":2293,"place":3},{"name":"Philly Team 2","rating":2042,"place":5}]}}},"2":{"groups":{"1":{"teams":[{"name":"ATN Hitters","rating":2235,"place":8},{"name":"K-Pop Topspin Hunters","rating":2214,"place":3},{"name":"Senoda","rating":2205,"place":1},{"name":"LYTTC - Oompa Loompas","rating":2168,"place":4},{"name":"Unconditional Surrender","rating":2126,"place":5},{"name":"Team Mavericks","rating":2084,"place":7},{"name":"The Black, Green, and Gold","rating":2062,"place":2},{"name":"NJ Topspin 1","rating":1990,"place":6}]},"2":{"teams":[{"name":"NYISC","rating":2231,"place":5},{"name":"Paddle Pensioners","rating":2228,"place":1},{"name":"LYTTC 2","rating":2187,"place":3},{"name":"Happy Cholidays","rating":2162,"place":4},{"name":"Super Spin","rating":2119,"place":2},{"name":"NC TT","rating":2094,"place":7},{"name":"Lonestar Boba","rating":2056,"place":6},{"name":"LYTTC-HiTTers 1","rating":2023,"place":8}]}}},"3":{"groups":{"1":{"teams":[{"name":"LYTTC CUTTC","rating":2222,"place":5},{"name":"Queens Blvd","rating":2212,"place":1},{"name":"Penn State I","rating":2169,"place":2},{"name":"Paddle Palace Club","rating":2084,"place":4},{"name":"Nison's TTC #2","rating":2080,"place":7},{"name":"Fantastic 3","rating":2061,"place":3},{"name":"LYTTC - Double or Nothing","rating":2033,"place":6},{"name":"PPG Gang","rating":1935,"place":8}]},"2":{"teams":[{"name":"PAOer","rating":2214,"place":2},{"name":"Underdog","rating":2213,"place":1},{"name":"AAEA TTC","rating":2145,"place":4},{"name":"MDTTC 3","rating":2113,"place":3},{"name":"NYISC 1","rating":2074,"place":7},{"name":"HI.TTA","rating":2049,"place":6},{"name":"PINGPOD CHEFS","rating":2034,"place":8},{"name":"Matchpoint TTC 2","rating":2030,"place":5}]}}},"4":{"groups":{"1":{"teams":[{"name":"CITTA-Central","rating":2236,"place":1},{"name":"Naveen's Dream Team","rating":2059,"place":3},{"name":"Super Smash Bros","rating":2052,"place":6},{"name":"Mile High TTA 2","rating":1994,"place":2},{"name":"NYC Titans","rating":1960,"place":4},{"name":"Power Duo","rating":1931,"place":7},{"name":"MDTTC 5","rating":1904,"place":5},{"name":"TSA","rating":1733,"place":8}]},"2":{"teams":[{"name":"MITTT","rating":2100,"place":3},{"name":"Scared hitless","rating":2078,"place":7},{"name":"MDTTC 4","rating":2050,"place":1},{"name":"Smashing Success","rating":2031,"place":4},{"name":"Leg First","rating":1957,"place":2},{"name":"Virginia Overdogs","rating":1953,"place":8},{"name":"Planet Pong 1","rating":1878,"place":5},{"name":"Danger Zone","rating":1816,"place":6}]}}},"5":{"groups":{"1":{"teams":[{"name":"Team Cary","rating":1997,"place":7},{"name":"Paddle PALS","rating":1926,"place":6},{"name":"LYTTC - #BeastMode","rating":1912,"place":1},{"name":"NYISC 2","rating":1899,"place":2},{"name":"MDTTC 6","rating":1877,"place":5},{"name":"ATTC Tornadoes","rating":1842,"place":3},{"name":"Empire Smashers","rating":1811,"place":8},{"name":"Get Aced","rating":1749,"place":4}]},"2":{"teams":[{"name":"Austin Real Estate Advisors","rating":1966,"place":4},{"name":"OOP - Out of Practice","rating":1927,"place":5},{"name":"5C Rockets","rating":1907,"place":6},{"name":"NJTTC1","rating":1906,"place":1},{"name":"Matchpoint TTC 3","rating":1846,"place":3},{"name":"Old Court Vampires","rating":1844,"place":7},{"name":"wavemen","rating":1778,"place":8},{"name":"PowerPuff Girls","rating":1753,"place":2}]}}},"6":{"groups":{"1":{"teams":[{"name":"Hina's Hayata","rating":2028,"place":1},{"name":"EC TT","rating":1931,"place":7},{"name":"theunderacheivers","rating":1835,"place":5},{"name":"Lonestar Lions","rating":1823,"place":8},{"name":"Gold Coast TTC 2","rating":1801,"place":6},{"name":"Matchpoint TTC 4","rating":1720,"place":4},{"name":"LYTTC - Underdogs","rating":1696,"place":2},{"name":"Smashadelphia","rating":1536,"place":3}]},"2":{"teams":[{"name":"4LOM","rating":1955,"place":2},{"name":"Westchester Nets & Edges","rating":1940,"place":1},{"name":"LYTTC - The Dream Team","rating":1832,"place":5},{"name":"Lower Back Problems","rating":1825,"place":4},{"name":"North Texas Superstars","rating":1801,"place":3},{"name":"MDTTC 7","rating":1749,"place":7},{"name":"Starblazers","rating":1710,"place":8},{"name":"NJ Topspin 2","rating":1678,"place":6}]}}},"7":{"groups":{"1":{"teams":[{"name":"Boston TTC","rating":2013,"place":1},{"name":"Boston TT Dragon","rating":1805,"place":6},{"name":"Just for Fun","rating":1796,"place":4},{"name":"CITTA-North Team","rating":1732,"place":8},{"name":"NJ Topspin 7","rating":1717,"place":2},{"name":"AITTA DRAGON SPIRIT","rating":1695,"place":3},{"name":"MDTTC 8","rating":1655,"place":5},{"name":"MAX smasher","rating":1445,"place":7}]},"2":{"teams":[{"name":"Mile High TTA 3","rating":1925,"place":1},{"name":"All Stars","rating":1822,"place":2},{"name":"Spintropnics","rating":1786,"place":4},{"name":"Jericho Table Tennis 1","rating":1778,"place":8},{"name":"Just TT","rating":1717,"place":3},{"name":"Upper Back Problems","rating":1659,"place":6},{"name":"Ping Pong Boys","rating":1634,"place":7},{"name":"AYTTOWestford","rating":1576,"place":5}]}}},"8":{"groups":{"1":{"teams":[{"name":"NYISC 4","rating":1684,"place":7},{"name":"Pavón 1","rating":1619,"place":4},{"name":"Side Spinners","rating":1588,"place":5},{"name":"Lenlen","rating":1528,"place":6},{"name":"Westchester Warriors","rating":1527,"place":2},{"name":"JARRing","rating":1485,"place":3},{"name":"Ceiba Marlins Kids","rating":1441,"place":1},{"name":"TOP Spin NC","rating":1402,"place":8}]},"2":{"teams":[{"name":"Old Court Crew","rating":1650,"place":5},{"name":"Los Compadres de ACL","rating":1638,"place":1},{"name":"CITTA-South Team","rating":1582,"place":3},{"name":"NYISC 3","rating":1543,"place":2},{"name":"Professional Casuals","rating":1515,"place":4},{"name":"PR Pong Tigers x BTT","rating":1514,"place":7},{"name":"Gold Coast TTC 3","rating":1406,"place":8},{"name":"LYTTC - You're Cooked","rating":1381,"place":6}]}}},"9":{"groups":{"1":{"teams":[{"name":"TT Flurry","rating":1742,"place":7},{"name":"Princeton Pong's Team 7","rating":1564,"place":8},{"name":"NJ Topspin 3","rating":1497,"place":2},{"name":"Sigma Tigers","rating":1430,"place":6},{"name":"Matchpoint TTC 5","rating":1419,"place":1},{"name":"Lonestar Warriors","rating":1389,"place":3},{"name":"NYISC 5","rating":1358,"place":5},{"name":"NJ Topspin 5","rating":1119,"place":4}]},"2":{"teams":[{"name":"Chaos in Motion","rating":1707,"place":5},{"name":"MDTTC 15","rating":1601,"place":3},{"name":"Ping Pals","rating":1447,"place":6},{"name":"AITTA Super-3","rating":1433,"place":1},{"name":"MLTT BALLBOYS","rating":1408,"place":7},{"name":"NJTTC8","rating":1397,"place":4},{"name":"NJ Topspin 4","rating":1304,"place":2},{"name":"OTTA 6","rating":1230,"place":8}]}}}};
+  const groupTables = document.getElementById('group-tables');
+  const singleEliminationView = document.getElementById('single-elimination-view');
+  const singleEliminationBrackets = document.getElementById('single-elimination-brackets');
+  const roundTabs = [...document.querySelectorAll('.round-tab')];
+
+  const playerStatesByTeam = {"MLTT 1":{"Olah, Benedek":"FI","Kanamitsu, Koyo":"CA","Chen, Ping Cang":"NY","Kang, Roger":"NJ"},"Team Gewo":{"Pech, Seth":"OH","Averin, Alex":"NJ"},"LYTTC - Banana Boys !":{"Vila, Isaac":"DO","Jain, Arnav":"NJ","Shah, Yashraj":"NJ","Doyle, Kevin":"NJ"},"Westford Table Tennis Club":{"Gandhi, Krish":"MA","Jha, Aryan":"MA","Lee, Connor":"NJ"},"MDTTC 1":{"Lin, Ryan":"MD","Hsu, Stanley":"MD","Du, Mu":"MD"},"Gold Coast TTC 1":{"Elmallah, Ahmed":"NY","Huang, Andrew":"CA","Wei, Wilson":"NY","Li, Yuxiang":"NY","Tran, De":"NY"},"MDTTC 2":{"Mazzeo Castro, Lidney":"MD","Tomoike, Eduardo":"TX","Wu, Winston":"MD","Xue, Feng":"MD"},"Overrated Scrubs":{"Guo, Kevin":"ON","Shen, Charles":"NJ","Feng, William":"PA"},"Nothing is impossible":{"Zhang, Liren":"MA","Mamidyala, Tanish":"NJ","Wu, Lucas":"MA","Francis, Carlough":"MA"},"Smash or Pass":{"Lee, Sean":"CA","Sivakumar, Sai Anish Karthik":"CA","Liu, Justin":"CA","Menon, Amoolya":"NY"},"The Dominant Trees":{"Wang, Zhenlong":"CA","Zhou, Ethan":"CA","Luo, Isabella":"CA","Wang, Ethan":"CA"},"Matchpoint TTC 1":{"Gryk, Konrad":"NJ","Yu, Marvin":"NJ","Yang, Emma":"NJ"},"3 Beauties plus 1 Dude":{"Xia, Yuan":"CA","Quan, Emily":"MA","Feng, Dariah":"CA","Jin, Yudi":"NC"},"TV Konnections":{"Sivakumar, Vishal":"CA","Balamurugan, Tanish":"CA","Sridhar, Keshav":"CA"},"Mile High TTA 1":{"Wang, Timothy":"CO","Madurai Narayanamurthy, Anish":"CO","Venkateraman, Priya":"CO"},"Dallas Spinternational":{"Rayamajhi, Ranjit Singh":"TX","Pech, Keith":"TX","Bittencourt, Iago":"TX","Dusad, Dhruv":"TX"},"TT Island National Team":{"Shulkin, Igor":"NY","Cohen, Arthur":"NY","Zhang, Michael":"NJ","Granaturov, Steven":"NY"},"Ball Slappers":{"Tran, Joshua":"MD","Ratti, Stefano":"MD","Lin, Allen":"VA","Zhang, Aron":"MD"},"JAT":{"Lu, Changbo":"NC","Kordus, Jacob":"NC","Sui, Thomas":"TX","Mao, Allen":"TX"},"CITTA-Central":{"Elboubou, Rachid":"NC","Liung, Liang (vincent)":"MA","Yu, Terrie":"NC","Lee, Jintao":"NC","Liung, Eva":"MA"},"ATN Hitters":{"David, Paul":"NY","Goldstein, Emile":"NY","Rupchin, Olin":"NY","Nanevie, Courage":"NY","Llona, David":"NY"},"NYISC":{"Shao, Yu":"NY","Kong, Xiaomeng":"NY","Song, Michael":"NY","Lo, Jasmine":"NY"},"Paddle Pensioners":{"Chu, Anthony":"CA","Li, Michael":"CA","Yang, Peter Jie":"WI","Ma, Tony":"NC"},"LYTTC CUTTC":{"Qi, Paul Zhenyu":"NY","Bi, Ivan":"NY","Zhang, Zhou":"NY","Xia, Songchen":"NY","Wu, Tony":"MA"},"K-Pop Topspin Hunters":{"Jiao, Ethan":"TX","Lopez Arteaga, Johnnie":"TX","Joseph, Joshua":"TX","Ramos, Jonathan":"TX"},"PAOer":{"Wang, Winston":"NY","Yu, Thomas":"PA","Shtofmakher, Simon":"NJ","Cheung, Ming":"NY"},"Underdog":{"Reed, Barney":"CA","Herlekar, Mihir":"CA","Talukdar, Jishnu":"CA","Mahajan, Shishir":"CA","Parfenov, Sasha":"CA"},"Queens Blvd":{"Leibovitz, Tahl":"NY","Fernandez, David":"NY","Murillo, Augustin":"NY","Vasquez, Jerry":"NH"},"Senoda":{"Dinh, Khoi":"MD","Tran, Tuan-anh":"TX","Nguyen, Vinh":"PA","Sakai, David":"MD"},"LYTTC 2":{"Bernard, Jameson":"PA","Conroy, Mitch":"AL","Iyer, Venkateshwaran":"FL","Martin, Michael":"GA"},"Penn State I":{"Ramanathan, Srinivasan":"MI","Douglas, Lennox":"PA","Mccoullum, Henry":"PA"},"LYTTC - Oompa Loompas":{"Zhong, Nathan":"NY","Chythanya, Samarth":"NJ","Liu, Andy":"NJ","Yao, Marcus":"NJ"},"Happy Cholidays":{"Swaminathan, Gayatri":"MD","Salatov, Konstantyn":"MD","Orlik, Tom":"NY"},"AAEA TTC":{"Bo, Letao":"NY","Cui, Jingzhe (andrew)":"DE","Wang, Jimmy":"NY"},"Unconditional Surrender":{"Ma, Yi":"CA","Zhou, Dongyong":"CA"},"Super Spin":{"Zhu, Jimmy":"CA","Liang, Aiden":"CA","Sun, Michael":"NY"},"MDTTC 3":{"Ghosh, Richik":"VA","Cai, Jonathan":"MD","Liu, Justin":"VA"},"MITTT":{"Long, Lawrence":"CA","Chen, Sean":"CA","Meng, Julia":"MA","Lin, Jingting":"MA","Chu, Cheuk Hei":"MA"},"NC TT":{"Aulakh, Gauravdeep":"NC","Lawton, Sam":"NC","Sorab, Avinash":"NC","Gulabani, Sara":"NC"},"Paddle Palace Club":{"Groom, Michael":"OR","Gibson, Ryan":"OR","Yan, Kyle":"OR","Wilkinson, Nate":"OR"},"Team Mavericks":{"Desaraju, Vihaan":"TX","Mohanty, Pratyush":"TX","Zhao, Yizhou":"TX","Tsai, Ivan":"TX"},"Nison's TTC #2":{"Manashirov, Yunis":"NY","Zubatov, Alexander":"NY"},"Scared hitless":{"Sawner, Thomas":"VA","Silva, Mauricio":"NY","Jordan, Garth":"FL","Nicolas, Frederick":"VA"},"NYISC 1":{"Wu, Nathan":"NY","Zhang, Aaron":"NY"},"The Black, Green, and Gold":{"Henry, Michael D.":"NY","Johnson, Azizi":"FN"},"Fantastic 3":{"Ramakrishnan, Akhil":"CA","Aswin Kumar, Aarudhran":"TX","Afrakhteh, Ali":"CA"},"Naveen’s Dream Team":{"Gong, Daniel":"VA","Nash, Nicholas":"MD","Yang, Mohan":"VA","Vaddadi, Naveen":"VA","Yu, Ronald":"CA"},"Lonestar Boba":{"Sathish, Yashwanth":"TX","Joy, Neave":"TX"},"Super Smash Bros":{"Guo, Rei (mike)":"VA","Sun, Wade":"VA","Nasser, Moustapha":"NC","Moyer, Joshua":"PA","Santos, Alan":"FL"},"MDTTC 4":{"Salatov, Aj":"MD","Zhang, Aaron":"MD","Holtzblatt, Elijah":"DC"},"HI.TTA":{"Dinu Varghese":"TX","Zhou, Arthur":"CA","Joseph, Isabella":"TX","Raghuram, Vishruth":"TX"},"Philly Team 2":{"Qiang, Qiang":"PA","Tong, Fan":"PA","Feng, Jackie":"PA","Zhang, Zhongqi":"PA","Dong, Zhiyuan":"DE"},"PINGPOD CHEFS":{"Dalvi, Farhad":"NY","Hsu, Leo":"NY","Tsitoghdzyan, Tigran":"NY","Kogler, Maximilian":"NY"},"LYTTC - Double or Nothing":{"Liu, Max":"NJ","Pinninti, Avighn":"NJ","Yao, Melvin":"NJ"},"Smashing Success":{"Wang, Tianrong":"NY","Han, Leo":"NY","Tang, Feng":"NY","Fan, Huafeng":"NJ"},"Matchpoint TTC 2":{"Rangdal, Ishan":"NJ","Lodha, Riaan":"NJ"},"Hina's Hayata":{"Kang, Namgyu":"MI","Yao, Andy":"NY","Touton, Jean-augustin":"NY","Kim, Joseph":"NY","Liu, Joel":"NY"},"LYTTC-HiTTers 1":{"Chopra, Dhruv":"NJ","Ogunshola, Abolaji":"TX","Bardhan, Suman":"NJ","Hassan, Danyal":"NJ","Wuensch, Nicholas":"NJ"},"Boston TTC":{"Li, Zheng (Jackson)":"NH","Laronde, Roy":"GA","Sheng, Ben":"MA","Fomin, Dmitri":"MA"},"Team Cary":{"Hu, Dominic":"NC"},"Mile High TTA 2":{"De Guzman, Janek":"NE","Beniwal, Ahan":"WA","Chandra, Vivaan":"CO","Rao, Rishab":"CO"},"NJ Topspin 1":{"Ma, Evelyn":"NJ","Wang, Derek":"NJ","Feng, Daniel":"NJ"},"Austin Real Estate Advisors":{"Sule, Shreyas":"TX","Yin, Rath":"TX","Omen, Tommy":"TX","Mueller, Rick":"TX","Abraham, Lee":"TX"},"NYC Titans":{"Rabiu, Mukaila":"NY","Miyazaki, Sho":"NY","Lertruchtkul, Thanakorn":"NJ","Khan, Amir":"NJ"},"Leg First":{"He, Yiming":"TX","Song, Kai":"TX"},"4LOM":{"Li, Jiang":"VA","He, Harry":"AL","Li, Fangxing (fran)":"TN","Zhang, Kui":"MI"},"Virginia Overdogs":{"Dewan, Rohit":"VA","Sava, John":"VA","Ho, Quan":"VA","Potter, John":"VA","Park, Brian":"VA"},"Westchester Nets & Edges":{"Gasio Morales, Natalia":"FN","Aamer, Shehroze":"NY","Spesick, Tyler":"CA","Guido, Zack":"NY"},"PPG Gang":{"Lang, Lixin":"MD","Li, Zhuqing":"MD","Zheng, Kangmin":"MD","Sotero, Rey":"MD"},"EC TT":{"Xiao, Chris":"NC","Robertshaw, Gregg":"NC","Xue, Tom":"NC","Xiao, Jinpeng":"NC","Zhu, Xiaofeng (Frank)":"NC"},"Power Duo":{"Wang, Katie":"VA","Saadat, Seyed":"VA"},"OOP - Out of Practice":{"Fang, Andy":"NY","Lin, Xun":"MI","Leder, Levi":"NY","Zanko, Andrei":"NY"},"Paddle PALS":{"Taji, Alexandre":"MD","Shiogai, Nobuyuki":"CO","Paudyal, Bandhu":"PA","Hui, Tim":"PA"},"Mile High TTA 3":{"Chandra, Varin":"CO","Badrinarayanan, Sreysht":"CO"},"LYTTC - #BeastMode":{"Dong, Jayden":"NJ","Ng, Ryan":"NJ","Veerasikku, Rithik":"NJ"},"5C Rockets":{"Kanchanapelly, Radha Krushna M":"GA","Yu, Preston":"TX"},"NJTTC1":{"Zhang, Yihui":"NJ","Mei, Jason":"NJ","Barua, Rohit":"NJ"},"MDTTC 5":{"Strobach Lovon, Jurgen":"MD","Yang, Kevin":"MD"},"NYISC 2":{"Yu, Jacob":"NY","Chen, Aaron":"NY","Chiu, Evan":"NY","Liu, Xin":"NY"},"Planet Pong 1":{"Suen, Edmund":"NY","Medved, Jane":"NY","Heister, Matthew":"NY","He, Hai":"NY"},"MDTTC 6":{"Morse-achtenberg, Yonatan":"DC","Paudel, Akshan":"MD","Xiong, Jacob":"MD"},"Matchpoint TTC 3":{"Li, Aaron":"NJ","Sinha, Yug":"NJ","Avhad, Ronit":"NJ"},"Old Court Vampires":{"Jang, Bong":"MD","Yasinov, Grigoriy":"MD","Danilau, Maksim":"MD","Minkin, Ilia":"MA"},"ATTC Tornadoes":{"Rao, Arnav":"TX","Subbaiah, Lekha":"TX","Pavlicek, Clayton":"TX"},"theunderacheivers":{"Nie, George":"VA","Chen, Justin":"VA","Chen, Kevin":"VA","Gu, Hao":"VA"},"LYTTC - The Dream Team":{"Brito, Ricardo":"NJ","Gill, Jonathan":"CT","Dassarma, Devaditya":"PA","Kothapalli, Hemanth":"NJ"},"Lower Back Problems":{"Shah, Bhavesh":"NJ","Mahmudov, Bahrillo":"NY","Kanchi, Narender":"NJ","Fahimi, Nader":"NJ","Kolodkin, Max":"NJ"},"Lonestar Lions":{"Subbiah, Siva":"TX","Siva, Siddharth":"TX","Odinokov, Leonid":"TX","Lo, Morris":"TX"},"All Stars":{"Vangala, Raja Kumar":"WA","Vangala, Aahan":"WA","Gulabani, Aadi":"NC","Liu, Elvin":"NC"},"Danger Zone":{"Kakarala, Abhinav":"CA","Kodaty, Siddharth":"CA","Burch, Andrew":"VA"},"Empire Smashers":{"Cudjoe, Timothy":"NY","Lima, Leandro":"NY","Tran, Steven":"MA","Tan, Lisa":"NY"},"Boston TT Dragon":{"Kokkodu Balakrishna, Sanketh":"MA","Gao, Jane":"MA"},"Gold Coast TTC 2":{"Elmallah, Moataz":"NY","Chen, Jackson":"NY"},"North Texas Superstars":{"Aswin, Vedanth":"TX","Bhatia, Saheb":"TX","Muthukumar, Aswin":"IN","Dusad, Kanika":"TX"},"Just for Fun":{"Kang, Benjamin":"VA","Lapkoff, Charlie":"MD","Du, Xuan":"DC","Kang, Michelle":"VA","Caraviello, Daniel":"IN"},"Spintropnics":{"Dreano, Daniel":"NC","Liang, Xun":"GA","Zhan, Irving":"AL"},"Jericho Table Tennis 1":{"Tang, Yongyu":"NY","Tang, Tom":"NY","Gao, Lewis":"NY","Jiang, Jason":"NY"},"wavemen":{"Sako, Nylton":"NJ","Chin, Wayne Ming":"NY","Jain, Shaman":"NJ","Fong, Joe":"NJ"},"PowerPuff Girls":{"Chang, Natalie":"CA","Yang, Mia":"GA","Srinivasan, Shreya":"CA"},"Get Aced":{"Vasan, Arya":"NJ"},"MDTTC 7":{"Ku, Jeremy":"VA","Li, Ryan":"MD","Peng, Ellie":"VA"},"TT Flurry":{"Zhou, Alan":"MA","Chan, William":"MA","Berman, Andrew":"MA","Nguyen, Brenda K":"CO","Wen, Alina":"MA"},"TSA":{"Ram, Abivridh":"CA","Kodaty, Shriya":"CA","Balamurugan, Tanisha":"CA"},"CITTA-North Team":{"Vanaparthy, Anivritt":"NC","Jiang, Luca":"NC"},"Matchpoint TTC 4":{"Naumova, Anna":"NJ","Liu, Peter":"NJ","Mukherjee, Oishani":"NJ"},"Just TT":{"Hentschel, Felix":"MA","Saengdet, Willie":"NY"},"NJ Topspin 7":{"Ding, Lawrence":"NC","Xu, Shiyou":"NJ"},"Starblazers":{"Thaul, Aaron":"DC","Ramachandran, Sanjay":"VA","Kottaidurai, Kodi Bhaskar":"MD","Mercer, Derwin":"DC","Thomas, Marvin":"VA"},"Chaos in Motion":{"Brown, Craig":"VA","Adeleye, Ayomikun":"MD","Yap, Connie":"VA","Ellis, Isaac":"VA"},"LYTTC - Underdogs":{"Xin, Rina":"NY","Siddamsettiwar, Rayan":"NJ","Ahuja, Mayra":"NJ"},"AITTA DRAGON SPIRIT":{"Fu, Leon":"GA","Shen, Emilie":"GA","Yu, Devin":"GA"},"NYISC 4":{"Zhen, Derek":"NY","Wang, Zimu":"NY","Shao, Aiden":"NY"},"NJ Topspin 2":{"Zhang, Kevin":"NJ","Sarkar, Arinjoy":"NJ"},"Upper Back Problems":{"Xiong, Charles (ying)":"NY","Mohanty, Rags":"NJ","Zhitomirskiy, Dmitriy":"NY","Beckett, Christopher":"NJ"},"MDTTC 8":{"Meng, Michael":"MD","Jeng, Faith":"MD","Sharma, Aarush":"MD"},"Old Court Crew":{"Gray, Brian":"MD","Shah, Mohit":"MD","Willis, Reginald":"MD"},"Los Compadres de ACL":{"Shen, Brian":"NY","Farkas, Anderson":"NY","Paz-solano, Marco":"NY"},"Ping Pong Boys":{"Rane, Ashutosh":"AZ","Rane, Aarnav":"AZ"},"Pavón 1":{"Rojas, Genaris":"ME"},"MDTTC 15":{"Ghosh, Projesh":"VA","Wadkar, Sameer":"MD","Draper, Bill":"MD"},"Side Spinners":{"Chandrasekaran, Santosh":"NJ","Khazan, Cyril":"NY","Mekhaiel, Albert":"NY"},"CITTA-South Team":{"Gupta, Rhea":"NC","Ye, Lauren":"NC"},"AYTTOWestford":{"Nagarkar, Aatmaj":"MA","Vinayagam, Arunachalam":"MA","Vinayagam, Vishwanathan":"MA"},"Princeton Pong's Team 7":{"Wang, Nancy":"NY","Chen, Edward":"NJ","Wey, Michael":"NJ","Raguindin, Revan":"NJ","Jahama, Heba":"NJ"},"NYISC 3":{"Xiao, Rachel":"NY","Lu, Tiffany":"NY","Truong, Zoe":"NY"},"Smashadelphia":{"Pradhan, Dimosh":"DE","Mazumder, Shatadru":"PA"},"Lenlen":{"Wang, Owen":"NJ","Muller, Guillaume":"NJ","Wang, Shuo":"NJ","Pal, Hitansh":"NJ"},"Westchester Warriors":{"Litra, Alin":"CT","Shortz, Will":"NY","Nassar, Mohanned":"NY","Mhatre, Rasik":"CT"},"MDTTC 9":{"Aarav, Batra":"MD"},"Professional Casuals":{"Gangrade, Shubh":"NJ","Peng, Justin":"PA","Gagnon, Nikolas":"PA"},"PR Pong Tigers x BTT":{"Prabhu, Arjun":"PA"},"NJ Topspin 3":{"Xiao, Emma":"NJ","Kang, David":"NJ","Xu, Samuel":"NJ"},"JARRing":{"Adrian Guan":"MD","Sutisna, Raynaldo":"MD","Rith, Jayson":"MD","Lin, Ricky":"MD"},"Ping Pals":{"Rao, Rhea":"CO","Fowler, Patrick":"CO","Lakhani, Iman":"CO","Ramasubramanian, Badri":"CO"},"MAX smasher":{"Yu, Alex":"NJ","Liu, Ethan":"NJ","Wang, Matthew":"NJ"},"Ceiba Marlins Kids":{"Cintron, April":"FN","Medina, Carlos Esteban":"FN"},"AITTA Super-3":{"Garg, Aarav":"GA","Jain, Roshni":"GA","Zhang, Hadrian":"GA"},"Sigma Tigers":{"Choi, Jason":"VA","Vite, Karim":"VA","Ku, Kevin":"VA","Jin, Hantong":"MD"},"Matchpoint TTC 5":{"Luter, Adelaide":"MA","Liu, Samuel":"NJ","Sako, Ryuichi":"NJ"},"MLTT BALLBOYS":{"Chopra, Vandita":"NJ","Zhong, Hua":"NJ"},"Gold Coast TTC 3":{"Hu, Joseph":"NY","Huang, Lucas":"NY"},"TOP Spin NC":{"Chen, Steven":"VA","Thulluru, Sumukh":"NC","Luo, Jeffrey":"NC"},"Boston TT Stars":{"Sethi, Varun":"MA","Tao, Jonathan":"MA","Coombs, William":"MA","Arun, Ruhaan":"MA"},"NJTTC8":{"Wong, Grace":"NJ","Christensen, Viggo":"VA"},"Lonestar Warriors":{"Sekar, Sathish":"TX"},"LYTTC - You're Cooked":{"Mohanty, Aryan":"NJ","Zhang, Victoria":"NJ"},"NYISC 5":{"Wang, Ziyu":"NY","Chen, Adele":"NY","Hu, Yuhan":"NY"},"NJ Topspin 4":{"Chang, Felix":"NJ","Liu, Ethan":"NJ","Shobin, Joshua":"NJ"},"smy":{"Zhang, Xiaohui":"AZ","Schreiner, Thomas":"MD","Kaup, Paul":"MD"},"Matchpoint TTC 7":{"Mishra, Suhaan":"NJ","Zhang, Edward":"NJ"},"SATTA":{"Moawad, Rafik":"NY","Hanna, Michael":"NY","Hanna, Adel":"NY","Ibrahim, Ayman":"NY"},"MDTTC 10":{"Sun, Alec":"MD","Ku, Joey":"MD"},"Cowboys":{"Rosales, Justin":"NJ","Hoover, Robert":"NJ","Yoo, David":"NJ"},"OTTA 6":{"Yan, Jace":"NY","Ye, Gavin":"NY"},"DC TT":{"Rodriguez Gomez, Oscar":"MO","Gehrkin, Jonathan":"MD","Dancis, Barry":"MD","Chau, Kevin":"VA","Singer, Paul":"DC"},"AOM":{"Lee, Chris":"VA","Ning, Alvin":"GA","Huang, Jinghui":"NJ"},"NJTTC2":{"Churi, Aaric":"NJ","Wang, Songyang":"NJ","Wei, Owen":"NJ"},"Planet Pong 2":{"Duan, Daniel":"NJ","Herrell, Jose":"NY","He, Ling":"NY"},"MDTTC 11":{"Lin, Kate":"MD"},"HCTT 2":{"Wu, Jeffrey":"MD","Zhang, Ethan":"MD","Zhou, Brandon":"MD"},"NJ Topspin 5":{"Liu, Maxwell":"NJ","Yan, Michelle":"NJ","Shobin, Johan":"NJ"},"CITTA-East Team":{"Cai, Ryan":"NC","Liu, Hong":"NC","Jiang, Rico":"NC","Liu, Siyuan":"NC"},"OTTA 1":{"Chia, Victor":"NY","Zhuo, Leo J":"NY","Sha, Lucas":"NY"},"Drive United":{"Wu, Juphie":"NC","Devullapally, Mehr":"NC","Chou, Eric":"NC","Zou, Marina":"NC"},"LYTTC - All Stars":{"Liu, Kevin":"NJ","Kozac, Ethan":"NY"},"OTTA 2":{"Lin, Daniel":"NY","Wang, Doris":"NY"},"Mastiff TTC":{"Sang, Angela":"MA","Popescu, Matthew":"MA"},"Meadow Athletes":{"Daneshvar, Haamoon":"NY","Gopikrishna, Gowri":"NY","Sambur, Nathan":"NJ"},"HCTT 1":{"Mei, Gordon":"MD","Su, Sophie":"MD","Tao, Jeremy":"MD"},"Lonestar Lightning":{"Siva, Shakthi":"TX","Chang, Phoebe":"TX"},"Jericho Table Tennis 2":{"Zhong, Henry":"NY","Zhang, Leon":"MA","Xuan, Benedict":"NY"},"Matchpoint TTC 6":{"Su, Cheng":"NJ","Li, Enya":"NJ","Li, Angela":"NJ"},"NJ Topspin 6":{"Jiang, Mason":"NJ","Yan, Yan":"NJ"},"AITTA 4":{"Wang, Ivan":"GA","Cai, Leo":"GA","Cai, Clair":"GA"},"OTTA 3":{"Chen, Tony":"NY","Chen, Tommy":"NY","Chen, Nikki":"NY"},"NJTTC4":{"Zeng, Xiantong":"NJ","Zhao, Kevin":"NJ","Zeng, Zihang":"NJ"},"NJTTC3":{"Yao, Eddie":"NJ"},"Matchpoint TTC 8":{"Wang, Valerie":"NJ","Zhang, Alexander":"NJ"},"CITTA-West Team":{"Sagar, Agastya":"NC"},"MDTTC Smash 5":{"Chekuri, Rithwik":"MD","Hoople, JB":"MD"},"LYTTC - Minions":{"Kasichayanula, Srivatsa":"NJ"},"Gold Coast TTC 4":{"Elmallah, Adam":"NY"},"OTTA 4":{"Yang, Michael":"NY","Dai, Ethan":"NY"},"NJ Topspin 8":{"Chen, Bohan":"NJ","Chen, Bowen":"NJ","Shi, Shawn":"NJ"},"Dragon Z":{"Zhao, Andrew":"PA","Edward Shi":"PA","Liu, Wilson":"PA","Sun, Easton":"PA","Zhang, Aileen":"PA"},"NJ Topspin 9":{"Li, Ryan":"NJ","Zhang, Ethan":"NJ"},"NJTTC6":{"Li, Rouyi":"NJ","Zhang, Aiden":"NJ"},"Matchpoint TTC 10":{"Sun, Harlan":"NJ"},"OTTA 5":{"Ning, Julie":"NY","Dong, Daniel":"NY"},"MDTTC-The Mini Pros":{"Wang, Charlotte":"MD"},"NJ Topspin 10":{"Hao, Albert":"NJ","Du, Kai":"NJ","Hao, Isaac":"NJ"},"NJTTC5":{"Lin, Ryan":"NJ","Zhong, Muxin":"NJ"},"NJ Topspin 12":{"Liu, Myles":"NJ"}};
+
+  const directSeeds = [
+    {seed:1,name:'MLTT 1',rating:2753,division:'1',group:'1',members:[['Olah, Benedek',2775],['Kasahara, Hiromitsu',2763],['Kanamitsu, Koyo',2721],['Chen, Ping Cang',2395],['Kang, Roger',2002]]},
+    {seed:2,name:'Team Gewo',rating:2496,division:'1',group:'2',members:[['Pech, Seth',2521],['Averin, Alex',2505],['Iwasaki, Kim',2461]]},
+    {seed:3,name:'LYTTC - Banana Boys !',rating:2482,division:'1',group:'3',members:[['Vila, Isaac',2559],['Jain, Arnav',2445],['Shah, Yashraj',2441],['Doyle, Kevin',2378]]},
+    {seed:4,name:'Westford Table Tennis Club',rating:2459,division:'1',group:'4',members:[['Gandhi, Krish',2519],['Jha, Aryan',2454],['Lee, Connor',2403]]}
+  ];
+  const preliminaryRosterTeams = Object.values(preliminaryGroups).flatMap(group => group.teams);
+  directSeeds.forEach(seed => {
+    seed.members = seed.members || preliminaryRosterTeams.find(team => team.name === seed.name)?.members || [];
+  });
+  const directSeedNames = new Set(directSeeds.map(team => team.name));
+  Object.values(preliminaryGroups).forEach(group => {
+    group.teams = group.teams.filter(team => !directSeedNames.has(team.name));
+  });
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  }
+
+  let preliminaryMoveUndo = null;
+  let preliminaryMode = 'compact';
+
+  function stateConflictsForGroup(group) {
+    const teamsByState = new Map();
+    const conflicts = new Map(group.teams.map(team => [team.name, []]));
+    group.teams.forEach(team => {
+      const states = new Set(Object.values(playerStatesByTeam[team.name] || {}));
+      states.forEach(state => {
+        if (!teamsByState.has(state)) teamsByState.set(state, []);
+        teamsByState.get(state).push(team.name);
+      });
+    });
+    teamsByState.forEach((teamNames, state) => {
+      const distinctTeams = [...new Set(teamNames)];
+      if (distinctTeams.length < 2) return;
+      distinctTeams.forEach(teamName => {
+        const otherTeams = distinctTeams.filter(other => other !== teamName);
+        conflicts.get(teamName).push({state, otherTeams});
+      });
+    });
+    return conflicts;
+  }
+
+  function teamStateLabel(team) {
+    return [...new Set(Object.values(playerStatesByTeam[team.name] || {}))].sort().join(', ');
+  }
+
+  function movePreliminaryTeam(fromGroup, fromIndex, toGroup) {
+    if (fromGroup === toGroup) return;
+    const sourceTeams = preliminaryGroups[fromGroup]?.teams;
+    const destinationTeams = preliminaryGroups[toGroup]?.teams;
+    if (!sourceTeams || !destinationTeams || !sourceTeams[fromIndex] || !destinationTeams[fromIndex]) return;
+    preliminaryMoveUndo = Object.fromEntries(Object.entries(preliminaryGroups).map(([number, data]) => [number, [...data.teams]]));
+    [sourceTeams[fromIndex], destinationTeams[fromIndex]] = [destinationTeams[fromIndex], sourceTeams[fromIndex]];
+    renderPreliminary();
+    document.getElementById('undo-preliminary-move').disabled = false;
+  }
+
+  document.getElementById('undo-preliminary-move').addEventListener('click', () => {
+    if (!preliminaryMoveUndo) return;
+    Object.entries(preliminaryMoveUndo).forEach(([number, teams]) => { preliminaryGroups[number].teams = teams; });
+    preliminaryMoveUndo = null;
+    document.getElementById('undo-preliminary-move').disabled = true;
+    renderPreliminary();
+  });
+
+  function makeGroupTable(groupNumber, group, view = 'round-robin') {
+    const section = document.createElement('article');
+    section.className = 'group-card';
+    section.dataset.group = groupNumber;
+    const isPreliminary = view === 'compact' || view === 'expanded';
+    const showNeighbors = view === 'expanded';
+    const stateConflicts = view === 'compact' ? stateConflictsForGroup(group) : new Map();
+    const rows = group.teams.map((team, index) => {
+      const escapedName = escapeHtml(team.name);
+      if (view === 'round-robin') return `<tr><td class="team-rating">${team.rating.toLocaleString()}</td><td class="team-name" title="${escapedName}">${escapedName}</td></tr>`;
+      const members = team.members || [];
+      const rosterId = `members-${groupNumber}-${index + 1}`;
+      const rosterRows = members.map(member => {
+        const state = playerStatesByTeam[team.name]?.[member[0]] || '—';
+        return `<div class="member-popup-row"><span class="member-popup-rating">${Number(member[1]).toLocaleString()}</span><span class="member-popup-name" title="${escapeHtml(member[0])}">${escapeHtml(member[0])}</span><span class="member-popup-state">${escapeHtml(state)}</span></div>`;
+      }).join('');
+      const memberCell = view === 'compact'
+        ? `<td class="member-column"><button type="button" class="member-trigger preliminary-member-trigger" data-tooltip-id="${rosterId}" aria-label="Show ${escapedName} team members" aria-describedby="${rosterId}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="6" r="3"></circle><circle cx="14" cy="7" r="2.5"></circle><path d="M1.5 17v-1.4a5.5 5.5 0 0 1 11 0V17zm11.3-6.9a4.6 4.6 0 0 1 5.7 4.4V17h-4.4v-1.4a7 7 0 0 0-1.3-4.1z"></path></svg></button></td>`
+        : '';
+      if (view === 'compact') {
+        document.getElementById('roster-popup-layer').insertAdjacentHTML('beforeend', `<div class="member-popup roster-overlay-tooltip" id="${rosterId}" role="tooltip"><span class="member-popup-title">${escapedName}</span>${rosterRows}</div>`);
+      }
+      const conflicts = stateConflicts.get(team.name) || [];
+      const conflictLabel = conflicts.length
+        ? `Shares player state${conflicts.length > 1 ? 's' : ''} with ${conflicts.map(item => `${item.otherTeams.join(', ')} (${item.state})`).join('; ')}`
+        : 'No shared player state detected in this group';
+      const conflictClass = conflicts.length ? 'state-conflict-marker conflict' : 'state-conflict-marker';
+      const conflictMarker = `<td class="conflict-column"><span class="${conflictClass}" role="img" tabindex="0" title="${escapeHtml(conflictLabel)}" aria-label="${escapeHtml(conflictLabel)}"></span></td>`;
+      const stateLabel = teamStateLabel(team);
+      const teamDisplay = stateLabel ? `${team.name} - ${stateLabel}` : team.name;
+      const teamCell = isPreliminary
+        ? `<td class="team-name team-name-cell" title="${escapeHtml(teamDisplay)}"><div class="preliminary-team-name">${escapedName}</div><div class="preliminary-team-states">${escapeHtml(stateLabel || 'State unavailable')}</div></td>`
+        : `<td class="team-name team-name-cell" title="${escapeHtml(teamDisplay)}">${escapeHtml(teamDisplay)}</td>`;
+      const baseCells = view === 'compact'
+        ? `<td class="seed-number">${index + 1}</td><td class="team-rating">${team.rating.toLocaleString()}</td>${teamCell}${memberCell}${conflictMarker}`
+        : showNeighbors
+          ? `<td class="seed-number">${index + 1}</td><td class="team-rating">${team.rating.toLocaleString()}</td>${teamCell}`
+          : '';
+      const opponentAtOffset = offset => group.teams[index + offset];
+      const neighbors = [2, 1, -1, -2].map(offset => {
+        const opponent = opponentAtOffset(offset);
+        return opponent
+          ? `<td class="neighbor-name" title="${escapeHtml(opponent.name)}">${escapeHtml(opponent.name)}</td>`
+          : '<td class="neighbor-empty">—</td>';
+      }).join('');
+      return `<tr class="${isPreliminary ? 'prelim-team-row' : ''}" ${isPreliminary ? `draggable="true" data-from-group="${groupNumber}" data-team-index="${index}"` : ''}>${baseCells}${showNeighbors ? neighbors : ''}</tr>`;
+    }).join('');
+    const header = view === 'compact'
+      ? '<thead><tr><th class="seed-number">Seed</th><th class="team-rating">Rating</th><th class="team-name-cell">Team</th><th class="member-column"></th><th class="conflict-column">Conflict</th></tr></thead>'
+      : showNeighbors
+      ? '<thead><tr><th rowspan="2" class="seed-number">Seed</th><th rowspan="2" class="team-rating">Rating</th><th rowspan="2" class="team-name-cell">Team</th><th colspan="4">Neighbor teams</th></tr><tr><th>2 below</th><th>1 below</th><th>1 above</th><th>2 above</th></tr></thead>'
+      : '';
+    section.classList.toggle('preliminary-group', isPreliminary);
+    section.classList.toggle('compact-preliminary', view === 'compact');
+    const columns = view === 'compact'
+      ? '<colgroup><col style="width:32px"><col style="width:44px"><col><col style="width:30px"><col style="width:44px"></colgroup>'
+      : showNeighbors
+      ? '<colgroup><col style="width:34px"><col style="width:56px"><col style="width:25%"><col><col><col><col></colgroup>'
+      : '';
+    section.innerHTML = `<h2>Group ${groupNumber}</h2><table>${columns}${header}<tbody>${rows}</tbody></table>`;
+    if (isPreliminary) {
+      section.querySelectorAll('.prelim-team-row').forEach(row => {
+        row.addEventListener('dragstart', event => {
+          row.classList.add('dragging');
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', JSON.stringify({group: row.dataset.fromGroup, index: Number(row.dataset.teamIndex)}));
+        });
+        row.addEventListener('dragend', () => row.classList.remove('dragging'));
+      });
+      section.addEventListener('dragover', event => { event.preventDefault(); section.classList.add('drag-over'); });
+      section.addEventListener('dragleave', event => { if (!section.contains(event.relatedTarget)) section.classList.remove('drag-over'); });
+      section.addEventListener('drop', event => {
+        event.preventDefault();
+        section.classList.remove('drag-over');
+        try {
+          const payload = JSON.parse(event.dataTransfer.getData('text/plain'));
+          movePreliminaryTeam(payload.group, payload.index, String(groupNumber));
+        } catch (_) { /* Ignore non-team drops in this prototype. */ }
+      });
+    }
+    return section;
+  }
+
+  function renderPreliminary() {
+    groupTables.replaceChildren();
+    const rosterPopupLayer = document.getElementById('roster-popup-layer');
+    rosterPopupLayer.replaceChildren();
+    if (preliminaryMode === 'direct-seeds') {
+      groupTables.className = 'direct-seeds-panel';
+      groupTables.setAttribute('aria-label', 'Teams seeded directly into Round Robin');
+      const tooltips = [];
+      const rows = directSeeds.map((team, index) => {
+        const escapedName = escapeHtml(team.name);
+        const stateLabel = teamStateLabel(team);
+        const rosterId = `direct-seed-members-${index + 1}`;
+        const rosterRows = team.members.map(member => {
+          const state = playerStatesByTeam[team.name]?.[member[0]] || '—';
+          return `<div class="member-popup-row"><span class="member-popup-rating">${Number(member[1]).toLocaleString()}</span><span class="member-popup-name" title="${escapeHtml(member[0])}">${escapeHtml(member[0])}</span><span class="member-popup-state">${escapeHtml(state)}</span></div>`;
+        }).join('');
+        const memberCell = `<td class="member-column"><button type="button" class="member-trigger direct-seed-member-trigger" data-tooltip-id="${rosterId}" aria-label="Show ${escapedName} team members" aria-describedby="${rosterId}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="6" r="3"></circle><circle cx="14" cy="7" r="2.5"></circle><path d="M1.5 17v-1.4a5.5 5.5 0 0 1 11 0V17zm11.3-6.9a4.6 4.6 0 0 1 5.7 4.4V17h-4.4v-1.4a7 7 0 0 0-1.3-4.1z"></path></svg></button></td>`;
+        tooltips.push(`<div class="member-popup roster-overlay-tooltip" id="${rosterId}" role="tooltip"><span class="member-popup-title">${escapedName}</span>${rosterRows}</div>`);
+        const teamDisplay = stateLabel ? `${team.name} - ${stateLabel}` : `${team.name} - State unavailable`;
+        const teamCell = `<td class="team-name team-name-cell" title="${escapeHtml(teamDisplay)}"><div class="preliminary-team-name">${escapedName}</div><div class="preliminary-team-states">${escapeHtml(stateLabel || 'State unavailable')}</div></td>`;
+        return `<tr><td class="seed-number">${team.seed}</td><td class="team-rating">${team.rating.toLocaleString()}</td>${teamCell}${memberCell}<td class="placement-column" title="Round Robin Division ${escapeHtml(team.division)}, Group ${escapeHtml(team.group)}">Division ${escapeHtml(team.division)},<br>Group ${escapeHtml(team.group)}</td></tr>`;
+      }).join('');
+      groupTables.innerHTML = `<section class="group-card direct-seeds-card"><table><colgroup><col style="width:32px"><col style="width:44px"><col style="width:128px"><col style="width:30px"><col style="width:88px"></colgroup><thead><tr><th class="seed-number">Seed</th><th class="team-rating">Rating</th><th class="team-name-cell">Team</th><th></th><th class="placement-column">Seeded into</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+      rosterPopupLayer.innerHTML = tooltips.join('');
+      bindRosterTooltips(groupTables, '.direct-seed-member-trigger');
+      return;
+    }
+    groupTables.className = `preliminary-grid ${preliminaryMode === 'expanded' ? 'expanded' : ''}`;
+    groupTables.setAttribute('aria-label', 'Preliminary groups');
+    const view = preliminaryMode === 'expanded' ? 'expanded' : 'compact';
+    Object.entries(preliminaryGroups).forEach(([groupNumber, group]) => groupTables.appendChild(makeGroupTable(groupNumber, group, view)));
+    if (view === 'compact') bindRosterTooltips(groupTables, '.preliminary-member-trigger');
+  }
+
+  function bindRosterTooltips(container, selector) {
+    container.querySelectorAll(selector).forEach(button => {
+      const tooltip = document.getElementById(button.dataset.tooltipId);
+      const showTooltip = () => {
+        tooltip.classList.add('visible');
+        const triggerRect = button.getBoundingClientRect();
+        const popupRect = tooltip.getBoundingClientRect();
+        const left = triggerRect.right + popupRect.width + 12 <= window.innerWidth
+          ? triggerRect.right + 8
+          : Math.max(8, triggerRect.left - popupRect.width - 8);
+        const top = Math.max(8, Math.min(triggerRect.top, window.innerHeight - popupRect.height - 8));
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+      };
+      const hideTooltip = () => tooltip.classList.remove('visible');
+      button.addEventListener('mouseenter', showTooltip);
+      button.addEventListener('mouseleave', hideTooltip);
+      button.addEventListener('focus', showTooltip);
+      button.addEventListener('blur', hideTooltip);
+    });
+  }
+
+  function renderRoundRobin() {
+    groupTables.className = 'division-list';
+    groupTables.setAttribute('aria-label', 'Round Robin divisions and groups');
+    groupTables.replaceChildren();
+    Object.entries(roundRobinDivisions).forEach(([divisionNumber, division]) => {
+      const divisionSection = document.createElement('details');
+      divisionSection.className = 'division-section';
+      const strip = document.createElement('summary');
+      strip.className = 'division-strip';
+      strip.textContent = `Division ${divisionNumber}`;
+      const divisionContent = document.createElement('div');
+      divisionContent.className = 'division-content';
+      const groupsGrid = document.createElement('div');
+      groupsGrid.className = 'groups-grid';
+      Object.entries(division.groups).forEach(([groupNumber, group]) => groupsGrid.appendChild(makeGroupTable(groupNumber, group, 'round-robin')));
+      divisionContent.appendChild(groupsGrid);
+      divisionSection.append(strip, divisionContent);
+      groupTables.appendChild(divisionSection);
+    });
+    const divisionAccordions = [...groupTables.querySelectorAll('.division-section')];
+    divisionAccordions.forEach(accordion => accordion.addEventListener('toggle', () => {
+      if (accordion.open) divisionAccordions.forEach(other => { if (other !== accordion) other.open = false; });
+    }));
+  }
+
+  function teamAtPlace(group, place) {
+    return group.teams.find(team => team.place === place);
+  }
+
+  function playoffTeam(team, seed) {
+    return {name:team.name, rating:team.rating, seed};
+  }
+
+  function teamSlot(team) {
+    if (!team || team.rating === undefined) return `<div class="bracket-team tbd"><span class="bracket-seed">-</span><span class="bracket-name">${team ? team.name : 'TBD'}</span></div>`;
+    return `<div class="bracket-team"><span class="bracket-seed">${team.seed}</span><span class="bracket-rating">${team.rating.toLocaleString()}</span><span class="bracket-name">${team.name}</span></div>`;
+  }
+
+  function bracketMatch(teamA, teamB) {
+    return `<article class="bracket-match">${teamSlot(teamA)}${teamSlot(teamB)}</article>`;
+  }
+
+  function divisionBracketMarkup(divisionNumber) {
+    const division = roundRobinDivisions[divisionNumber];
+    const groups = division.groups;
+    let boardColumns;
+    if (divisionNumber === '1') {
+      const g1 = groups['1'], g2 = groups['2'], g3 = groups['3'], g4 = groups['4'];
+      const seeded = {
+        g1w:playoffTeam(teamAtPlace(g1, 1), 1), g2w:playoffTeam(teamAtPlace(g2, 1), 2),
+        g3w:playoffTeam(teamAtPlace(g3, 1), 3), g4w:playoffTeam(teamAtPlace(g4, 1), 4),
+        g3r:playoffTeam(teamAtPlace(g3, 2), 5), g2r:playoffTeam(teamAtPlace(g2, 2), 6),
+        g1r:playoffTeam(teamAtPlace(g1, 2), 7), g4r:playoffTeam(teamAtPlace(g4, 2), 8)
+      };
+      boardColumns = `
+        <section class="bracket-round"><div class="bracket-matches">
+          ${bracketMatch(seeded.g1w, seeded.g4r)}${bracketMatch(seeded.g4w, seeded.g3r)}${bracketMatch(seeded.g3w, seeded.g2r)}${bracketMatch(seeded.g2w, seeded.g1r)}
+        </div></section>
+        <section class="bracket-round"><div class="bracket-matches">
+          ${bracketMatch({name:'Winner QF 1'}, {name:'Winner QF 2'})}${bracketMatch({name:'Winner QF 3'}, {name:'Winner QF 4'})}
+        </div></section>
+        <section class="bracket-round"><div class="bracket-matches">
+          ${bracketMatch({name:'Winner SF 1'}, {name:'Winner SF 2'})}
+        </div></section>`;
+    } else {
+      const g1 = groups['1'], g2 = groups['2'];
+      const g1w = playoffTeam(teamAtPlace(g1, 1), 1), g2w = playoffTeam(teamAtPlace(g2, 1), 2);
+      const g1r = playoffTeam(teamAtPlace(g1, 2), 3), g2r = playoffTeam(teamAtPlace(g2, 2), 4);
+      boardColumns = `
+        <section class="bracket-round empty"><div class="bracket-matches"></div></section>
+        <section class="bracket-round"><div class="bracket-matches">
+          ${bracketMatch(g1w, g2r)}${bracketMatch(g2w, g1r)}
+        </div></section>
+        <section class="bracket-round"><div class="bracket-matches">
+          ${bracketMatch({name:'Winner SF 1'}, {name:'Winner SF 2'})}
+        </div></section>`;
+    }
+    return `<details class="se-division"><summary class="se-division-strip">Division ${divisionNumber}</summary><div class="se-division-content"><div class="bracket-board">${boardColumns}</div></div></details>`;
+  }
+
+  function renderSingleElimination() {
+    singleEliminationBrackets.replaceChildren();
+    Object.keys(roundRobinDivisions)
+      .filter(divisionNumber => divisionNumber !== '13')
+      .forEach(divisionNumber => singleEliminationBrackets.insertAdjacentHTML('beforeend', divisionBracketMarkup(divisionNumber)));
+    singleEliminationBrackets.insertAdjacentHTML('beforeend', '<details class="se-division"><summary class="se-division-strip">Division 13</summary><div class="se-division-content"><p class="se-no-bracket">No Single Elimination bracket in the 2025 tournament format.</p></div></details>');
+    const divisionAccordions = [...singleEliminationBrackets.querySelectorAll('.se-division')];
+    divisionAccordions.forEach(accordion => accordion.addEventListener('toggle', () => {
+      if (accordion.open) divisionAccordions.forEach(other => { if (other !== accordion) other.open = false; });
+    }));
+  }
+
+  function showRound(name) {
+    document.getElementById('roster-popup-layer').replaceChildren();
+    roundTabs.forEach(tab => {
+      const active = tab.dataset.round === name;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+    groupTables.hidden = name === 'single-elimination';
+    document.getElementById('preliminary-modes').hidden = name !== 'preliminary';
+    document.getElementById('preliminary-drag-hint').hidden = name !== 'preliminary' || preliminaryMode === 'direct-seeds';
+    singleEliminationView.hidden = name !== 'single-elimination';
+    if (name === 'round-robin') renderRoundRobin();
+    else if (name === 'single-elimination') renderSingleElimination();
+    else renderPreliminary();
+  }
+
+  roundTabs.forEach(tab => tab.addEventListener('click', () => showRound(tab.dataset.round)));
+  document.querySelectorAll('.mode-button').forEach(button => button.addEventListener('click', () => {
+    preliminaryMode = button.dataset.mode;
+    document.querySelectorAll('.mode-button').forEach(modeButton => {
+      const active = modeButton === button;
+      modeButton.classList.toggle('active', active);
+      modeButton.setAttribute('aria-pressed', String(active));
+    });
+    document.getElementById('preliminary-drag-hint').hidden = preliminaryMode === 'direct-seeds';
+    renderPreliminary();
+  }));
+  renderPreliminary();
+</script>
+</body>
+</html>

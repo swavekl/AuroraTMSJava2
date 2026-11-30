@@ -160,6 +160,39 @@ The player's other event entries change only as part of a separate event/tournam
 Implement acceptance and withdrawal as member-scoped `TeamService` operations, not by submitting the full roster from
 the Team Builder or invitation screen. Verify that the authenticated player is acting on their own membership and do
 not overwrite another member's pending roster state or cart ID.
+## Team Builder rating eligibility
+
+Use the event-configured Team Eligibility Checker to validate the roster when a captain creates a team,
+accepts/adds a member, edits the roster, or confirms team registration. The checker type is either **Combined Rating
+Upper Bound** or **JOOLA Qualification**, or disabled when the event has no team rating eligibility rule. Validation is
+server-side and applies to the projected
+committed roster for the cart. Pending unaccepted invitations are not active roster members; accepted pending additions
+are included in the roster that the cart would commit. Do not trust the client-calculated team rating as the eligibility
+decision.
+
+Each division-specific team event has its own event-level eligibility checker and limit. For example, teams enter the
+**U3000 Teams** event; they do not choose a separate registration division. Show the event's configured combined-rating
+calculation, rating date, limit, and the team's calculated value. For a U3000 ceiling, exactly 3,000 qualifies and a
+value above 3,000 does not, using the event's configured Team Rating Calculation.
+
+Team Rating Calculation and Team Eligibility Checker are separate event settings. The rating calculation options are
+Average of All Players, Sum of top 3 players, Sum of top 2 players, and JOOLA algorithm. Choosing JOOLA algorithm
+calculates JOOLA qualifying/seeding values and uses the seeding value as the event team rating; it does not select the
+JOOLA eligibility checker. The checker independently selects None, Combined Rating Upper Bound, or JOOLA Qualification.
+
+Show checker-specific values: for **Combined Rating Upper Bound**, the event's combined rating and maximum; for
+**JOOLA Qualification**, the qualifying rating, highest qualifying-date player rating, spread cap, and seeding rating.
+Show an **Eligible**, **Ineligible**, or **Not yet evaluable** state. Keep qualifying and seeding ratings distinct.
+Label provisional values until their configured snapshot date passes. When the checker fails or required rating inputs
+are missing, explain the reason and allow roster correction before registration freeze. The server must prevent
+confirmation of an invalid roster unless an authorized, audited tournament-committee override applies.
+
+Re-evaluate confirmed teams after nightly ratings updates for as long as their tournaments remain future events. If a
+team becomes ineligible, direct the captain to Team Builder while registration is open. Once the roster is frozen,
+show the status read-only and direct corrections to the tournament director. The shared rating formulas, cutoff-date
+handling, nightly check, recipients, and duplicate-notice behavior are defined in the
+[Ratings Eligibility Rechecks and Notifications SDD](../../ratings-eligibility-notifications/ratings-eligibility-notifications-sdd.md).
+
 ## Existing registration flow
 
 ### Client behavior

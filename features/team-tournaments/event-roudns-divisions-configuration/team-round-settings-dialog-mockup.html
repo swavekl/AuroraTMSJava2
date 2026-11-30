@@ -9,23 +9,22 @@
     * { box-sizing:border-box; }
     body { margin:0; min-width:800px; color:var(--ink); background:#e9e7ec; }
     .backdrop { min-height:100vh; display:grid; place-items:center; padding:28px; background:#17131f55; }
-    .dialog { width:760px; border-radius:8px; background:#fff; box-shadow:0 12px 36px #0004; overflow:hidden; }
+    .dialog { width:710px; border-radius:8px; background:#fff; box-shadow:0 12px 36px #0004; overflow:hidden; }
     .title { margin:0; padding:22px 26px; border-bottom:1px solid var(--line); font-size:21px; font-weight:600; }
     main { padding:24px 26px 30px; }
     .meta-row { display:grid; gap:18px; }
-    .meta-row.identity { grid-template-columns:.8fr 1.2fr; }
-    .meta-row.schedule { grid-template-columns:1fr 1fr 1.25fr; }
+    .meta-row.identity { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .meta-row.schedule { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .meta-row.pairing { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+    .meta-row.identity .field:last-child { grid-column:2 / span 2; }
+    .meta-row.pairing .field.format { grid-column:1 / span 2; }
+    .pairing-spots select:disabled { color:#777; background:#f3f2f5; cursor:not-allowed; }
     .field { min-width:0; margin-bottom:20px; }
     label,.field-label { display:block; margin-bottom:6px; color:#56525e; font-size:13px; font-weight:500; }
     input,select { width:100%; min-height:42px; padding:8px 11px; border:1px solid #cfcbd5; border-radius:4px; color:var(--ink); background:#fff; font:inherit; font-size:14px; }
     .hint { margin:7px 0 0; color:var(--muted); font-size:12px; line-height:1.4; }
-    .type-label { margin:18px 0 9px; color:#77737d; font-size:12px; }
-    .type-group { display:flex; overflow:hidden; border:1px solid #d4d0da; border-radius:5px; }
-    .type { flex:1; min-height:50px; border:0; border-right:1px solid #e4e1e9; color:#34313a; background:white; font:inherit; }
-    .type:last-child { border-right:0; }
-    .type.selected { background:#dedede; }
-    .check { visibility:hidden; margin-right:8px; font-weight:700; }
-    .selected .check { visibility:visible; }
+    .field.format { margin-bottom:14px; }
+    .field.format select { min-height:46px; }
     footer { display:flex; justify-content:space-between; padding:14px 26px; border-top:1px solid #e8e5eb; }
     button { min-height:38px; padding:0 16px; border:1px solid #d1cdd8; border-radius:5px; color:var(--ink); background:white; font:inherit; font-weight:600; }
     .primary { border-color:var(--purple); color:white; background:var(--purple); }
@@ -43,17 +42,50 @@
       <div class="field"><label for="round-time">Round Start Time</label><select id="round-time"><option>8:00 AM</option><option selected>9:00 AM</option><option>11:30 AM</option></select></div>
       <div class="field"><label for="round-end-day">End Day</label><select id="round-end-day"><option>Saturday</option><option selected>Sunday</option></select><p class="hint">Inclusive last day</p></div>
     </div>
-    <div class="type-label">Round Type</div>
-    <div class="type-group" role="radiogroup" aria-label="Round type">
-      <button class="type" type="button" role="radio" aria-checked="false"><span class="check">&#10003;</span>One Down</button>
-      <button class="type" type="button" role="radio" aria-checked="false"><span class="check">&#10003;</span>One Up</button>
-      <button class="type selected" type="button" role="radio" aria-checked="true"><span class="check">&#10003;</span>Round Robin</button>
-      <button class="type" type="button" role="radio" aria-checked="false"><span class="check">&#10003;</span>Single Elimination</button>
+    <div class="meta-row pairing">
+      <div class="field format"><label for="round-format">Round Format</label><select id="round-format" aria-describedby="format-help">
+        <option value="CROSSOVER_UP">Crossover Up</option>
+        <option value="CROSSOVER_DOWN">Crossover Down</option>
+        <option value="CROSSOVER_UP_AND_DOWN">Crossover Up and Down</option>
+        <option value="NEIGHBORING_SEEDS_BELOW">Neighboring Seeds Below</option>
+        <option value="NEIGHBORING_SEEDS_ABOVE">Neighboring Seeds Above</option>
+        <option value="NEIGHBORING_SEEDS_BELOW_AND_ABOVE">Neighboring Seeds Below and Above</option>
+        <option value="ROUND_ROBIN" selected>Round Robin</option>
+        <option value="SINGLE_ELIMINATION">Single Elimination</option>
+      </select><p class="hint" id="format-help">Full round robin within the configured division groups.</p></div>
+      <div class="field pairing-spots"><label for="pairing-spots">Spots per direction</label><select id="pairing-spots"><option value="1" selected>1</option><option value="2">2</option></select><p class="hint" id="pairing-spots-help">Select a crossover or Neighboring Seeds format to enable this control.</p></div>
     </div>
   </main>
   <footer><button type="button">Cancel</button><button class="primary" type="button">Save</button></footer>
 </section></div>
 <script>
+  const roundFormat = document.getElementById('round-format');
+  const formatHelp = document.getElementById('format-help');
+  const pairingSpots = document.getElementById('pairing-spots');
+  const pairingSpotsHelp = document.getElementById('pairing-spots-help');
+  const formatDescriptions = {
+    CROSSOVER_UP: 'Pair teams with teams in the division above, using the selected number of spots.',
+    CROSSOVER_DOWN: 'Pair teams with teams in the division below, using the selected number of spots.',
+    CROSSOVER_UP_AND_DOWN: 'Pair teams with teams in both adjacent divisions, using the selected number of spots in each direction.',
+    NEIGHBORING_SEEDS_BELOW: 'Pair teams with the selected number of neighboring seeds below them in the same preliminary group.',
+    NEIGHBORING_SEEDS_ABOVE: 'Pair teams with the selected number of neighboring seeds above them in the same preliminary group.',
+    NEIGHBORING_SEEDS_BELOW_AND_ABOVE: 'Pair teams with the selected number of neighboring seeds above and below them in the same preliminary group.',
+    ROUND_ROBIN: 'Full round robin within the configured division groups.',
+    SINGLE_ELIMINATION: 'Elimination bracket seeded from the configured feeder placements.'
+  };
+  roundFormat.addEventListener('change', () => {
+    formatHelp.textContent = formatDescriptions[roundFormat.value];
+    updatePairingSpots();
+  });
+  function updatePairingSpots() {
+    const applicable = roundFormat.value.startsWith('CROSSOVER_') || roundFormat.value.startsWith('NEIGHBORING_SEEDS_');
+    pairingSpots.disabled = !applicable;
+    pairingSpotsHelp.textContent = applicable
+      ? 'Applies to the selected direction or directions; choose 1 or 2.'
+      : 'Select a crossover or Neighboring Seeds format to enable this control.';
+  }
+  updatePairingSpots();
+
   const distributionMethod = document.getElementById('team-distribution-method');
   const distributionHelp = document.getElementById('distribution-help');
   distributionMethod.addEventListener('change', () => {

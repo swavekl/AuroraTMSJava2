@@ -6,9 +6,9 @@ Turn [the team event configuration spec](team-event-configuration-sdd.md) into r
 
 ## Recommended delivery order
 
-### Phase 0 — Resolve draw rules and lock the first-slice contract
+### Phase 0 — Resolve crossover rules and lock the first-slice contract
 
-Before implementing team preliminary generation, lock the remaining rules that affect which teams meet and which division they occupy afterward:
+Before implementing team crossover generation, lock the remaining rules that affect which teams meet and which division they occupy afterward:
 
 - **Settled:** assign rating-ranked teams to division rows in snake order; configure Down and Up as separate sequential rounds, in that order; process Down results and update division placements before generating Up pairings.
 - **Settled:** initial rating-based division allocation offers the **Team Distribution Method** choices **Balanced sizes** and **Compressed**. With 250 teams, 16 divisions, and capacity 16, balanced allocation produces ten divisions of 16 and six of 15; compressed allocation produces fifteen divisions of 16 and one of 10.
@@ -38,8 +38,8 @@ Team Configuration tab solely for match sequences.
 
 Extend the current ordered rounds/divisions model rather than introducing a parallel team-round hierarchy.
 
-1. Add a typed stage discriminator that can represent `ROUND_ROBIN`, `SINGLE_ELIMINATION`, and team crossover stages; preserve compatibility with existing `singleElimination` JSON while existing individual events are migrated/read. Model Up and Down as separate ordered crossover rounds, using a direction field or distinct stage values.
-2. Add optional team division settings for rating assignment, `teamDivisionCapacity`, `teamsPerGroup`, existing `drawMethod` (`SNAKE` or `DIVISION` for Round Robin groups), `teamsToSeed`, `teamsToAdvance`, prior-round feeder placement, tables per team matchup, and `teamMatchFormat`. Keep rating division capacity separate from group size. A feeder selects one prior source division and an inclusive finishing rank range applied to every group in that source division; allow multiple destination divisions to use separate ranges from the same source.
+1. Add a typed stage discriminator that can represent `NEIGHBORING_SEEDS_BELOW`, `NEIGHBORING_SEEDS_ABOVE`, `NEIGHBORING_SEEDS_BELOW_AND_ABOVE`, `CROSSOVER_UP`, `CROSSOVER_DOWN`, `CROSSOVER_UP_AND_DOWN`, `ROUND_ROBIN`, and `SINGLE_ELIMINATION`; preserve compatibility with existing `NEIGHBORING_SEEDS_PRELIMINARY` and `singleElimination` data. Keep Neighboring Seeds separate from division crossover stages. Add a shared round-level `pairingSpots` choice of 1 or 2 for the selected direction(s).
+2. Add optional team division settings for rating assignment, `teamDivisionCapacity`, `teamsPerGroup`, existing `drawMethod` (`SNAKE` or `DIVISION` for Round Robin groups), `teamsToSeed`, `teamsToAdvance`, prior-round feeder placement, tables per team matchup, and `teamMatchFormat`. Keep rating division capacity separate from Round Robin group size. Model preliminary-group count/size/distribution and rating-tier placement separately from division `teamsPerGroup`. A feeder selects one source round and pool type, plus a source division when applicable, and an inclusive finishing rank range applied to every group in that source pool; allow multiple destination divisions to use separate ranges from the same source.
    Configure initial team divisions by team rating and capacity. Generate each crossover matchup from current division positions. After an upset, immediately swap the teams' division assignments and sort affected divisions by team rating before generating the next matchup in that phase. Do not perform a separate record-based division draw. Keep division placement separate from the round's Up/Down direction.
 3. Add round-level configuration for snake division placement and adjacent-row pairing. In the Down round, pair adjacent division rows A–B, C–D, and so on; in the Up round, pair B–C, D–E, and so on. The Up round must use current division rosters after completed Down results and upset swaps; order teams within affected divisions by rating before pairing.
 4. Add a configurable `topDivisionByeCount` for the Down round; apply byes to the highest-ranked teams in Division A and validate the count against the division size. Under same-position pairing, show corresponding unmatched Division B positions in the preview.
@@ -47,7 +47,8 @@ Extend the current ordered rounds/divisions model rather than introducing a para
 6. Add team round-level `teamDivisionDistribution` with `BALANCED` and `COMPRESSED` values for initial rating-based division allocation. Do not apply it to feeder-derived teams or conflate it with division-level Round Robin group `drawMethod`.
 7. Update Java and TypeScript models, copy constructors, defaults, serialization, and editor dialogs together. Correct the existing round copy constructor so it copies `day` and the new `endDay`.
 8. Make shared division-dialog labels contextual: players for individual events, teams for team events. Show rating-and-capacity placement for the first team round and current division assignments for later crossover rounds; keep this separate from round direction and hide unsupported generic draw methods such as `BY_RECORD` for team events.
-9. Add a distinct **Edit Team Round Settings** dialog for round name, applicable team distribution method, start weekday, start time, end weekday, and stage type. Display weekday names mapped to 1-based tournament-day ordinals; preserve the current singles/doubles round dialog unchanged.
+9. Add a distinct **Edit Team Round Settings** dialog for round name, applicable team distribution method, start weekday, start time, end weekday, and stage type. Display weekday names mapped to 1-based tournament-day ordinals; preserve the current singles/doubles round dialog unchanged. Use the approved 710 px desktop width and shared three-column grid: Round Name in column one and Team Distribution Method across columns two and three on row one; Start Day, Round Start Time, and End Day in columns one, two, and three on row two; Round Format across columns one and two and **Spots per direction** in column three on row three.
+   Offer Crossover Up, Crossover Down, Crossover Up and Down, Neighboring Seeds Below, Neighboring Seeds Above, and Neighboring Seeds Below and Above as pairing formats. Show one shared **Spots per direction** control with values 1 and 2 for these formats; keep it visible but disabled for Round Robin and Single Elimination.
 10. Add stage-type-aware editing while retaining the existing ordered round columns, division cards, Add Round/Add Division, Edit/Delete, and Reset interactions.
 
 **Completion gate:** a director can manually represent a Down round, an Up round, and a following round robin without generating matches; existing individual round configurations still load and edit as before.
@@ -56,7 +57,7 @@ Extend the current ordered rounds/divisions model rather than introducing a para
 
 Add a team-only quick-start flow in the empty Rounds & Divisions state, with a choice of preliminary and final stage templates.
 
-1. Offer team quick-start choices for a preliminary One Up round, One Down round, One Up and One Down (two ordered rounds), and a Round Robin format, with a final-stage choice where applicable.
+1. Offer team quick-start choices for Neighboring Seeds preliminary groups, One Up, One Down, One Up and One Down (two ordered rounds), and Round Robin, with a final-stage choice where applicable.
    For Team events, hide the existing singles/doubles quick-start cards (Standard Progression, Giant Round Robin, and Single Elimination) and show team-specific preliminary choices, final-stage options, and Build from scratch.
 2. Initialize the selected ordered rounds using the chosen templates; for One Up and One Down create distinct Down then Up rounds, followed by the configured final stage. Keep division names/identities consistent across rounds and build Up pairings from placements after Down movement is applied.
 3. Apply a team match format preset to each generated round and let the director select another preset, copy a preset into Custom, or configure that round's sequence manually.
@@ -68,7 +69,24 @@ Add a team-only quick-start flow in the empty Rounds & Divisions state, with a c
 
 **Completion gate:** the chosen quick-start creates a complete, editable stage configuration, initializes team divisions with match formats, and shows the exact snake-based rating division assignment before draw generation.
 
-### Phase 4 — Crossover pairing and movement engine
+### Phase 4 — Preliminary group formats, pairing, and draws
+
+Implement the JOOLA-style Neighboring Seeds format as a distinct preliminary stage. Do not treat these temporary groups as rating divisions or as full round-robin groups.
+
+1. Configure preliminary group count, maximum size, balanced size distribution, and placement method independently of each division's `teamsPerGroup` setting.
+2. Use `RATING_TIERS` to distribute successive team-rating bands across the configured groups in alternating snake directions. For a partial final band, preserve balanced group sizes. The 2025 files show a pattern consistent with snake placement plus same-band adjustments, though they do not provide the original draw or a movement audit.
+3. Add a team-specific `TeamConflictFinder` alongside the individual-event `ConflictFinder`. Compare every known member state across all teams in each preliminary group; ignore missing states and do not use club checks. Resolve state conflicts only by swapping teams at the same seed position across groups. Show unresolved conflicts and allow directors to make additional same-position swaps; after each swap, refresh markers and neighboring matchups.
+4. Generate one matchup for each unique pair of teams whose seed positions differ by one or two; do not create cross-group matchups or duplicate a pair.
+5. Preview preliminary groups in the Groups view (four groups per row), with state-conflict markers, team states, and saved seed order; provide the Direct Seeds and Matchups views as specified in the Draws SDD. Validate the JOOLA reference case: 199 teams in 16 groups (seven of 13, nine of 12) yields 350 unique neighbor-pair fixtures.
+6. Persist the preliminary group and seed snapshot with generated matchups so later rating changes do not alter the draw.
+7. Make completed preliminary group standings selectable as feeder inputs to later divisions, with source round, source pool type, and finish range explicit. Do not assume or hard-code the 2025 preliminary-to-division mapping.
+8. Integrate `TeamConflictFinder` through the draw lifecycle: call it from `DrawService.generateDraws` after team grouping and before saving; return team names, roster state data, and the saved conflict marker from `DrawController.listAll`; and call it again from `DrawController.update` for all draw items in both groups affected by a same-position swap before persisting the update. Do not calculate team conflicts from the fee-payer's state or recalculate them only in the client.
+9. Implement the Preliminary Draws display modes from the Draws SDD. Groups shows four group tables per row with seed, rating, two-line team/state cells, member popups, and conflict indicators. For Neighboring Seeds, Direct Seeds lists bypassed teams in the same compact table style and Matchups shows one full-width group table per row with the configured neighboring-seed columns. For division crossover, Direct Seeds stays available and shows “No seeds were configured for this round.” when applicable; Matchups shows two group tables per row with **Seed**, **Rating**, **Team**, **1 Up**, and **1 Down** columns. Keep popups in a panel-level overlay so they do not affect scrollbars.
+10. Implement the distinct manual-edit behavior for each preliminary format. Neighboring Seeds permits only same-seed-position swaps between groups. Division crossover permits dragging eligible group-boundary teams by their grab handle onto a rating-valid row in another group, including a visible empty position row when available. Highlight valid drop targets across the full row. On an equal-rating collision offer **Swap Teams**, **Push Down**, and **Cancel**; otherwise insert the team and cascade overflow through later groups. Support a reverse move into a vacated empty position, refresh seeds/conflicts/opponents after a move, and provide **Undo Move**. Lock manual moves while the round has recorded scores.
+
+**Completion gate:** Neighboring Seeds groups use the configured balanced sizing and reviewed rating-tier placement, while division-crossover groups support the specified Groups, Direct Seeds, and Matchups views and safe manual insertion/cascade edits. Both formats preserve the reviewed placements and regenerate their applicable pairings from the saved order.
+
+### Phase 5 — Crossover pairing and movement engine
 
 Implement the agreed preliminary-stage rules as a deterministic domain service, separate from UI rendering.
 
@@ -82,11 +100,11 @@ Implement the agreed preliminary-stage rules as a deterministic domain service, 
 
 **Completion gate:** every team's Down and Up opponents, movement, byes, and resulting division can be explained from saved configuration and recorded match outcomes, including upsets in adjacent boundaries.
 
-### Phase 5 — Giant round robin draws by division
+### Phase 6 — Giant round robin draws by division
 
-Generate the round-robin stage using division assignments resulting from Preliminary Round 2 (Up).
+Generate the configured round-robin stage from its feeder placements or resulting division assignments. When fed by crossover stages, use assignments after Preliminary Round 2 (Up).
 
-1. Apply each destination division's feeder source and rank range to every group in that source division; then assign those teams to groups using `teamsPerGroup`.
+1. Resolve each destination division's configured source round and pool type. Apply its rank range to every group in the selected preliminary round or competition division; require source division when applicable. Then assign those teams to groups using `teamsPerGroup`.
 2. Derive group count from assigned team count and `teamsPerGroup`. For example, 14 teams with seven per group create two groups; an eight-team division with four per group creates two groups of four.
 3. Respect separate division capacity and Round Robin group size settings. Keep `teamsToSeed` and `teamsToAdvance` specific to groups and feeder behavior.
 4. Apply the configured team-match format to each team-vs-team fixture and preserve existing scheduling/table settings where applicable.
@@ -95,9 +113,9 @@ Generate the round-robin stage using division assignments resulting from Prelimi
 
 **Completion gate:** generated round-robin fixtures contain the right teams for every division and honor configured team-match rules.
 
-### Phase 6 — Guide-based preliminary placement and additional formats
+### Phase 7 — USATT guide-based preliminary placement and additional formats
 
-After the rating-divisions workflow is established, add the separate USATT guide model: preliminary round-robin groups, followed by Championship/Class A/Class B (or configured final events) based on finish positions. Keep it distinct from direct rating-based Division A/B assignment. Add other stage combinations and custom crossover pairing options only when their rules are specified.
+After the initial team-stage workflows are established, add the USATT guide model: preliminary full round-robin groups followed by Championship/Class A/Class B (or configured final events) based on finish positions. Keep this distinct from the JOOLA Neighboring Seeds preliminary format and from direct rating-based Division A/B assignment. Add other stage combinations and custom crossover pairing options only when their rules are specified.
 
 ## Cross-cutting compatibility requirements
 
