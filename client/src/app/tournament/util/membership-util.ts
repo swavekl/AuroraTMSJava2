@@ -24,14 +24,29 @@ export class MembershipUtil {
    * @param tournamentStartDate
    * @param tournamentStarLevel
    */
-  public hideMembershipOptions(dateOfBirth: Date, tournamentStartDate: Date, tournamentStarLevel: number) {
+  public hideMembershipOptions(dateOfBirth: Date, tournamentStartDate: Date, tournamentStarLevel: number,
+                               tournamentName: string) {
     this.membershipOptions.forEach((membershipOption: any) => {
       switch (membershipOption.value) {
+        case MembershipType.TOURNAMENT_PASS:
+          membershipOption.available = !this.isTournamentPassExcluded(tournamentName);
+          break;
         case MembershipType.SILVER:
           membershipOption.available = (tournamentStarLevel >= 0 && tournamentStarLevel <= 4);
           break;
       }
     });
+  }
+
+  private isTournamentPassExcluded(tournamentName: string): boolean {
+    const name = (tournamentName ?? '').replace(/^\d{4}\s+/, '').toUpperCase();
+    return name.includes('ITTF') ||
+      /\bUS(?:ATT)?\s+OPEN\b/.test(name) ||
+      /\bUS(?:ATT)?\s+NATIONAL(?:S?\b|\s+CHAMPIONSHIPS?\b)/.test(name) ||
+      name.includes('RANKING') ||
+      name.includes('REGIONAL') ||
+      /\bREG\./.test(name) ||
+      /\b(?:USATT\s+)?(?:SOUTHWEST|SOUTHEAST|NORTHEAST|MIDWEST|PACIFIC)\s+(?:(?:REGIONAL|REG)\.?\s+)?CHAMPIONSHIPS?\b/.test(name);
   }
 
   /**

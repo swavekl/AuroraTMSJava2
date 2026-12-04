@@ -191,6 +191,8 @@ export class EntryWizardComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    const membershipContextChanged = changes.playerProfile != null || changes.tournament != null;
+
     if (changes.allEventEntryInfos != null) {
       this.allEventEntryInfos = changes.allEventEntryInfos.currentValue || [];
       this.enteredEvents = this.allEventEntryInfos.filter(this.enteredEventsFilter, this);
@@ -240,12 +242,17 @@ export class EntryWizardComponent implements OnInit, OnChanges, OnDestroy {
     // when both are ready proceed with some calculations
     if (this.playerProfile != null && this.tournament != null) {
       const dateOfBirth = this.playerProfile.dateOfBirth;
-      this.membershipUtil.hideMembershipOptions(dateOfBirth, this.tournament.startDate, this.tournamentStarLevel);
+      this.membershipUtil.hideMembershipOptions(dateOfBirth, this.tournament.startDate, this.tournamentStarLevel,
+        this.tournament.name);
       // fetch account information in case they want to pay so the payment dialog comes up faster
       this.prepareForPayment(this.tournament.id);
       // check if membership is expired
       this.membershipIsExpired = new DateUtils().isDateBefore(
         this.playerProfile.membershipExpirationDate, this.tournamentStartDate);
+
+      if (membershipContextChanged) {
+        this.logMembershipOptionsDiagnostics();
+      }
 
       this.priceCalculator = this.initPricingCalculator(this.tournament.configuration.pricingMethod);
       this.updatePricing();
@@ -1034,5 +1041,22 @@ export class EntryWizardComponent implements OnInit, OnChanges, OnDestroy {
 
   protected isAllowMembershipPurchase() {
       return this.tournament?.configuration?.allowMembershipPurchase === true;
+  }
+
+  private logMembershipOptionsDiagnostics(): void {
+    const allowMembershipPurchase = this.tournament?.configuration?.allowMembershipPurchase;
+    console.info('[EntryWizard] Membership options diagnostics', {
+      tournamentId: this.tournament?.id,
+      tournamentName: this.tournament?.name,
+      allowMembershipPurchase,
+      membershipOptionsVisible: allowMembershipPurchase === true,
+      membershipIsExpired: this.membershipIsExpired,
+      tournamentStarLevel: this.tournamentStarLevel,
+      options: this.membershipOptions.map(option => ({
+        value: option.value,
+        label: option.label,
+        available: option.available
+      }))
+    });
   }
 }

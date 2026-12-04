@@ -188,6 +188,7 @@ public class ResultsReportServiceTest extends AbstractServiceTest {
             for (int rowNum = 1; rowNum <= singlesSheet.getLastRowNum(); rowNum++) {
                 assertNonBlankCells(singlesSheet.getRow(rowNum), formatter, 0, 1, 2, 3, 4, 5, 6);
             }
+            assertFixtureEventNames(singlesFixtureRows, 0, 6, singlesSheet, formatter);
 
             Sheet doublesSheet = workbook.getSheet("Doubles Results");
             assertEquals(doublesFixtureRows.size() + 1, doublesSheet.getPhysicalNumberOfRows());
@@ -196,6 +197,7 @@ public class ResultsReportServiceTest extends AbstractServiceTest {
             assertTrue(doublesRoundsFound.stream().anyMatch(value -> value.contains("Quarter-Final")));
             assertTrue(doublesRoundsFound.stream().anyMatch(value -> value.contains("Semi-Final")));
             assertTrue(doublesRoundsFound.stream().anyMatch(value -> value.endsWith(" - Final")));
+            assertFixtureEventNames(doublesFixtureRows, -1, 9, doublesSheet, formatter);
 
             Sheet ratingsSheet = workbook.getSheet("Estimated Ratings");
             assertEquals(estimatedRatings.size() + 1, ratingsSheet.getPhysicalNumberOfRows());
@@ -337,6 +339,43 @@ public class ResultsReportServiceTest extends AbstractServiceTest {
             }
         }
         return values;
+    }
+
+    private void assertFixtureEventNames(List<String[]> fixtureRows,
+                                         int ratingTypeColumn,
+                                         int eventNameColumn,
+                                         Sheet sheet,
+                                         DataFormatter formatter) {
+        Set<String> eventNames = new HashSet<>();
+        Map<String, Set<String>> expectedRatingTypesByEvent = new LinkedHashMap<>();
+        for (String[] fixtureRow : fixtureRows) {
+            String eventName = fixtureRow[eventNameColumn];
+            eventNames.add(eventName);
+            if (ratingTypeColumn >= 0) {
+                expectedRatingTypesByEvent.computeIfAbsent(eventName, name -> new HashSet<>())
+                        .add(fixtureRow[ratingTypeColumn]);
+            }
+        }
+
+        for (String eventName : eventNames) {
+            Set<String> actualRatingTypes = new HashSet<>();
+            boolean eventWasReported = false;
+            for (int rowNum = 1; rowNum <= sheet.getLastRowNum(); rowNum++) {
+                Row row = sheet.getRow(rowNum);
+                String reportedEvent = formatter.formatCellValue(row.getCell(sheet.getSheetName().equals("Singles Results") ? 6 : 9));
+                if (reportedEvent.startsWith(eventName + " - ")) {
+                    eventWasReported = true;
+                    if (ratingTypeColumn >= 0) {
+                        actualRatingTypes.add(formatter.formatCellValue(row.getCell(0)));
+                    }
+                }
+            }
+            assertTrue(eventWasReported, "event name was not represented in report: " + eventName);
+            if (ratingTypeColumn >= 0) {
+                assertEquals(expectedRatingTypesByEvent.get(eventName), actualRatingTypes,
+                        "wrong report type for event " + eventName);
+            }
+        }
     }
 
     private void assertHeaders(Sheet sheet, DataFormatter formatter, String... expectedHeaders) {
