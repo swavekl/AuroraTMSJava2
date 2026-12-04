@@ -7,7 +7,6 @@ import {createSelector} from '@ngrx/store';
 import {LinearProgressBarService} from '../../shared/linear-progress-bar/linear-progress-bar.service';
 import {MembershipInfoService} from '../service/membership-info.service';
 import {MembershipInfo} from '../model/membership-info.model';
-import {MembershipType} from '../../tournament/tournament-entry/model/tournament-entry.model';
 import {Tournament} from '../../tournament/tournament-config/tournament.model';
 import {TournamentConfigService} from '../../tournament/tournament-config/tournament-config.service';
 
@@ -19,11 +18,6 @@ import {TournamentConfigService} from '../../tournament/tournament-config/tourna
       [tournamentStartDate]="tournamentStartDate"
       [tournamentName]="tournamentName"
       [tournamentId]="tournamentId"
-      [countPassAdult]="countPassAdult"
-      [countPassJunior]="countPassJunior"
-      [countBasic]="countBasic"
-      [countPro]="countPro"
-      [countLifetime]="countLifetime"
       [returnUrl]="returnUrl"
       [thisUrl]="thisUrl"
       (contactPlayers)="contactPlayers($event)"
@@ -39,11 +33,6 @@ export class VerifyMembershipsContainerComponent implements OnDestroy {
   tournamentStartDate: Date;
   tournamentName: string;
   tournamentId: number;
-  countPassAdult: number;
-  countPassJunior: number;
-  countBasic: number;
-  countPro: number;
-  countLifetime: number;
   returnUrl: string;
   thisUrl: string;
 
@@ -90,34 +79,6 @@ export class VerifyMembershipsContainerComponent implements OnDestroy {
     this.membershipInfos$ = this.membershipInfoService.load(tournamentId)
       .pipe(tap({
         next: (membershipInfos:  MembershipInfo []) => {
-          let countPassAdult: number = 0;
-          let countPassJunior: number = 0;
-          let countBasic: number = 0;
-          let countPro: number = 0;
-          let countLifetime: number = 0;
-          for (let i = 0; i < membershipInfos.length; i++) {
-            const membershipInfo: MembershipInfo = membershipInfos[i];
-            if (membershipInfo.membershipType === MembershipType.TOURNAMENT_PASS_ADULT) {
-              countPassAdult++;
-            }
-            if (membershipInfo.membershipType === MembershipType.TOURNAMENT_PASS_JUNIOR) {
-              countPassJunior++;
-            }
-            if (membershipInfo.membershipType === MembershipType.BASIC_PLAN) {
-              countBasic++;
-            }
-            if (membershipInfo.membershipType === MembershipType.PRO_PLAN) {
-              countPro++;
-            }
-            if (membershipInfo.membershipType === MembershipType.LIFETIME) {
-              countLifetime++;
-            }
-          }
-          this.countPassAdult = countPassAdult;
-          this.countPassJunior = countPassJunior;
-          this.countBasic = countBasic;
-          this.countPro = countPro;
-          this.countLifetime = countLifetime;
         }
       }));
   }

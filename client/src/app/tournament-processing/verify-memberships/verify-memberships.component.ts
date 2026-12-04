@@ -33,17 +33,12 @@ export class VerifyMembershipsComponent {
   @Input()
   membershipInfos!: MembershipInfo[] | null;
 
-  @Input() countPassAdult: number;
-  @Input() countPassJunior: number;
-  @Input() countBasic!: number;
-  @Input() countPro!: number;
-  @Input() countLifetime!: number;
-
   @Output()
   contactPlayers: EventEmitter<MembershipInfo[]> = new EventEmitter<MembershipInfo[]>;
 
   membershipOptions: any [];
   dateUtils: DateUtils = new DateUtils();
+  showInvalidOrPurchasedMembershipsOnly = false;
 
   protected readonly MembershipType = MembershipType;
 
@@ -59,6 +54,19 @@ export class VerifyMembershipsComponent {
       }
     }
     return 'Unknown Membership Type'; //membershipType.valueOf();
+  }
+
+  getPurchasedMembershipOptions(): any[] {
+    return this.membershipOptions.filter(option => option.value !== MembershipType.NO_MEMBERSHIP_REQUIRED);
+  }
+
+  getMembershipCount(membershipType: MembershipType): number {
+    return (this.membershipInfos ?? []).filter(info => info.membershipType === membershipType).length;
+  }
+
+  getTotalPurchasedMembershipCount(): number {
+    return this.getPurchasedMembershipOptions().reduce(
+      (total, option) => total + this.getMembershipCount(option.value), 0);
   }
 
   /**
@@ -93,6 +101,17 @@ export class VerifyMembershipsComponent {
     } else {
       return false;
     }
+  }
+
+  getDisplayedMembershipInfos(): MembershipInfo[] {
+    const infos = this.membershipInfos ?? [];
+    if (!this.showInvalidOrPurchasedMembershipsOnly) {
+      return infos;
+    }
+
+    return infos.filter(membershipInfo =>
+      this.isUnpaid(membershipInfo.expirationDate, membershipInfo.membershipType) ||
+      membershipInfo.membershipType !== MembershipType.NO_MEMBERSHIP_REQUIRED);
   }
 
   onContactPlayers() {

@@ -13,6 +13,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatCardModule} from '@angular/material/card';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatDialogModule} from '@angular/material/dialog';
+import {MatSlideToggleModule} from '@angular/material/slide-toggle';
 
 import {TournamentProcessingRoutingModule} from './tournament-processing-routing.module';
 import {TournamentProcessingListComponent} from './tournament-processing-list/tournament-processing-list.component';
@@ -50,6 +51,7 @@ import { VerifyMembershipsContainerComponent } from './verify-memberships/verify
         MatCardModule,
         MatDialogModule,
         MatCheckboxModule,
+        MatSlideToggleModule,
         TournamentProcessingRoutingModule,
         AccountModule
     ]
