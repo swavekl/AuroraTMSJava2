@@ -1,5 +1,5 @@
 import {Injectable, inject} from '@angular/core';
-import {Router, ActivatedRouteSnapshot, RouterStateSnapshot, CanActivateFn, UrlSegment} from '@angular/router';
+import {Router, ActivatedRouteSnapshot, RouterStateSnapshot, CanActivateFn, UrlSegment, UrlTree} from '@angular/router';
 import {AuthenticationService} from '../user/authentication.service';
 
 @Injectable({
@@ -14,7 +14,7 @@ export class AuthGuardService  {
 
   canActivate(
     route: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot): boolean {
+    state: RouterStateSnapshot): boolean | UrlTree {
     const currentUser = this.authenticationService.getCurrentUser();
     if (currentUser) {
       // check if route is restricted by role
@@ -33,8 +33,7 @@ export class AuthGuardService  {
       if (this.isPublicRoute(route.url)) {
         return true;
       } else {
-        this.router.navigate(['/ui/login'], {queryParams: {returnUrl: state.url}});
-        return false;
+        return this.router.createUrlTree(['/ui/login/signin'], {queryParams: {returnUrl: state.url}});
       }
     }
   }
@@ -51,6 +50,6 @@ export class AuthGuardService  {
   }
 }
 
-export const AuthGuard: CanActivateFn = (next: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean => {
+export const AuthGuard: CanActivateFn = (next: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree => {
   return inject(AuthGuardService).canActivate(next, state);
 }

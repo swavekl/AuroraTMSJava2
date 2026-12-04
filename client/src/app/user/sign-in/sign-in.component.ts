@@ -67,7 +67,7 @@ export class SignInComponent implements OnInit, OnDestroy {
           if (loginSuccessful === true) {
             this.status = 'Success';
             this.isSuccess = true;
-            this.router.navigate([this.returnUrl]);
+            this.router.navigateByUrl(this.returnUrl);
           } else {
             this.status = 'Invalid username and/or password.';
           }

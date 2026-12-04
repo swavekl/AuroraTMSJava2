@@ -110,7 +110,7 @@ public class JustGoRatingsService {
             int numMemberships = memberships.size();
             for (JsonNode membership : memberships) {
                 String endDate = (membership.get("endDate") != null) ? membership.get("endDate").asText() : null;
-                if (endDate != null) {
+                if (StringUtils.isNotBlank(endDate)) {
                     apiPlayerDto.setMembershipExpirationDate(endDate);
                 }
                 JsonNode status = membership.get("status");
@@ -573,7 +573,7 @@ public class JustGoRatingsService {
                             String endDateStr = membership.path("endDate").asText(null);
 
                             playerDto.setMembershipType(name);
-                            if (endDateStr != null && !endDateStr.isEmpty()) {
+                            if (StringUtils.isNotBlank(endDateStr)) {
                                 String formattedDate = convertDateToOutputFormat(endDateStr);
                                 playerDto.setMembershipExpirationDate(formattedDate);
                             }

@@ -118,11 +118,13 @@ public class UsattDataController {
                         boolean modified = !StringUtils.equals(oldState, state);
                         String newMembershipExpirationDate = justGoPlayerRecord.getMembershipExpirationDate();
                         DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-                        String strExpirationDate = dateFormat.format(usattPlayerRecord.getMembershipExpirationDate());
+                        Date oldMembershipExpirationDate = usattPlayerRecord.getMembershipExpirationDate();
+                        String strExpirationDate = oldMembershipExpirationDate != null
+                                ? dateFormat.format(oldMembershipExpirationDate) : null;
                         String newMembershipType = justGoPlayerRecord.getMembershipType();
-                        if ((!StringUtils.equalsIgnoreCase(usattPlayerRecord.getMembershipType(), newMembershipType) ||
-                            !StringUtils.equals(strExpirationDate, newMembershipExpirationDate)) &&
-                             StringUtils.isNotEmpty(newMembershipExpirationDate)) {
+                        if (StringUtils.isNotBlank(newMembershipExpirationDate) &&
+                                (!StringUtils.equalsIgnoreCase(usattPlayerRecord.getMembershipType(), newMembershipType) ||
+                                 !StringUtils.equals(strExpirationDate, newMembershipExpirationDate))) {
                             usattPlayerRecord.setMembershipType(newMembershipType);
                             try {
                                 Date newExpirationDate = dateFormat.parse(newMembershipExpirationDate);
@@ -175,7 +177,7 @@ public class UsattDataController {
                 System.out.println("unable to parse date of birth = " + e);
             }
         }
-        if (apiPlayerDto.getMembershipExpirationDate() != null) {
+        if (StringUtils.isNotBlank(apiPlayerDto.getMembershipExpirationDate())) {
             try {
                 // "endDate": "2025-11-24",
                 SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd");
