@@ -70,12 +70,15 @@ public class ResultsReportService {
             File reportFile = new File(tempDir + File.separator + "tournament-results-" + tournamentId + ".xlsx");
             reportFilename = reportFile.getCanonicalPath();
 
-            // Create the two required sheets
-            XSSFSheet resultsSheet = workbook.createSheet("Match Results");
+            // Create the three required sheets
+            XSSFSheet singlesResultsSheet = workbook.createSheet("Singles Results");
+            XSSFSheet doublesResultsSheet = workbook.createSheet("Doubles Results");
             XSSFSheet ratingsSheet = workbook.createSheet("Estimated Ratings");
 
             // Initialize Headers
-            writeHeaders(resultsSheet, new String[]{"Winner Name", "Winner Membership#", "Loser Name", "Loser Membership#", "Scores", "Event"});
+            writeHeaders(singlesResultsSheet, new String[]{"Rating Type", "Winner Name", "Winner Membership#", "Loser Name", "Loser Membership#", "Scores", "Event"});
+            writeHeaders(doublesResultsSheet, new String[]{"Winner1 Name", "Winner1 Membership#", "Winner2 Name", "Winner2 Membership#",
+                    "Loser1 Name", "Loser1 Membership#", "Loser2 Name", "Loser2 Membership#", "Scores", "Event"});
             writeHeaders(ratingsSheet, new String[]{"Name", "Membership#", "Est Rating"});
 
             // get all player entries
@@ -108,27 +111,35 @@ public class ResultsReportService {
                 });
             }
 
-            // write match results in worksheet 1
-            int resultsRowNum = 1;
+            // Write completed singles and doubles match results to their respective sheets.
+            int singlesResultsRowNum = 1;
+            int doublesResultsRowNum = 1;
             Collection<TournamentEvent> tournamentEvents = tournamentEventEntityService.list(tournamentId, Pageable.unpaged());
             for (TournamentEvent tournamentEvent : tournamentEvents) {
-                if (!tournamentEvent.isDoubles()) {
-                    List<MatchCard> matchCards = matchCardService.findAllConfiguredForEvent(tournamentEvent.getId());
-                    List<Match> matches = matchService.findAllByMatchCardIn(matchCards);
+                List<MatchCard> matchCards = matchCardService.findAllConfiguredForEvent(tournamentEvent.getId());
+                List<Match> matches = matchService.findAllByMatchCardIn(matchCards);
 
-                    for (Match match : matches) {
-                        MatchCard matchCard = match.getMatchCard();
-                        TournamentEventConfigAdapter adapter = new TournamentEventConfigAdapter(
-                                tournamentEvent, matchCard.getRoundOrdinalNumber(), matchCard.getDivisionIdx());
-                        int pointsPerGame = adapter.getPointsPerGame();
-                        if (match.isMatchFinished(matchCard.getNumberOfGames(), pointsPerGame)
-                                && !match.isSideADefaulted() && !match.isSideBDefaulted()) {
+                for (Match match : matches) {
+                    MatchCard matchCard = match.getMatchCard();
+                    TournamentEventConfigAdapter adapter = new TournamentEventConfigAdapter(
+                            tournamentEvent, matchCard.getRoundOrdinalNumber(), matchCard.getDivisionIdx());
+                    int pointsPerGame = adapter.getPointsPerGame();
+                    if (match.isMatchFinished(matchCard.getNumberOfGames(), pointsPerGame)
+                            && !match.isSideADefaulted() && !match.isSideBDefaulted()) {
 
-                            assert profileIdsToProfileMap != null;
-                            boolean added = addMatchRow(resultsSheet, resultsRowNum, match, matchCard, tournamentEvent,
+                        assert profileIdsToProfileMap != null;
+                        if (tournamentEvent.isDoubles()) {
+                            boolean added = addDoublesMatchRow(doublesResultsSheet, doublesResultsRowNum, match,
+                                    matchCard, tournamentEvent, profileIdsToProfileMap, membershipIdToFullName,
+                                    pointsPerGame);
+                            if (added) {
+                                doublesResultsRowNum++;
+                            }
+                        } else {
+                            boolean added = addMatchRow(singlesResultsSheet, singlesResultsRowNum, match, matchCard, tournamentEvent,
                                     profileIdsToProfileMap, membershipIdToFullName, pointsPerGame);
                             if (added) {
-                                resultsRowNum++;
+                                singlesResultsRowNum++;
                             }
                         }
                     }
@@ -221,15 +232,86 @@ public class ResultsReportService {
             String eventAndRound = event.getName() + " - " + matchCard.getRoundName();
 
             Row row = sheet.createRow(rowNum);
-            row.createCell(0).setCellValue(winnerFullName);
-            row.createCell(1).setCellValue(winner.getMembershipId());
-            row.createCell(2).setCellValue(loserFullName);
-            row.createCell(3).setCellValue(loser.getMembershipId());
-            row.createCell(4).setCellValue(matchResult);
-            row.createCell(5).setCellValue(eventAndRound);
+            row.createCell(0).setCellValue(getRatingType(event));
+            row.createCell(1).setCellValue(winnerFullName);
+            row.createCell(2).setCellValue(winner.getMembershipId());
+            row.createCell(3).setCellValue(loserFullName);
+            row.createCell(4).setCellValue(loser.getMembershipId());
+            row.createCell(5).setCellValue(matchResult);
+            row.createCell(6).setCellValue(eventAndRound);
             return true;
         }
         return false;
+    }
+
+    private String getRatingType(TournamentEvent event) {
+        String eventName = StringUtils.defaultString(event.getName()).toLowerCase(Locale.ROOT);
+        if (eventName.contains("hardbat")) {
+            return "Hardbat";
+        }
+        if (eventName.contains("sandpaper")) {
+            return "Sandpaper";
+        }
+        return "Singles";
+    }
+
+    private boolean addDoublesMatchRow(XSSFSheet sheet,
+                                       int rowNum,
+                                       Match match,
+                                       MatchCard matchCard,
+                                       TournamentEvent event,
+                                       Map<String, UserProfileExt> profileMap,
+                                       Map<Long, String> membershipIdToFullName,
+                                       int pointsPerGame) {
+        String teamAProfileIds = match.getPlayerAProfileId();
+        String teamBProfileIds = match.getPlayerBProfileId();
+        String[] teamA = getDoublesTeamProfileIds(teamAProfileIds);
+        String[] teamB = getDoublesTeamProfileIds(teamBProfileIds);
+        if (teamA == null || teamB == null) {
+            return false;
+        }
+
+        boolean teamAWon = match.isMatchWinner(teamAProfileIds, matchCard.getNumberOfGames(), pointsPerGame);
+        String[] winnerProfileIds = teamAWon ? teamA : teamB;
+        String[] loserProfileIds = teamAWon ? teamB : teamA;
+        UserProfileExt winner1 = profileMap.get(winnerProfileIds[0]);
+        UserProfileExt winner2 = profileMap.get(winnerProfileIds[1]);
+        UserProfileExt loser1 = profileMap.get(loserProfileIds[0]);
+        UserProfileExt loser2 = profileMap.get(loserProfileIds[1]);
+        if (winner1 == null || winner2 == null || loser1 == null || loser2 == null) {
+            return false;
+        }
+
+        String eventAndRound = event.getName() + " - " + matchCard.getRoundName();
+        String matchResult = match.getCompactResult(matchCard.getNumberOfGames(), pointsPerGame);
+        Row row = sheet.createRow(rowNum);
+        writeDoublesPlayer(row, 0, winner1, membershipIdToFullName);
+        writeDoublesPlayer(row, 2, winner2, membershipIdToFullName);
+        writeDoublesPlayer(row, 4, loser1, membershipIdToFullName);
+        writeDoublesPlayer(row, 6, loser2, membershipIdToFullName);
+        row.createCell(8).setCellValue(matchResult);
+        row.createCell(9).setCellValue(eventAndRound);
+        return true;
+    }
+
+    private String[] getDoublesTeamProfileIds(String teamProfileIds) {
+        if (StringUtils.isEmpty(teamProfileIds)) {
+            return null;
+        }
+        String[] profileIds = teamProfileIds.split(";");
+        if (profileIds.length != 2 || StringUtils.isAnyEmpty(profileIds)) {
+            return null;
+        }
+        return profileIds;
+    }
+
+    private void writeDoublesPlayer(Row row,
+                                    int firstColumn,
+                                    UserProfileExt player,
+                                    Map<Long, String> membershipIdToFullName) {
+        String fullName = membershipIdToFullName.get(player.getMembershipId());
+        row.createCell(firstColumn).setCellValue(StringUtils.defaultString(fullName));
+        row.createCell(firstColumn + 1).setCellValue(player.getMembershipId());
     }
 }
 
