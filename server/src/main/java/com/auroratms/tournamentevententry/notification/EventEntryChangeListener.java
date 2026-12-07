@@ -240,12 +240,12 @@ public class EventEntryChangeListener {
 
             String emailSubject = "%s - you were added to %s event".formatted(tournamentName, eventName);
 
-//            try {
-//                emailService.sendMessageUsingThymeleafTemplate(playerEmail, null, emailSubject,
-//                        "tournament-entry/tournament-entry-waiting-to-pending.html", templateModel);
-//            } catch (MessagingException e) {
-//                log.error("Unable to send waiting-list offer email to player " + playerFullName, e);
-//            }
+            try {
+                emailService.sendMessageUsingThymeleafTemplate(playerEmail, null, emailSubject,
+                        "tournament-entry/tournament-entry-waiting-to-pending.html", templateModel);
+            } catch (MessagingException e) {
+                log.error("Unable to send waiting-list offer email to player " + playerFullName, e);
+            }
 
             Map<String, Object> directorModel = new HashMap<>();
             directorModel.put("playerFullName", playerFirstName + " " + playerLastName);
