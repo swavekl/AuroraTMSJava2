@@ -16,7 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -43,10 +45,13 @@ public class TournamentEventEntityService {
         // numEntries is maintained when entry statuses change, but automatic waiting-list
         // promotion also reserves a spot. Recount here so stale stored values cannot show
         // a pending offer as an open spot in the director UI.
+        Map<Long, Integer> occupiedSpotsByEvent = new HashMap<>();
+        for (Object[] countRow : tournamentEventEntryRepository.countCapacityEntriesByEvent(
+                tournamentId, CAPACITY_RESERVING_STATUSES)) {
+            occupiedSpotsByEvent.put(((Number) countRow[0]).longValue(), ((Number) countRow[1]).intValue());
+        }
         for (TournamentEvent event : events) {
-            int occupiedSpots = (int) tournamentEventEntryRepository.countByTournamentEventFkEqualsAndStatusIn(
-                    event.getId(), CAPACITY_RESERVING_STATUSES);
-            event.setNumEntries(occupiedSpots);
+            event.setNumEntries(occupiedSpotsByEvent.getOrDefault(event.getId(), 0));
         }
         return events;
     }

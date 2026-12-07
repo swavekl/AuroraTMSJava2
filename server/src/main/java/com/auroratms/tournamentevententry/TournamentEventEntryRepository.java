@@ -48,6 +48,10 @@ public interface TournamentEventEntryRepository extends JpaRepository<Tournament
             "where tee.tournamentFk = ?1 and tee.status = ?2 group by tee.tournamentEventFk")
     List<Object[]> countWaitingListEntriesByEvent(Long tournamentFk, EventEntryStatus status);
 
+    @Query("select tee.tournamentEventFk, count(tee.id) from TournamentEventEntry tee " +
+            "where tee.tournamentFk = ?1 and tee.status in (?2) group by tee.tournamentEventFk")
+    List<Object[]> countCapacityEntriesByEvent(Long tournamentFk, List<EventEntryStatus> statusList);
+
     // gets count of all event entries in all events of a tournament
     int countByTournamentFkEqualsAndStatusIn(Long tournamentEventFk, List<EventEntryStatus> statusList);
 
