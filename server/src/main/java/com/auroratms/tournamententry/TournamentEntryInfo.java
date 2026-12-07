@@ -2,6 +2,7 @@ package com.auroratms.tournamententry;
 
 import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.auroratms.tournamentevententry.EventEntryStatus;
 
 import java.util.List;
 import java.util.Date;
@@ -18,6 +19,10 @@ public class TournamentEntryInfo {
     // last, first name
     private String firstName;
     private String lastName;
+
+    // mobile number used by tournament staff to contact waiting-list players
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String mobilePhone;
 
     // player gender
     private String gender;
@@ -40,6 +45,12 @@ public class TournamentEntryInfo {
     // ids of events in pending confirmation state
     private List<Long> pendingEventIds;
 
+    // number of confirmed events, used to help directors prioritize explicit offers
+    private int confirmedEventCount;
+
+    // event entry rows needed by waiting-list management actions and display
+    private List<WaitingListEventEntryInfo> eventEntries;
+
     // event-specific partner information for doubles events; populated only when requested
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private List<DoublesPartnerInfo> doublesPartnerStatuses;
@@ -61,5 +72,14 @@ public class TournamentEntryInfo {
             CONFIRMED,
             REQUESTED
         }
+    }
+
+    @Data
+    public static class WaitingListEventEntryInfo {
+        private long eventEntryId;
+        private long eventId;
+        private EventEntryStatus status;
+        private Date dateEntered;
+        private Date paymentDeadline;
     }
 }

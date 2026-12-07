@@ -21,15 +21,16 @@ import com.auroratms.tournamentevententry.EventEntryStatus;
 import com.auroratms.tournamentevententry.TournamentEventEntry;
 import com.auroratms.tournamentevententry.TournamentEventEntryService;
 import com.auroratms.tournamentevententry.notification.event.EventEntryChangeEvent;
+import com.auroratms.tournamentevententry.notification.event.SelectedWaitingListOffersEvent;
 import com.auroratms.utils.EmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -67,9 +68,54 @@ public class EventEntryChangeListener {
     @Value("${client.host.url}")
     private String clientHostUrl;
 
-    @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Value("${waiting-list.offer-response-hours:12}")
+    private int offerResponseHours;
+
+    @org.springframework.scheduling.annotation.Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, condition = "!#event.waitForCompletion")
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void handleEventEntryChangedEvent(EventEntryChangeEvent event) {
+        executeEventChange(event);
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, condition = "#event.waitForCompletion")
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void handleEventEntryChangedEventAndWait(EventEntryChangeEvent event) {
+        executeEventChange(event);
+    }
+
+    @org.springframework.scheduling.annotation.Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void handleSelectedWaitingListOffers(SelectedWaitingListOffersEvent event) {
+        synchronized (this) {
+            SystemPrincipalExecutor task = new SystemPrincipalExecutor() {
+                @Override
+                protected void taskBody() {
+                    for (Long eventEntryId : event.getEventEntryIds()) {
+                        try {
+                            TournamentEventEntry eventEntry = tournamentEventEntryService.get(eventEntryId);
+                            if (eventEntry.getTournamentEventFk() != event.getEventId() ||
+                                    eventEntry.getStatus() != EventEntryStatus.PENDING_CONFIRMATION) {
+                                log.warn("Skipping offer email for event entry {} because it is no longer pending confirmation",
+                                        eventEntryId);
+                                continue;
+                            }
+                            CartSession cartSession = cartSessionService.findSessionFor(
+                                    PaymentRefundFor.TOURNAMENT_ENTRY, eventEntry.getTournamentEntryFk());
+                            Date paymentDeadline = cartSessionService.getExpirationDate(cartSession);
+                            sendEmail(eventEntry, paymentDeadline);
+                        } catch (RuntimeException e) {
+                            log.error("Unable to send notifications for selected waiting-list event entry {}", eventEntryId, e);
+                        }
+                    }
+                }
+            };
+            task.execute();
+        }
+    }
+
+    private void executeEventChange(EventEntryChangeEvent event) {
         // if a player is on the waiting for more than one event which was freed up
         // ensure only one event entry is processed at a time so only one card session is created
         synchronized (this) {
@@ -109,28 +155,29 @@ public class EventEntryChangeListener {
                 // this will give the player time to confirm entry by payment
                 // if they don't confirm in 12 hours a cleanup job will
                 // throw them out of the event
-                Date futureCartSessionStartDate = DateUtils.addHours(new Date(), 12);
+                Date paymentDeadline = DateUtils.addHours(new Date(), offerResponseHours);
                 // If a player was already moved from one waiting list to pending payment there will be already a cart session
                 // check it is the case, so we don't create multiple sessions and avoid one of them expiring and removing entries associated with it
                 CartSession cartSession = cartSessionService.findSessionFor(PaymentRefundFor.TOURNAMENT_ENTRY, waitingListEntry.getTournamentEntryFk());
                 if (cartSession.getSessionUUID() == null) {
                     log.info("Creating new cart session");
-                    cartSession = cartSessionService.startSession(PaymentRefundFor.TOURNAMENT_ENTRY, waitingListEntry.getTournamentEntryFk(), futureCartSessionStartDate);
+                    cartSession = cartSessionService.startSessionWithDeadline(
+                            PaymentRefundFor.TOURNAMENT_ENTRY, waitingListEntry.getTournamentEntryFk(), paymentDeadline);
                 } else {
                     log.info("Found existing cart session with id " + cartSession.getSessionUUID());
+                    paymentDeadline = cartSessionService.getExpirationDate(cartSession);
                 }
                 waitingListEntry.setCartSessionId(cartSession.getSessionUUID());
                 waitingListEntry.setStatus(EventEntryStatus.PENDING_CONFIRMATION);
-
                 tournamentEventEntryService.update(waitingListEntry);
 
-                String playerFullName = sendEmail(waitingListEntry, futureCartSessionStartDate);
+                String playerFullName = sendEmail(waitingListEntry, paymentDeadline);
                 log.info("Moved player %s from waiting list to event entry pending payment".formatted(playerFullName));
             }
         }
     }
 
-    private String sendEmail(TournamentEventEntry tournamentEventEntry, Date futureCartSessionStartDate) {
+    private String sendEmail(TournamentEventEntry tournamentEventEntry, Date paymentDeadline) {
         String playerFullName = null;
         try {
             // get personal information of a person who was added to the event
@@ -157,7 +204,7 @@ public class EventEntryChangeListener {
             double feeJunior = tournamentEvent.getFeeJunior();
             String eventDateAndTime = new EventEntryInfo(tournament.getStartDate(), tournamentEvent).getEventDayAndTime();
 
-            // send email to player and cc TD
+            // send the existing player offer email; the director receives a separate concise message below
             Map<String, Object> templateModel = new HashMap<>();
             templateModel.put("playerFirstName", playerFirstName);
             templateModel.put("playerLastName", playerLastName);
@@ -174,7 +221,8 @@ public class EventEntryChangeListener {
             String currency = this.getTournamentCurrency(tournamentFk);
             templateModel.put("currency", currency);
 
-            templateModel.put("cartSessionExpiration", futureCartSessionStartDate);
+            templateModel.put("cartSessionExpiration", paymentDeadline);
+            templateModel.put("responseWindowHours", offerResponseHours);
 
             // get other events
             addEventsInformation(templateModel, tournament, tournamentEventEntry.getTournamentEntryFk());
@@ -185,26 +233,65 @@ public class EventEntryChangeListener {
 
             String emailSubject = "%s - you were added to %s event".formatted(tournamentName, eventName);
 
-            emailService.sendMessageUsingThymeleafTemplate(playerEmail, contactEmail, emailSubject,
-                    "tournament-entry/tournament-entry-waiting-to-pending.html", templateModel);
-        } catch (MessagingException e) {
-            log.error("Unable to send email message about adding player from waiting list to " + playerFullName);
+//            try {
+//                emailService.sendMessageUsingThymeleafTemplate(playerEmail, null, emailSubject,
+//                        "tournament-entry/tournament-entry-waiting-to-pending.html", templateModel);
+//            } catch (MessagingException e) {
+//                log.error("Unable to send waiting-list offer email to player " + playerFullName, e);
+//            }
+
+            Map<String, Object> directorModel = new HashMap<>();
+            directorModel.put("playerFullName", playerFirstName + " " + playerLastName);
+            directorModel.put("eventName", eventName);
+            String mobilePhone = userProfile.getMobilePhone();
+            directorModel.put("mobilePhone", formatPhoneForDisplay(mobilePhone));
+            directorModel.put("mobilePhoneTel", mobilePhone == null ? null : mobilePhone.replaceAll("[^+\\d]", ""));
+            directorModel.put("eventEntryUrl", eventEntryUrl);
+            directorModel.put("responseWindowHours", offerResponseHours);
+            directorModel.put("enteredEvents", templateModel.get("enteredEvents"));
+            String directorSubject = "Waiting list offer: %s — %s".formatted(eventName, playerFirstName + " " + playerLastName);
+            if (contactEmail != null && !contactEmail.isBlank()) {
+                try {
+                    emailService.sendMessageUsingThymeleafTemplate(contactEmail, null, directorSubject,
+                            "tournament-entry/waiting-list-offer-director.html", directorModel);
+                } catch (MessagingException e) {
+                    log.error("Unable to send waiting-list offer email to tournament director for " + playerFullName, e);
+                }
+            } else {
+                log.warn("Unable to send waiting-list offer email to tournament director because no contact email is configured for tournament {}",
+                        tournamentFk);
+            }
+        } catch (RuntimeException e) {
+            log.error("Unable to prepare waiting-list offer email for " + playerFullName, e);
         }
         return playerFullName;
     }
 
     private String getTournamentCurrency(long tournamentId) {
-        String currency = "";
-        String tournamentOwnerLoginId = tournamentService.getTournamentOwner(tournamentId);
-        if (tournamentOwnerLoginId != null) {
-            String userProfileId = this.userProfileService.getProfileByLoginId(tournamentOwnerLoginId);
-            if (userProfileId != null) {
-                AccountEntity accountEntity = this.accountService.findById(userProfileId);
-                currency = this.paymentRefundService.getAccountCurrency(accountEntity.getAccountId());
-                currency = (currency != null) ? currency.toUpperCase() : currency;
+        try {
+            String tournamentOwnerLoginId = tournamentService.getTournamentOwner(tournamentId);
+            if (tournamentOwnerLoginId != null) {
+                String userProfileId = this.userProfileService.getProfileByLoginId(tournamentOwnerLoginId);
+                if (userProfileId != null) {
+                    AccountEntity accountEntity = this.accountService.findById(userProfileId);
+                    String currency = this.paymentRefundService.getAccountCurrency(accountEntity.getAccountId());
+                    if (currency != null && !currency.isBlank()) {
+                        return currency.toUpperCase();
+                    }
+                }
             }
+        } catch (RuntimeException e) {
+            log.warn("Unable to retrieve tournament currency for tournament {}; using USD in waiting-list offer email",
+                    tournamentId);
         }
-        return currency;
+        return "USD";
+    }
+
+    private String formatPhoneForDisplay(String phoneNumber) {
+        if (phoneNumber == null) {
+            return null;
+        }
+        return phoneNumber.replaceFirst("(\\d{3})[\\s-]?(\\d{3})[\\s-]?(\\d{4})", "$1 $2 $3");
     }
 
     /**

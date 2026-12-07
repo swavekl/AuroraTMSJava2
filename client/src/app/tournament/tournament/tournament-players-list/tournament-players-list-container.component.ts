@@ -2,7 +2,7 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 import {TournamentEntryInfoService} from '../../service/tournament-entry-info.service';
 import {ActivatedRoute} from '@angular/router';
 import {BehaviorSubject, combineLatest, Observable, of, Subscription, from} from 'rxjs';
-import {distinctUntilChanged, filter, first, map, repeat, take, concatMap, delay, bufferCount, scan} from 'rxjs/operators';
+import {catchError, distinctUntilChanged, filter, first, map, repeat, take, concatMap, delay, bufferCount, scan} from 'rxjs/operators';
 import {LinearProgressBarService} from '../../../shared/linear-progress-bar/linear-progress-bar.service';
 import {TournamentEntryInfo} from '../../model/tournament-entry-info.model';
 import {TournamentEvent} from '../../tournament-config/tournament-event.model';
@@ -16,6 +16,7 @@ import {HttpClient} from '@angular/common/http';
 import {EventEntryType} from '../../tournament-config/model/event-entry-type.enum';
 import {TeamService} from '../../tournament-entry/service/team.service';
 import {Team} from '../../tournament-entry/model/team.model';
+import {WaitingListEventCount} from '../../model/waiting-list-event-count.model';
 
 @Component({
     selector: 'app-tournament-player-list-container',
@@ -26,6 +27,7 @@ import {Team} from '../../tournament-entry/model/team.model';
                                  [tournamentEndDate]="tournamentEndDate$ | async"
                                  [tournamentName]="tournamentName$ | async"
                                  [teams]="teams$ | async"
+                                 [waitingListCounts]="waitingListCounts$ | async"
     ></app-tournament-players-list>
   `,
     styles: [],
@@ -41,6 +43,7 @@ export class TournamentPlayersListContainerComponent implements OnInit, OnDestro
   tournamentEndDate$: Observable<Date>;
   tournamentName$: Observable<string>;
   teams$: BehaviorSubject<Team[]> = new BehaviorSubject<Team[]>([]);
+  waitingListCounts$: Observable<WaitingListEventCount[]>;
 
   loading$: Observable<boolean>;
 
@@ -82,6 +85,7 @@ export class TournamentPlayersListContainerComponent implements OnInit, OnDestro
     this.loadTournamentStartDate(tournamentId);
     this.loadTournamentEntries(tournamentId);
     this.loadTournamentEvents(tournamentId);
+    this.loadWaitingListCounts(tournamentId);
     this.loadTeamsIfNecessary(tournamentId)
   }
 
@@ -119,6 +123,12 @@ export class TournamentPlayersListContainerComponent implements OnInit, OnDestro
     scan((acc: TournamentEntryInfo[], chunk: TournamentEntryInfo[]) => [...acc, ...chunk], [])
   );
 }
+
+  private loadWaitingListCounts(tournamentId: number): void {
+    this.waitingListCounts$ = this.httpClient
+      .get<WaitingListEventCount[]>(`/publicapi/tournament/${tournamentId}/waitinglistcounts`)
+      .pipe(catchError(() => of([])));
+  }
 
   /**
    * Categorizes entries by event

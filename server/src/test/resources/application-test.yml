@@ -1,4 +1,5 @@
 spring.jpa.hibernate.ddl-auto: update
+waiting-list.offer-response-hours: 12
 spring.datasource:
   driver-class-name: com.mysql.jdbc.Driver
   url: jdbc:mysql://mysql:3306/auroratmstest?useSSL=false

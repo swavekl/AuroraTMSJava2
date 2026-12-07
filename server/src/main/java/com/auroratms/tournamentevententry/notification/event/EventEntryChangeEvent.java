@@ -15,11 +15,19 @@ public class EventEntryChangeEvent {
 
     private EventEntryStatus status;
 
+    private boolean waitForCompletion;
+
     public EventEntryChangeEvent(ChangeType changeType, long tournamentId, long eventId, EventEntryStatus status) {
+        this(changeType, tournamentId, eventId, status, false);
+    }
+
+    public EventEntryChangeEvent(ChangeType changeType, long tournamentId, long eventId, EventEntryStatus status,
+                                 boolean waitForCompletion) {
         this.changeType = changeType;
         this.tournamentId = tournamentId;
         this.eventId = eventId;
         this.status = status;
+        this.waitForCompletion = waitForCompletion;
     }
 
     public ChangeType getChangeType() {
@@ -36,5 +44,9 @@ public class EventEntryChangeEvent {
 
     public EventEntryStatus getStatus() {
         return status;
+    }
+
+    public boolean isWaitForCompletion() {
+        return waitForCompletion;
     }
 }

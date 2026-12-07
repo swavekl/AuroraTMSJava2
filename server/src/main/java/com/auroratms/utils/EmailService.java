@@ -135,4 +135,5 @@ public class EmailService {
             log.error("Error sending email with attachments");
         }
     }
+
 }

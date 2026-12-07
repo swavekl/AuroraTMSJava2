@@ -7,6 +7,9 @@ import com.auroratms.event.GenderRestriction;
 import com.auroratms.event.TournamentEvent;
 import com.auroratms.event.TournamentEventEntityService;
 import com.auroratms.profile.*;
+import com.auroratms.paymentrefund.CartSession;
+import com.auroratms.paymentrefund.CartSessionService;
+import com.auroratms.paymentrefund.PaymentRefundFor;
 import com.auroratms.tournament.EligibilityRestriction;
 import com.auroratms.tournament.Tournament;
 import com.auroratms.tournament.TournamentService;
@@ -47,6 +50,7 @@ public class TournamentEntryInfoService {
     private final TournamentEventEntityService tournamentEventEntityService;
     private final TournamentService tournamentService;
     private final DoublesService doublesService;
+    private final CartSessionService cartSessionService;
 //    private final UserProfileExtRepairService userProfileExtRepairService;
 
     public TournamentEntryInfoService(TournamentEntryService tournamentEntryService,
@@ -57,7 +61,8 @@ public class TournamentEntryInfoService {
                                       ClubService clubService,
                                       TournamentEventEntityService tournamentEventEntityService,
                                       TournamentService tournamentService,
-                                      DoublesService doublesService) {
+                                      DoublesService doublesService,
+                                      CartSessionService cartSessionService) {
 //                                      UserProfileExtRepairService userProfileExtRepairService) {
         this.tournamentEntryService = tournamentEntryService;
         this.tournamentEventEntryService = tournamentEventEntryService;
@@ -68,6 +73,7 @@ public class TournamentEntryInfoService {
         this.tournamentEventEntityService = tournamentEventEntityService;
         this.tournamentService = tournamentService;
         this.doublesService = doublesService;
+        this.cartSessionService = cartSessionService;
 //        this.userProfileExtRepairService = userProfileExtRepairService;
     }
 
@@ -565,16 +571,62 @@ public class TournamentEntryInfoService {
      * @return list of infos
      */
     public List<TournamentEntryInfo> getPlayerEntriesWithWaitingListEntries(Long tournamentId) {
-        List<TournamentEventEntry> playerEventEntries = tournamentEventEntryService.findAllEntriesByTournamentFkWithWaitingListEntries(tournamentId);
+        List<TournamentEventEntry> playerEventEntries = tournamentEventEntryService.listByTournamentAndStatuses(
+                tournamentId, Arrays.asList(EventEntryStatus.ENTERED_WAITING_LIST,
+                        EventEntryStatus.PENDING_WAITING_LIST, EventEntryStatus.PENDING_CONFIRMATION));
+        long pendingConfirmations = playerEventEntries.stream()
+                .filter(eventEntry -> eventEntry.getStatus() == EventEntryStatus.PENDING_CONFIRMATION)
+                .count();
+        log.info("Waiting-list screen data for tournament {} includes {} event entries and {} pending confirmations",
+                tournamentId, playerEventEntries.size(), pendingConfirmations);
+        if (pendingConfirmations > 0) {
+            List<String> pendingEventEntryIds = playerEventEntries.stream()
+                    .filter(eventEntry -> eventEntry.getStatus() == EventEntryStatus.PENDING_CONFIRMATION)
+                    .map(eventEntry -> eventEntry.getTournamentEventFk() + ":" + eventEntry.getId())
+                    .toList();
+            log.info("Waiting-list screen pending event IDs (eventId:eventEntryId): {}", pendingEventEntryIds);
+        }
         // convert to infos
-        List<TournamentEntryInfo> infos = convertToTournamentEntryInfos(playerEventEntries);
+        List<TournamentEntryInfo> infos = convertToTournamentEntryInfos(playerEventEntries, true);
+
+        List<Long> tournamentEntryIds = infos.stream().map(TournamentEntryInfo::getEntryId).toList();
+        Map<Long, Integer> confirmedEventCounts = new HashMap<>();
+        for (TournamentEventEntry confirmedEntry : tournamentEventEntryService.listConfirmedEntriesForTournamentEntries(tournamentEntryIds)) {
+            confirmedEventCounts.merge(confirmedEntry.getTournamentEntryFk(), 1, Integer::sum);
+        }
+        for (TournamentEntryInfo info : infos) {
+            info.setConfirmedEventCount(confirmedEventCounts.getOrDefault(info.getEntryId(), 0));
+        }
+
+        Map<Long, TournamentEntryInfo> infosByEntryId = new HashMap<>();
+        for (TournamentEntryInfo info : infos) {
+            infosByEntryId.put(info.getEntryId(), info);
+        }
 
         // populate event array with ids of events on which they wait
         for (TournamentEventEntry eventEntry : playerEventEntries) {
             long eventFk = eventEntry.getTournamentEventFk();
             long tournamentEntryFk = eventEntry.getTournamentEntryFk();
-            for (TournamentEntryInfo info : infos) {
-                if (info.getEntryId() == tournamentEntryFk) {
+            TournamentEntryInfo info = infosByEntryId.get(tournamentEntryFk);
+            if (info != null) {
+                if (eventEntry.getStatus() == EventEntryStatus.ENTERED_WAITING_LIST ||
+                        eventEntry.getStatus() == EventEntryStatus.PENDING_WAITING_LIST ||
+                        eventEntry.getStatus() == EventEntryStatus.PENDING_CONFIRMATION) {
+                    if (info.getEventEntries() == null) {
+                        info.setEventEntries(new ArrayList<>());
+                    }
+                    TournamentEntryInfo.WaitingListEventEntryInfo entryInfo = new TournamentEntryInfo.WaitingListEventEntryInfo();
+                    entryInfo.setEventEntryId(eventEntry.getId());
+                    entryInfo.setEventId(eventFk);
+                    entryInfo.setStatus(eventEntry.getStatus());
+                    entryInfo.setDateEntered(eventEntry.getDateEntered());
+                    if (eventEntry.getStatus() == EventEntryStatus.PENDING_CONFIRMATION) {
+                        CartSession cartSession = cartSessionService.findSessionFor(
+                                PaymentRefundFor.TOURNAMENT_ENTRY, tournamentEntryFk);
+                        entryInfo.setPaymentDeadline(cartSessionService.getExpirationDate(cartSession));
+                    }
+                    info.getEventEntries().add(entryInfo);
+                }
                     // separate waiting list entries from other entries
                     if (eventEntry.getStatus() == EventEntryStatus.ENTERED_WAITING_LIST ||
                         eventEntry.getStatus() == EventEntryStatus.PENDING_WAITING_LIST) {
@@ -607,7 +659,6 @@ public class TournamentEntryInfoService {
                         }
                         eventIds.add(eventFk);
                     }
-                }
             }
         }
 
@@ -623,6 +674,11 @@ public class TournamentEntryInfoService {
      * @return
      */
     private List<TournamentEntryInfo> convertToTournamentEntryInfos(List<TournamentEventEntry> eventEntryList) {
+        return convertToTournamentEntryInfos(eventEntryList, false);
+    }
+
+    private List<TournamentEntryInfo> convertToTournamentEntryInfos(List<TournamentEventEntry> eventEntryList,
+                                                                     boolean includeMobilePhone) {
         List<TournamentEntryInfo> tournamentEntryInfos = new ArrayList<>(eventEntryList.size());
         // get unique tournament entry ids
         List<Long> tournamentEntryIds = new ArrayList<>(eventEntryList.size());
@@ -660,6 +716,9 @@ public class TournamentEntryInfoService {
             if (tournamentEntryInfo != null) {
                 tournamentEntryInfo.setFirstName(userProfile.getFirstName());
                 tournamentEntryInfo.setLastName(userProfile.getLastName());
+                if (includeMobilePhone) {
+                    tournamentEntryInfo.setMobilePhone(userProfile.getMobilePhone());
+                }
             }
         }
 

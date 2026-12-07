@@ -99,4 +99,29 @@ export class TournamentEntryInfoService {
         )
       );
   }
+
+  reorderWaitingList(eventId: number, payload: {eventEntryId: number; previousEntryId: number | null; nextEntryId: number | null}): Observable<void> {
+    this.setLoading(true);
+    return this.httpClient.post<void>(`/api/tournamentevent/${eventId}/waitinglist/reorder`, payload)
+      .pipe(tap({next: () => this.setLoading(false), error: () => this.setLoading(false)}));
+  }
+
+  offerWaitingListEntries(eventId: number, eventEntryIds: number[]): Observable<WaitingListOfferResult> {
+    this.setLoading(true);
+    return this.httpClient.post<WaitingListOfferResult>(`/api/tournamentevent/${eventId}/waitinglist/offer`, {eventEntryIds})
+      .pipe(tap({next: () => this.setLoading(false), error: () => this.setLoading(false)}));
+  }
+}
+
+export interface WaitingListOfferResult {
+  eventId: number;
+  offered: Array<{
+    eventEntryId: number;
+    profileId: string;
+    playerName: string;
+    paymentDeadline: Date;
+  }>;
+  numEntries: number;
+  openSpots: number | null;
+  unlimited: boolean;
 }

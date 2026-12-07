@@ -10,6 +10,7 @@ export class TournamentEntryInfo {
   // player name
   firstName: string;
   lastName: string;
+  mobilePhone: string;
 
   // player gender
   gender: string;
@@ -31,12 +32,22 @@ export class TournamentEntryInfo {
 
   // ids of events in pending confirmation state
   pendingEventIds: number [];
+  confirmedEventCount: number;
+  eventEntries: WaitingListEventEntryInfo[];
 
   doublesPartnerStatuses?: DoublesPartnerInfo[];
 
   clubName: string;
 
   state: string;
+}
+
+export interface WaitingListEventEntryInfo {
+  eventEntryId: number;
+  eventId: number;
+  status: string;
+  dateEntered: Date;
+  paymentDeadline?: Date;
 }
 
 export interface DoublesPartnerInfo {

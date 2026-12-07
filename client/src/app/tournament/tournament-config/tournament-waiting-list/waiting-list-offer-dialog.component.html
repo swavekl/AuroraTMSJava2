@@ -1,0 +1,29 @@
+<h2 mat-dialog-title>Offer spots in {{data.eventName}}</h2>
+<mat-dialog-content>
+  <p *ngIf="data.unlimited">Select the players to offer a spot to. This event has unlimited capacity.</p>
+  <p *ngIf="!data.unlimited">Select up to {{data.openSpots}} players for the {{data.openSpots}} open spots.</p>
+  <p class="offer-deadline-note">Selected players will move to Pending Confirmation and have the configured payment response window to complete payment.</p>
+  <div class="candidate-table">
+    <div class="candidate-header">
+      <span aria-hidden="true"></span>
+      <span>Player Name</span>
+      <span>Confirmed Events</span>
+    </div>
+    <div class="candidate-list">
+      <div class="candidate-row" *ngFor="let candidate of data.candidates">
+        <mat-checkbox [checked]="isSelected(candidate)"
+                      [disabled]="isDisabled(candidate)"
+                      (change)="selectionChanged(candidate, $event.checked)">
+          <span class="candidate-name">{{candidate.fullName}}</span>
+        </mat-checkbox>
+        <span class="confirmed-count">{{candidate.confirmedEventCount}}</span>
+      </div>
+    </div>
+  </div>
+</mat-dialog-content>
+<mat-dialog-actions class="offer-dialog-actions" align="end">
+  <button mat-button class="cancel-action" type="button" (click)="dialogRef.close()">Cancel</button>
+  <button mat-raised-button color="primary" type="button" [disabled]="selectedCount === 0" (click)="submit()">
+    Offer selected players
+  </button>
+</mat-dialog-actions>

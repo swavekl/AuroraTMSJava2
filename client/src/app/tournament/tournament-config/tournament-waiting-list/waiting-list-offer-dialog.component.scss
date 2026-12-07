@@ -1,0 +1,93 @@
+mat-dialog-content {
+  min-width: min(420px, 78vw);
+}
+
+.cancel-action {
+  margin-right: auto;
+}
+
+.offer-dialog-actions {
+  margin: 0 10px 10px;
+}
+
+.offer-deadline-note {
+  color: #616161;
+  font-size: 12px;
+}
+
+.candidate-table {
+  border-top: 1px solid #e0e0e0;
+}
+
+.candidate-header,
+.candidate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 145px;
+  align-items: center;
+  gap: 8px;
+}
+
+.candidate-header {
+  grid-template-columns: 32px minmax(0, 1fr) 145px;
+  padding: 8px 4px;
+  background: #f5f5f5;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.candidate-header span:last-child {
+  text-align: center;
+}
+
+.candidate-list {
+  display: flex;
+  flex-direction: column;
+  max-height: min(55vh, 240px);
+  overflow-y: auto;
+}
+
+.candidate-row {
+  min-height: 48px;
+  padding: 4px;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.candidate-row mat-checkbox {
+  min-width: 0;
+  width: 100%;
+}
+
+.candidate-name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirmed-count {
+  color: #616161;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  mat-dialog-content {
+    min-width: 0;
+    width: 78vw;
+  }
+
+  .candidate-header,
+  .candidate-row {
+    grid-template-columns: minmax(0, 1fr) 110px;
+    gap: 4px;
+  }
+
+  .candidate-header {
+    grid-template-columns: 32px minmax(0, 1fr) 110px;
+    font-size: 12px;
+  }
+
+}

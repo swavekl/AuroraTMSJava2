@@ -7,6 +7,7 @@ import {first, map} from 'rxjs/operators';
 import {TournamentEventConfigService} from '../tournament-event-config.service';
 import {ActivatedRoute} from '@angular/router';
 import {LinearProgressBarService} from '../../../shared/linear-progress-bar/linear-progress-bar.service';
+import {EventEntryInfoService} from '../../tournament-entry/service/event-entry-info.service';
 
 @Component({
     selector: 'app-tournament-waiting-list-container',
@@ -15,7 +16,8 @@ import {LinearProgressBarService} from '../../../shared/linear-progress-bar/line
       [tournamentEntryInfos]="tournamentEntryInfos$ | async"
       [tournamentEvents]="tournamentEvents$ | async"
       [standaloneScreen]="standaloneScreen"
-      [tournamentId]="tournamentId">
+      [tournamentId]="tournamentId"
+      (refreshRequested)="refreshWaitingList()">
     </app-tournament-waiting-list>
   `,
     styles: [],
@@ -34,6 +36,7 @@ export class TournamentWaitingListContainerComponent implements OnInit, OnDestro
   public tournamentId: number;
 
   constructor(private tournamentEntryInfoService: TournamentEntryInfoService,
+              private eventEntryInfoService: EventEntryInfoService,
               private tournamentEventConfigService: TournamentEventConfigService,
               private activatedRoute: ActivatedRoute,
               private linearProgressBarService: LinearProgressBarService) {
@@ -59,9 +62,10 @@ export class TournamentWaitingListContainerComponent implements OnInit, OnDestro
     // if any of the service are loading show the loading progress
     this.loading$ = combineLatest(
       this.tournamentEntryInfoService.loading$,
+      this.eventEntryInfoService.loading$,
       this.tournamentEventConfigService.store.select(this.tournamentEventConfigService.selectors.selectLoading),
-      (entryInfosLoading: boolean, eventConfigsLoading: boolean) => {
-        return entryInfosLoading || eventConfigsLoading;
+      (entryInfosLoading: boolean, eventEntriesLoading: boolean, eventConfigsLoading: boolean) => {
+        return entryInfosLoading || eventEntriesLoading || eventConfigsLoading;
       }
     );
 
@@ -123,5 +127,12 @@ export class TournamentWaitingListContainerComponent implements OnInit, OnDestro
           console.log('error loading entry infos' + JSON.stringify(error));
         });
     this.subscriptions.add(subscription);
+  }
+
+  refreshWaitingList(): void {
+    if (this.tournamentId) {
+      this.tournamentEntryInfos$ = this.tournamentEntryInfoService.getWaitingListEntries(this.tournamentId);
+      this.tournamentEvents$ = this.tournamentEventConfigService.loadTournamentEvents(this.tournamentId);
+    }
   }
 }

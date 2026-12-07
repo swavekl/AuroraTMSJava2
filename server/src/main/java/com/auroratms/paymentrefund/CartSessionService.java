@@ -42,6 +42,14 @@ public class CartSessionService {
         return savedCartSession;
     }
 
+    /** Starts a session whose inactivity timeout expires at the supplied deadline. */
+    public CartSession startSessionWithDeadline(PaymentRefundFor paymentRefundFor, long objectId, Date expirationDate) {
+        Calendar lastUpdate = Calendar.getInstance();
+        lastUpdate.setTime(expirationDate);
+        lastUpdate.add(Calendar.MINUTE, -EXPIRED_SESSION_TIMEOUT);
+        return startSession(paymentRefundFor, objectId, lastUpdate.getTime());
+    }
+
 
     /**
      * updates a session
@@ -81,5 +89,16 @@ public class CartSessionService {
         log.info("Looking for cart session for " + paymentRefundFor + " for objectId " + objectId);
         return cartSessionRepository.findByPaymentRefundForAndObjectId(paymentRefundFor, objectId)
                 .orElse(new CartSession());
+    }
+
+    /** Returns the same expiration instant used by {@link #findExpiredSessions(PaymentRefundFor)}. */
+    public Date getExpirationDate(CartSession cartSession) {
+        if (cartSession == null || cartSession.getSessionLastUpdate() == null) {
+            return null;
+        }
+        Calendar expiration = Calendar.getInstance();
+        expiration.setTime(cartSession.getSessionLastUpdate());
+        expiration.add(Calendar.MINUTE, EXPIRED_SESSION_TIMEOUT);
+        return expiration.getTime();
     }
 }

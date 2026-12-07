@@ -90,6 +90,27 @@
         </ng-container>
         </tbody>
       </table>
+      <section class="waiting-list-summary" *ngIf="waitingListSummary.length > 0" aria-label="Waiting list counts">
+        <table>
+          <thead>
+          <tr>
+            <th colspan="2" class="event-header">
+              <div class="mat-caption event-name">Waiting Lists</div>
+            </th>
+          </tr>
+          <tr>
+            <th class="header">Event Name</th>
+            <th class="header-line2">Waiting Players</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr *ngFor="let item of waitingListSummary">
+            <td class="player-name">{{item.eventName}}</td>
+            <td class="player-rating">{{item.count}}</td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
     </div>
     <div *ngIf="sortBy === 'state'">
       <table id="by-state-table">

@@ -6,6 +6,7 @@ import com.auroratms.event.TournamentEventEntityService;
 import com.auroratms.paymentrefund.CartSessionService;
 import com.auroratms.profile.UserProfile;
 import com.auroratms.profile.UserProfileService;
+import com.auroratms.users.UserRolesHelper;
 import com.auroratms.tournament.Tournament;
 import com.auroratms.tournament.TournamentService;
 import com.auroratms.tournamententry.TournamentEntry;
@@ -25,6 +26,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 
@@ -461,7 +464,24 @@ public class EventEntryStatusService {
     @Transactional
     public void changeStatus(Long tournamentEntryId, TournamentEventEntryInfo eventEntryInfo) {
         EventEntryCommand eventEntryCommand = eventEntryInfo.getEventEntryCommand();
+        if (eventEntryInfo.isDirectorAction()) {
+            requireDirectorRole();
+        }
         EventEntryStatus currentStatus = (eventEntryInfo.getEventEntryFk() != null) ? eventEntryInfo.getStatus() : EventEntryStatus.NOT_ENTERED;
+        TournamentEventEntry storedEntry = null;
+        boolean dropAction = eventEntryCommand == EventEntryCommand.DROP || eventEntryCommand == EventEntryCommand.DROP_WAITING_LIST;
+        if (dropAction && eventEntryInfo.getEventEntryFk() != null) {
+            storedEntry = tournamentEventEntryService.getForUpdate(eventEntryInfo.getEventEntryFk());
+            validateDropRequest(tournamentEntryId, eventEntryInfo, storedEntry);
+            currentStatus = storedEntry.getStatus();
+        }
+        if (eventEntryInfo.isDirectorAction()) {
+            requireDirectorRole();
+            if (!((eventEntryCommand == EventEntryCommand.DROP_WAITING_LIST && currentStatus == EventEntryStatus.ENTERED_WAITING_LIST) ||
+                    (eventEntryCommand == EventEntryCommand.DROP && currentStatus == EventEntryStatus.PENDING_CONFIRMATION))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "The waiting-list entry state no longer permits this action.");
+            }
+        }
         EventEntryStatus nextEventEntryStatus = determineNextStatus(currentStatus, eventEntryCommand);
         log.info("Changing status for event entry for tournament entry id %d, into event with id %d, cart session id %s".formatted(tournamentEntryId, eventEntryInfo.getEventFk(), eventEntryInfo.getCartSessionId()));
         log.info("Event entry with id %d status from %s to %s due to command %s.".formatted(
@@ -486,7 +506,13 @@ public class EventEntryStatusService {
             case DROP:
             case DROP_WAITING_LIST:
                 if (nextEventEntryStatus == EventEntryStatus.NOT_ENTERED) {
-                    tournamentEventEntryService.delete(eventEntryInfo.getEventEntryFk());
+                    if (eventEntryInfo.isDirectorAction() && eventEntryCommand == EventEntryCommand.DROP_WAITING_LIST) {
+                        tournamentEventEntryService.deleteWithoutPromotion(eventEntryInfo.getEventEntryFk());
+                    } else if (eventEntryInfo.isDirectorAction() && eventEntryCommand == EventEntryCommand.DROP) {
+                        tournamentEventEntryService.deleteAndWaitForPromotion(eventEntryInfo.getEventEntryFk());
+                    } else {
+                        tournamentEventEntryService.delete(eventEntryInfo.getEventEntryFk());
+                    }
                 } else {
                     // to pending deletion status
                     eventEntry = tournamentEventEntryService.get(eventEntryInfo.getEventEntryFk());
@@ -527,7 +553,36 @@ public class EventEntryStatusService {
 
         // each time event is entered or dropped update last time cart session was active
         // so we can determine which sessions were abandoned
-        cartSessionService.updateSession(eventEntryInfo.getCartSessionId());
+        if (!eventEntryInfo.isDirectorAction()) {
+            cartSessionService.updateSession(eventEntryInfo.getCartSessionId());
+        } else {
+            log.info("Tournament director {} performed {} for tournament entry {} event entry {} event {}",
+                    UserRolesHelper.getCurrentUsername(), eventEntryCommand, tournamentEntryId,
+                    eventEntryInfo.getEventEntryFk(), eventEntryInfo.getEventFk());
+        }
+    }
+
+    private void validateDropRequest(Long tournamentEntryId, TournamentEventEntryInfo request, TournamentEventEntry storedEntry) {
+        if (storedEntry.getTournamentEntryFk() != tournamentEntryId || request.getEventFk() == null ||
+                storedEntry.getTournamentEventFk() != request.getEventFk()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The event entry does not belong to the requested player and event.");
+        }
+        if (request.getStatus() != storedEntry.getStatus()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The event entry status changed. Refresh the waiting list and try again.");
+        }
+        if (!request.isDirectorAction() && !UserRolesHelper.isTournamentDirector() && !UserRolesHelper.isAdmin()) {
+            TournamentEntry tournamentEntry = tournamentEntryService.get(tournamentEntryId);
+            String profileId = userProfileService.getProfileByLoginId(UserRolesHelper.getCurrentUsername());
+            if (profileId == null || !profileId.equals(tournamentEntry.getProfileId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You may only change your own event entries.");
+            }
+        }
+    }
+
+    private void requireDirectorRole() {
+        if (!UserRolesHelper.isTournamentDirector() && !UserRolesHelper.isAdmin()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tournament director access is required.");
+        }
     }
 
     /**

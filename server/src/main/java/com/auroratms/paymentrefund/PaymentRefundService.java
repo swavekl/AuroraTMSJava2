@@ -164,14 +164,13 @@ public class PaymentRefundService {
      * @return
      */
     public String getAccountCurrency(String accountId) {
-        String defaultAccountCurrency = "usd";
         try {
             Account stripeAccount = Account.retrieve(accountId);
-            defaultAccountCurrency = stripeAccount.getDefaultCurrency();
+            return stripeAccount.getDefaultCurrency();
         } catch (StripeException e) {
-            log.error ("Unable to get account currency for account " + accountId, e);
+            log.warn("Unable to get account currency for Stripe account {}", accountId);
+            return null;
         }
-        return defaultAccountCurrency;
     }
 
 

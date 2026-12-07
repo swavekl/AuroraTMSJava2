@@ -56,6 +56,7 @@ public class TournamentEventEntryInfoController {
     }
 
     @GetMapping("/waitinglistentries/{tournamentId}")
+    @PreAuthorize("hasAuthority('TournamentDirectors') or hasAuthority('Admins')")
     public ResponseEntity<List<TournamentEntryInfo>> getWaitingListEntries(@PathVariable Long tournamentId) {
         try {
             List<TournamentEntryInfo> waitingListEntries = this.tournamentEntryInfoService.getPlayerEntriesWithWaitingListEntries(tournamentId);

@@ -54,6 +54,16 @@ mat-card-actions {
   margin-bottom: 12px;
 }
 
+@media (min-width: 901px) {
+  .waiting-list-info-tooltip .mdc-tooltip__surface {
+    max-width: none;
+    padding: 12px 16px;
+    font-size: 20px;
+    line-height: 1.45;
+    white-space: pre-line;
+  }
+}
+
 /* CDK drag preview: global base only (no layout assumptions like flex/table, no fixed size) */
 .cdk-drag-preview {
   pointer-events: none; /* don’t steal mouse events while dragging */

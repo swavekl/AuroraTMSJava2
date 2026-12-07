@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -31,6 +30,13 @@ public class TournamentEventEntryService {
 
     public List<TournamentEventEntry> getEntries(Long tournamentEntryId) {
         return repository.findByTournamentEntryFk(tournamentEntryId);
+    }
+
+    public List<TournamentEventEntry> listConfirmedEntriesForTournamentEntries(List<Long> tournamentEntryIds) {
+        if (tournamentEntryIds == null || tournamentEntryIds.isEmpty()) {
+            return List.of();
+        }
+        return repository.findAllByTournamentEntryFkInAndStatusEquals(tournamentEntryIds, EventEntryStatus.ENTERED);
     }
 
     @CachePut(key = "#result.id")
@@ -55,6 +61,23 @@ public class TournamentEventEntryService {
 
     @CacheEvict(key = "#id")
     public void delete(long id) {
+        deleteEntry(id, true);
+    }
+
+    @CacheEvict(key = "#id")
+    public void deleteWithoutPromotion(long id) {
+        deleteEntry(id, false);
+    }
+
+    @CacheEvict(key = "#id")
+    public void deleteAndWaitForPromotion(long id) {
+        TournamentEventEntry tournamentEventEntry = this.get(id);
+        repository.deleteById(id);
+        this.eventPublisher.publishTournamentEventDeletedEventAndWait(
+                tournamentEventEntry.getTournamentFk(), tournamentEventEntry.getTournamentEventFk(), tournamentEventEntry.getStatus());
+    }
+
+    private void deleteEntry(long id, boolean publishVacancyEvent) {
         TournamentEventEntry tournamentEventEntry = this.get(id);
         long tournamentId = tournamentEventEntry.getTournamentFk();
         long tournamentEventId = tournamentEventEntry.getTournamentEventFk();
@@ -62,7 +85,9 @@ public class TournamentEventEntryService {
 
         repository.deleteById(id);
 
-        this.eventPublisher.publishTournamentEventDeletedEvent(tournamentId, tournamentEventId, status);
+        if (publishVacancyEvent) {
+            this.eventPublisher.publishTournamentEventDeletedEvent(tournamentId, tournamentEventId, status);
+        }
     }
 
     public void deleteByIds(List<Long> ids) {
@@ -85,6 +110,12 @@ public class TournamentEventEntryService {
      */
     public long getCountValidEntriesInEvent(Long eventId) {
         return repository.countByTournamentEventFkEqualsAndStatusIn(eventId, TAKEN_EVENTS_STATUS);
+    }
+
+    public List<WaitingListEventCount> getWaitingListCountsByEvent(long tournamentId) {
+        return repository.countWaitingListEntriesByEvent(tournamentId, EventEntryStatus.ENTERED_WAITING_LIST).stream()
+                .map(row -> new WaitingListEventCount(((Number) row[0]).longValue(), ((Number) row[1]).longValue()))
+                .toList();
     }
 
     /**
@@ -155,14 +186,26 @@ public class TournamentEventEntryService {
     }
 
     public List<TournamentEventEntry> listWaitingListEntriesForEvent(long eventId) {
-        List<TournamentEventEntry> waitingListEntries = repository.findAllByTournamentEventFkEqualsAndStatusEquals(eventId, EventEntryStatus.ENTERED_WAITING_LIST);
-        // sort them so that earliest entries are first
-        waitingListEntries.sort(Comparator.comparing(TournamentEventEntry::getDateEntered));
-        return waitingListEntries;
+        return repository.lockWaitingListForEvent(eventId, EventEntryStatus.ENTERED_WAITING_LIST);
+    }
+
+    public TournamentEventEntry getForUpdate(long eventEntryId) {
+        return repository.findByIdForUpdate(eventEntryId)
+                .orElseThrow(() -> new ResourceNotFoundException("TournamentEventEntry " + eventEntryId + " not found"));
     }
 
     public List<TournamentEventEntry> findAllEntriesByTournamentFkWithWaitingListEntries(Long tournamentId) {
         return repository.findAllEntriesByTournamentFkWithEventStatus(tournamentId, EventEntryStatus.ENTERED_WAITING_LIST);
+    }
+
+    public List<TournamentEventEntry> findAllEntriesByTournamentFkWithAnyEventStatus(
+            Long tournamentId, List<EventEntryStatus> statuses) {
+        return repository.findAllEntriesByTournamentFkWithAnyEventStatus(tournamentId, statuses);
+    }
+
+    public List<TournamentEventEntry> listByTournamentAndStatuses(Long tournamentId, List<EventEntryStatus> statuses) {
+        return repository.findAllByTournamentFkAndStatusInOrderByTournamentEntryFkAscTournamentEventFkAsc(
+                tournamentId, statuses);
     }
 
     /**

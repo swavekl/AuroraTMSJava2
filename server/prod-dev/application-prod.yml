@@ -1,4 +1,5 @@
 spring.jpa.hibernate.ddl-auto: update
+waiting-list.offer-response-hours: 12
 
 spring.cache.type: hazelcast
 spring.hazelcast.config: classpath:hazelcast-cache.yaml

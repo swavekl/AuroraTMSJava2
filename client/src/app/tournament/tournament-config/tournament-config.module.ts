@@ -39,6 +39,7 @@ import {PrizeInfoDialogComponent} from './tournament-event-config/prize-info-dia
 import {PrizeInfoValidatorDirective} from './tournament-event-config/prize-info-dialog/prize-info-validator.directive';
 import {TournamentWaitingListComponent} from './tournament-waiting-list/tournament-waiting-list.component';
 import {TournamentWaitingListContainerComponent} from './tournament-waiting-list/tournament-waiting-list-container.component';
+import {WaitingListOfferDialogComponent} from './tournament-waiting-list/waiting-list-offer-dialog.component';
 import {AddManyEventsDialogComponent} from './add-many-events-dialog/add-many-events-dialog.component';
 import {ImportTournamentDialogComponent} from './import-tournament-dialog/import-tournament-dialog.component';
 import {ImportBlankEntryFormDialogComponent} from './import-blank-entry-form-dialog/import-blank-entry-form-dialog.component';
@@ -66,6 +67,7 @@ import {DivisionConfigDialogComponent} from './division-config-dialog/division-c
     PrizeInfoValidatorDirective,
     TournamentWaitingListComponent,
     TournamentWaitingListContainerComponent,
+    WaitingListOfferDialogComponent,
     AddManyEventsDialogComponent,
     ImportTournamentDialogComponent,
     ImportBlankEntryFormDialogComponent,

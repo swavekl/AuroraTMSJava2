@@ -111,6 +111,12 @@ public class TournamentEventEntityService {
         return TournamentEvent.fromEntity(tournamentEventEntity);
     }
 
+    public TournamentEvent getForUpdate(Long eventId) {
+        TournamentEventEntity tournamentEventEntity = repository.findByIdForUpdate(eventId)
+                .orElseThrow(() -> new ResourceNotFoundException("TournamentEventEntity " + eventId + " not found"));
+        return TournamentEvent.fromEntity(tournamentEventEntity);
+    }
+
     @CachePut(key = "#result.id")
     public TournamentEvent update(TournamentEvent tournamentEvent) {
         if (repository.existsById(tournamentEvent.getId())) {

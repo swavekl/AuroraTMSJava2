@@ -59,6 +59,33 @@ th {
   }
 }
 
+.waiting-list-summary {
+  margin: 16px 0 8px;
+  color: #424242;
+}
+
+.waiting-list-summary table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.waiting-list-summary .event-name {
+  padding-top: 8px;
+  padding-bottom: 6px;
+}
+
+.waiting-list-summary th.header {
+  text-align: left;
+}
+
+.waiting-list-summary th.header-line2 {
+  text-align: right;
+}
+
+.waiting-list-summary td {
+  padding: 2px 4px;
+}
+
 #by-events-table tbody tr.doubles-partner-row td {
   border-bottom: 1px solid #d0d0d0;
   color: #555;

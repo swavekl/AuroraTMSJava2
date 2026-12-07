@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waiting List Players — Mockup</title>
+  <style>
+    :root { font-family: Arial, Helvetica, sans-serif; color: #17212b; background: #f5f6f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; border-top: 8px solid #673ab7; }
+    header { padding: 14px 22px 12px; background: #fff; }
+    h1 { margin: 0; font-size: 21px; font-weight: 600; }
+    .toolbar { min-height: 58px; padding: 10px 22px; background: #eee; display: flex; align-items: center; }
+    button, a { font: inherit; }
+    .back { padding: 9px 18px; border: 1px solid #ddd; border-radius: 4px; background: white; box-shadow: 0 2px 4px #0002; font-weight: 600; }
+    main { padding: 18px 22px 32px; }
+    .sortbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0 auto 16px; }
+    .sort-controls { display: flex; align-items: center; gap: 10px; }
+    .sortbar span { font-size: 14px; }
+    .toggle { padding: 10px 15px; border: 1px solid #d7d7d7; background: #fff; cursor: pointer; }
+    .toggle:first-of-type { border-radius: 4px 0 0 4px; }
+    .toggle:last-of-type { border-radius: 0 4px 4px 0; margin-left: -11px; }
+    .toggle.active { background: #e4e1e8; font-weight: 600; }
+    .check { margin-right: 8px; color: #343039; }
+    .summary-metrics { display: flex; gap: 10px; }
+    .metric { min-width: 155px; padding: 8px 11px; border: 1px solid #dfe3e8; border-radius: 5px; background: #fff; text-align: right; }
+    .metric strong { display: block; font-size: 18px; color: #273644; }
+    .metric span { display: block; margin-top: 2px; color: #596572; font-size: 11px; }
+    .table-wrap { max-height: calc(100vh - 310px); min-height: 250px; overflow: auto; background: white; border: 1px solid #e2e4e7; }
+    table { border-collapse: collapse; width: 100%; min-width: 850px; font-size: 14px; }
+    th { position: sticky; top: 0; z-index: 2; text-align: left; padding: 10px 9px; background: #fff; white-space: nowrap; }
+    td { padding: 8px 9px; border-right: 2px solid white; vertical-align: middle; }
+    tbody tr:nth-child(odd) { background: #e8e6e6; }
+    tbody tr:nth-child(even) { background: #fafafa; }
+    tfoot { background: white; font-weight: 700; }
+    tfoot td { padding-top: 11px; }
+    .name a { color: #174ed1; text-decoration: underline; }
+    .entry-link { color: #174ed1; }
+    .phone { white-space: nowrap; }
+    .phone a { color: #174ed1; }
+    .pending { color: #5a3a86; font-size: 12px; display: block; margin-top: 3px; }
+    .player-list { min-width: 960px; }
+    .player-list th:nth-child(1) { width: 165px; }
+    .player-list th:nth-child(2) { width: 105px; }
+    .player-list th:nth-child(3) { width: 90px; }
+    .player-list th:nth-child(4) { width: 150px; }
+    .player-list th:nth-child(5) { width: 210px; }
+    .player-list th:nth-child(6) { width: 220px; }
+    .event-list { min-width: 900px; }
+    .event-list th:first-child { width: 160px; }
+    .event-list th:nth-child(2) { width: 85px; }
+    .event-list th:nth-child(3) { width: 300px; }
+    .event-list th:last-child { width: auto; }
+    .queue { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .badge { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4px 7px; border: 1px solid #d8dce2; border-radius: 5px; background: #fff; white-space: nowrap; }
+    .badge.drop-before::before, .badge.drop-after::after { content: ""; position: absolute; z-index: 4; top: -4px; bottom: -4px; width: 3px; border-radius: 2px; background: #673ab7; box-shadow: 0 0 0 2px #673ab733; pointer-events: none; }
+    .badge.drop-before::before { left: -6px; }
+    .badge.drop-after::after { right: -6px; }
+    .call { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; color: #256447; text-decoration: none; border-radius: 50%; background: #e8f4ed; font-size: 14px; }
+    .call:hover, .call:focus { outline: 2px solid #459b71; outline-offset: 1px; }
+    .delete { padding: 0; border: 0; background: transparent; color: #a22d35; cursor: pointer; font-size: 17px; line-height: 1; font-weight: 700; }
+    .delete:hover { color: #6f1118; }
+    .queue-position { color: #68717a; font-size: 11px; }
+    .drag-handle { color: #6a737d; cursor: grab; font-size: 13px; user-select: none; }
+    .drag-handle:active { cursor: grabbing; }
+    .offer { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+    .offer-meta { display: none; }
+    .empty { color: #66717c; }
+    .note { margin-top: 12px; color: #626b75; font-size: 12px; }
+    dialog { border: 0; border-radius: 8px; padding: 22px; width: min(430px, calc(100% - 32px)); box-shadow: 0 12px 40px #0004; }
+    dialog::backdrop { background: #14192280; }
+    dialog h2 { margin: 0 0 10px; font-size: 18px; }
+    dialog p { line-height: 1.45; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
+    .dialog-actions button { padding: 8px 13px; border: 1px solid #ccd1d7; border-radius: 4px; background: #fff; cursor: pointer; }
+    .dialog-actions .danger { color: white; background: #a22d35; border-color: #a22d35; }
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 11px 17px; border-radius: 5px; color: #fff; background: #293b31; box-shadow: 0 3px 12px #0003; display: none; }
+    @media (max-width: 700px) {
+      header { padding-left: 14px; }
+      .toolbar { padding-left: 14px; }
+      main { padding: 14px; }
+      .sortbar { align-items: stretch; flex-direction: column; }
+      .sort-controls { justify-content: center; }
+      .summary-metrics { width: 100%; }
+      .metric { flex: 1; min-width: 0; }
+      .badge { padding: 4px 5px; }
+    }
+  </style>
+</head>
+<body>
+  <header><h1>Waiting List Players</h1></header>
+  <div class="toolbar"><button class="back" type="button">Back</button></div>
+  <main>
+    <div class="sortbar">
+      <div class="sort-controls" role="group" aria-label="Sort by">
+      <span>Sort By:</span>
+      <button id="name-tab" class="toggle active" type="button" aria-pressed="true"><span class="check">✓</span>Player Name</button>
+      <button id="event-tab" class="toggle" type="button" aria-pressed="false">Event</button>
+      </div>
+      <div class="summary-metrics" aria-label="Waiting list totals">
+        <div class="metric"><strong id="total-players">15</strong><span>Total Players on Waiting List</span></div>
+        <div class="metric"><strong id="total-spots">19</strong><span>Total Waited Spots</span></div>
+      </div>
+    </div>
+    <section id="name-view">
+      <div class="table-wrap">
+        <table class="player-list">
+          <thead><tr><th>Player Name/Profile</th><th>Rating (E/S)</th><th>Entry</th><th>Phone</th><th>Waited Events</th><th>Confirmed Events</th><th>Pending Confirmation Events</th></tr></thead>
+          <tbody>
+            <tr><td class="name"><a href="#">Chan, Yu</a></td><td>1568 / 1611</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550101">(415) 555-0101</a></td><td>U-1800</td><td>U-1700, U-1900, U-2000</td><td></td></tr>
+            <tr><td class="name"><a href="#">Chourasiya, Harshal</a></td><td>1765 / 1619</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550102">(415) 555-0102</a></td><td>U-1800</td><td>U-1900</td><td></td></tr>
+            <tr><td class="name"><a href="#">Ke, Cheng Hao</a></td><td>1346 / 1391</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550103">(415) 555-0103</a></td><td>U-1800</td><td>U-1900</td><td></td></tr>
+            <tr><td class="name"><a href="#">Kovalov, Oleksandr</a></td><td>2225 / 2220</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550104">(415) 555-0104</a></td><td>Open Singles</td><td>U-2400, Open Doubles</td><td></td></tr>
+            <tr><td class="name"><a href="#">Miroshnyk, Dmytro</a></td><td>865 / 865</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550105">(415) 555-0105</a></td><td>U-1000</td><td>U-1200</td><td></td></tr>
+            <tr><td class="name"><a href="#">Niu, Wen</a></td><td>1414 / 1414</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550106">(415) 555-0106</a></td><td>U-1800</td><td>U-1700, U-1600, U-1900</td><td></td></tr>
+            <tr><td class="name"><a href="#">Park, David</a></td><td>0 / 0</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550107">(415) 555-0107</a></td><td>U-1000, U-1200</td><td>Open Singles</td><td></td></tr>
+            <tr><td class="name"><a href="#">Patel, Dhyan</a></td><td>857 / 857</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550108">(415) 555-0108</a></td><td>U-1000</td><td>U-1200, U-1400, U-1600</td><td></td></tr>
+            <tr><td class="name"><a href="#">Pinto, Richard</a></td><td>1527 / 1552</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550109">(415) 555-0109</a></td><td>U-1800</td><td>U-1700, U-1900, U-2000, U-2200</td><td></td></tr>
+            <tr><td class="name"><a href="#">Ranabhat, Shreedhar</a></td><td>1469 / 1493</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550110">(415) 555-0110</a></td><td>U-1600</td><td>U-1700</td><td></td></tr>
+            <tr><td class="name"><a href="#">Shora, Adnan</a></td><td>485 / 485</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550111">(415) 555-0111</a></td><td>U-1000</td><td></td><td></td></tr>
+            <tr><td class="name"><a href="#">Sinha, Shaurya</a></td><td>1453 / 1498</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550112">(415) 555-0112</a></td><td>U-1700, U-1600</td><td></td><td><span class="pending">U-1400 · spot offered</span></td></tr>
+            <tr><td class="name"><a href="#">Stroski, Ben</a></td><td>0 / 0</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550113">(415) 555-0113</a></td><td>U-1000, U-1200</td><td>U-2400</td><td></td></tr>
+            <tr><td class="name"><a href="#">Tavares, Marcus</a></td><td>1034 / 1034</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550114">(415) 555-0114</a></td><td>U-1200, U-1400</td><td>Open Singles</td><td></td></tr>
+            <tr><td class="name"><a href="#">To, Nathan</a></td><td>2140 / 2148</td><td><a class="entry-link" href="#">Entry</a></td><td class="phone"><a href="tel:+14155550115">(415) 555-0115</a></td><td>Open Singles</td><td>U-2200, U-2400</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section id="event-view" hidden>
+      <div class="table-wrap">
+        <table class="event-list">
+          <thead><tr><th>Event</th><th>Waiting</th><th>Pending Confirmation</th><th>Queue · Call / Player / Remove</th></tr></thead>
+          <tbody>
+            <tr><td>Open Singles</td><td>2</td><td><div class="queue"><span class="badge"><a class="call" href="tel:+14155550115" title="Call Nathan To · (415) 555-0115" aria-label="Call Nathan To, (415) 555-0115">☎</a><span class="queue-position">1</span><span>To, Nathan</span><button class="delete" data-name="Nathan To" data-event="Open Singles" aria-label="Remove Nathan To from Open Singles" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550104" title="Call Oleksandr Kovalov · (415) 555-0104" aria-label="Call Oleksandr Kovalov, (415) 555-0104">☎</a><span class="queue-position">2</span><span>Kovalov, Oleksandr</span><button class="delete" data-name="Oleksandr Kovalov" data-event="Open Singles" aria-label="Remove Oleksandr Kovalov from Open Singles" title="Remove from this event">×</button></span></div></td></tr>
+            <tr><td>U-1800</td><td>5</td><td><div class="queue"><span class="badge"><a class="call" href="tel:+14155550101" title="Call Yu Chan · (415) 555-0101" aria-label="Call Yu Chan, (415) 555-0101">☎</a><span class="queue-position">1</span><span>Chan, Yu</span><button class="delete" data-name="Yu Chan" data-event="U-1800" aria-label="Remove Yu Chan from U-1800" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550106" title="Call Wen Niu · (415) 555-0106" aria-label="Call Wen Niu, (415) 555-0106">☎</a><span class="queue-position">2</span><span>Niu, Wen</span><button class="delete" data-name="Wen Niu" data-event="U-1800" aria-label="Remove Wen Niu from U-1800" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550109" title="Call Richard Pinto · (415) 555-0109" aria-label="Call Richard Pinto, (415) 555-0109">☎</a><span class="queue-position">3</span><span>Pinto, Richard</span><button class="delete" data-name="Richard Pinto" data-event="U-1800" aria-label="Remove Richard Pinto from U-1800" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550103" title="Call Cheng Hao Ke · (415) 555-0103" aria-label="Call Cheng Hao Ke, (415) 555-0103">☎</a><span class="queue-position">4</span><span>Ke, Cheng Hao</span><button class="delete" data-name="Cheng Hao Ke" data-event="U-1800" aria-label="Remove Cheng Hao Ke from U-1800" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550102" title="Call Harshal Chourasiya · (415) 555-0102" aria-label="Call Harshal Chourasiya, (415) 555-0102">☎</a><span class="queue-position">5</span><span>Chourasiya, Harshal</span><button class="delete" data-name="Harshal Chourasiya" data-event="U-1800" aria-label="Remove Harshal Chourasiya from U-1800" title="Remove from this event">×</button></span></div></td></tr>
+            <tr><td>U-1700</td><td>1</td><td><div class="queue"><span class="badge"><a class="call" href="tel:+14155550112" title="Call Shaurya Sinha · (415) 555-0112" aria-label="Call Shaurya Sinha, (415) 555-0112">☎</a><span class="queue-position">1</span><span>Sinha, Shaurya</span><button class="delete" data-name="Shaurya Sinha" data-event="U-1700" aria-label="Remove Shaurya Sinha from U-1700" title="Remove from this event">×</button></span></div></td></tr>
+            <tr class="offer-row"><td>U-1400</td><td>1 offered</td><td><div class="offer"><span class="badge"><a class="call" href="tel:+14155550112" title="Call Shaurya Sinha · (415) 555-0112" aria-label="Call Shaurya Sinha, (415) 555-0112">☎</a><span>Pending: Sinha, Shaurya</span></span><span class="offer-meta">Spot offered today at 9:14 AM · Payment due in 11h 42m (9:14 PM)</span></div></td></tr>
+            <tr><td>U-1600</td><td>2</td><td><div class="queue"><span class="badge"><a class="call" href="tel:+14155550112" title="Call Shaurya Sinha · (415) 555-0112" aria-label="Call Shaurya Sinha, (415) 555-0112">☎</a><span class="queue-position">1</span><span>Sinha, Shaurya</span><button class="delete" data-name="Shaurya Sinha" data-event="U-1600" aria-label="Remove Shaurya Sinha from U-1600" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550110" title="Call Shreedhar Ranabhat · (415) 555-0110" aria-label="Call Shreedhar Ranabhat, (415) 555-0110">☎</a><span class="queue-position">2</span><span>Ranabhat, Shreedhar</span><button class="delete" data-name="Shreedhar Ranabhat" data-event="U-1600" aria-label="Remove Shreedhar Ranabhat from U-1600" title="Remove from this event">×</button></span></div></td></tr>
+            <tr><td>U-1200</td><td>3</td><td><div class="queue"><span class="badge"><a class="call" href="tel:+14155550107" title="Call David Park · (415) 555-0107" aria-label="Call David Park, (415) 555-0107">☎</a><span class="queue-position">1</span><span>Park, David</span><button class="delete" data-name="David Park" data-event="U-1200" aria-label="Remove David Park from U-1200" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550114" title="Call Marcus Tavares · (415) 555-0114" aria-label="Call Marcus Tavares, (415) 555-0114">☎</a><span class="queue-position">2</span><span>Tavares, Marcus</span><button class="delete" data-name="Marcus Tavares" data-event="U-1200" aria-label="Remove Marcus Tavares from U-1200" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550113" title="Call Ben Stroski · (415) 555-0113" aria-label="Call Ben Stroski, (415) 555-0113">☎</a><span class="queue-position">3</span><span>Stroski, Ben</span><button class="delete" data-name="Ben Stroski" data-event="U-1200" aria-label="Remove Ben Stroski from U-1200" title="Remove from this event">×</button></span></div></td></tr>
+            <tr><td>U-1000</td><td>5</td><td><div class="queue"><span class="badge"><a class="call" href="tel:+14155550111" title="Call Adnan Shora · (415) 555-0111" aria-label="Call Adnan Shora, (415) 555-0111">☎</a><span class="queue-position">1</span><span>Shora, Adnan</span><button class="delete" data-name="Adnan Shora" data-event="U-1000" aria-label="Remove Adnan Shora from U-1000" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550105" title="Call Dmytro Miroshnyk · (415) 555-0105" aria-label="Call Dmytro Miroshnyk, (415) 555-0105">☎</a><span class="queue-position">2</span><span>Miroshnyk, Dmytro</span><button class="delete" data-name="Dmytro Miroshnyk" data-event="U-1000" aria-label="Remove Dmytro Miroshnyk from U-1000" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550108" title="Call Dhyan Patel · (415) 555-0108" aria-label="Call Dhyan Patel, (415) 555-0108">☎</a><span class="queue-position">3</span><span>Patel, Dhyan</span><button class="delete" data-name="Dhyan Patel" data-event="U-1000" aria-label="Remove Dhyan Patel from U-1000" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550107" title="Call David Park · (415) 555-0107" aria-label="Call David Park, (415) 555-0107">☎</a><span class="queue-position">4</span><span>Park, David</span><button class="delete" data-name="David Park" data-event="U-1000" aria-label="Remove David Park from U-1000" title="Remove from this event">×</button></span><span class="badge"><a class="call" href="tel:+14155550113" title="Call Ben Stroski · (415) 555-0113" aria-label="Call Ben Stroski, (415) 555-0113">☎</a><span class="queue-position">5</span><span>Stroski, Ben</span><button class="delete" data-name="Ben Stroski" data-event="U-1000" aria-label="Remove Ben Stroski from U-1000" title="Remove from this event">×</button></span></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Mockup only. Names and phone numbers are illustrative. The pending offer's time and deadline should come from server data.</p>
+    </section>
+  </main>
+  <dialog id="confirm-delete">
+    <h2 id="confirm-title">Remove player from waiting list?</h2>
+    <p id="confirm-copy"></p>
+    <p id="scope-note">This removes the player from this event only. Their other event entries and tournament profile will remain.</p>
+    <div class="dialog-actions"><button id="cancel-delete" type="button">Cancel</button><button id="confirm-delete-button" class="danger" type="button">Remove from event</button></div>
+  </dialog>
+  <div id="toast" role="status">Player removed from this event's waiting list.</div>
+  <script>
+    const nameTab = document.querySelector('#name-tab');
+    const eventTab = document.querySelector('#event-tab');
+    const nameView = document.querySelector('#name-view');
+    const eventView = document.querySelector('#event-view');
+    // Keep pending offers in a dedicated column immediately after Waiting.
+    let draggedBadge = null;
+    document.querySelectorAll('.event-list tbody tr').forEach(row => {
+      const pendingCell = document.createElement('td');
+      const queueCell = row.cells[2];
+      if (row.classList.contains('offer-row')) {
+        pendingCell.append(...queueCell.childNodes);
+        row.cells[1].textContent = '1';
+        const demoQueue = document.createElement('div');
+        demoQueue.className = 'queue';
+        demoQueue.innerHTML = '<span class="badge"><a class="call" href="tel:+14155550101" title="Call Yu Chan - (415) 555-0101" aria-label="Call Yu Chan, (415) 555-0101">Call</a><span class="queue-position">1</span><span>Chan, Yu</span><button class="delete" data-name="Yu Chan" data-event="U-1400" aria-label="Remove Yu Chan from U-1400" title="Remove from this event">x</button></span>';
+        queueCell.replaceChildren(demoQueue);
+        queueCell.className = '';
+        const badge = pendingCell.querySelector('.badge');
+        const removeButton = document.createElement('button');
+        removeButton.className = 'delete';
+        removeButton.textContent = '×';
+        removeButton.dataset.name = 'Shaurya Sinha';
+        removeButton.dataset.event = 'U-1400';
+        removeButton.dataset.action = 'decline';
+        removeButton.setAttribute('aria-label', 'Remove Shaurya Sinha’s U-1400 pending offer');
+        removeButton.title = 'Decline & Offer Next';
+        badge.append(removeButton);
+        const timing = pendingCell.querySelector('.offer-meta');
+        timing.textContent = 'Expires at: 9:14 PM (11h 42m left)';
+        badge.title = timing.textContent;
+        badge.tabIndex = 0;
+        badge.setAttribute('aria-label', `Pending confirmation: Shaurya Sinha. ${timing.textContent}`);
+      } else {
+        pendingCell.textContent = '—';
+        pendingCell.className = 'empty';
+      }
+      row.insertBefore(pendingCell, queueCell);
+      const queue = row.querySelector('.queue');
+      if (queue) {
+        queue.querySelectorAll('.badge').forEach(badge => {
+          badge.draggable = true;
+          const playerName = badge.querySelector('span:not(.queue-position)');
+          if (playerName) playerName.classList.add('player-name');
+          const queueIndex = [...queue.children].indexOf(badge);
+          const enteredAt = new Date(Date.now() - (queue.children.length - queueIndex) * 4 * 60 * 60 * 1000);
+          badge.dataset.priorityTimestamp = String(enteredAt.getTime());
+          badge.title = `Entered waiting list: ${enteredAt.toLocaleString()}`;
+          badge.tabIndex = 0;
+          badge.setAttribute('aria-label', `${playerName?.textContent || 'Player'}. Entered waiting list: ${enteredAt.toLocaleString()}`);
+          const handle = document.createElement('span');
+          handle.className = 'drag-handle';
+          handle.textContent = '⋮⋮';
+          handle.title = 'Drag to change queue priority';
+          handle.setAttribute('aria-label', 'Drag to change queue priority');
+          badge.insertBefore(handle, badge.firstChild);
+          badge.addEventListener('dragstart', () => { draggedBadge = badge; });
+          badge.addEventListener('dragover', event => {
+            event.preventDefault();
+            queue.querySelectorAll('.badge').forEach(item => item.classList.remove('drop-before', 'drop-after'));
+            const rect = badge.getBoundingClientRect();
+            badge.classList.add(event.clientX < rect.left + rect.width / 2 ? 'drop-before' : 'drop-after');
+          });
+          badge.addEventListener('dragleave', () => badge.classList.remove('drop-before', 'drop-after'));
+          badge.addEventListener('drop', event => {
+            event.preventDefault();
+            if (!draggedBadge || draggedBadge === badge || draggedBadge.parentElement !== queue) return;
+            const rect = badge.getBoundingClientRect();
+            const after = event.clientX > rect.left + rect.width / 2;
+            queue.insertBefore(draggedBadge, after ? badge.nextSibling : badge);
+            queue.querySelectorAll('.badge').forEach(item => item.classList.remove('drop-before', 'drop-after'));
+            queue.querySelectorAll('.badge').forEach((item, index) => {
+              const position = item.querySelector('.queue-position');
+              if (position) position.textContent = String(index + 1);
+            });
+            const orderedBadges = [...queue.querySelectorAll('.badge')];
+            const movedIndex = orderedBadges.indexOf(draggedBadge);
+            const previousPriority = movedIndex > 0 ? Number(orderedBadges[movedIndex - 1].dataset.priorityTimestamp) : null;
+            const nextPriority = movedIndex < orderedBadges.length - 1 ? Number(orderedBadges[movedIndex + 1].dataset.priorityTimestamp) : null;
+            const fiveMinutes = 5 * 60 * 1000;
+            if (previousPriority !== null && nextPriority !== null && nextPriority - previousPriority > 1) {
+              draggedBadge.dataset.priorityTimestamp = String(Math.floor((previousPriority + nextPriority) / 2));
+            } else if (previousPriority !== null && nextPriority === null) {
+              draggedBadge.dataset.priorityTimestamp = String(previousPriority + fiveMinutes);
+            } else if (previousPriority === null && nextPriority !== null) {
+              draggedBadge.dataset.priorityTimestamp = String(nextPriority - fiveMinutes);
+            } else {
+              let firstAffected = movedIndex;
+              let lastAffected = movedIndex;
+              while (true) {
+                const count = lastAffected - firstAffected + 1;
+                const left = firstAffected > 0 ? Number(orderedBadges[firstAffected - 1].dataset.priorityTimestamp) : null;
+                const right = lastAffected < orderedBadges.length - 1 ? Number(orderedBadges[lastAffected + 1].dataset.priorityTimestamp) : null;
+                if (left === null || right === null || right - left >= (count + 1) * fiveMinutes) break;
+                if (firstAffected > 0) firstAffected--;
+                if (lastAffected < orderedBadges.length - 1) lastAffected++;
+              }
+              const count = lastAffected - firstAffected + 1;
+              const left = firstAffected > 0 ? Number(orderedBadges[firstAffected - 1].dataset.priorityTimestamp) : null;
+              const right = lastAffected < orderedBadges.length - 1 ? Number(orderedBadges[lastAffected + 1].dataset.priorityTimestamp) : null;
+              const firstPriority = left !== null ? left + fiveMinutes : right !== null ? right - count * fiveMinutes : Date.now();
+              for (let index = firstAffected; index <= lastAffected; index++) {
+                orderedBadges[index].dataset.priorityTimestamp = String(firstPriority + (index - firstAffected) * fiveMinutes);
+              }
+            }
+            const toast = document.querySelector('#toast');
+            toast.textContent = 'Queue order saved (mockup only).';
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 2200);
+            draggedBadge = null;
+          });
+        });
+      }
+    });
+    function setView(view) {
+      const isName = view === 'name';
+      nameView.hidden = !isName;
+      eventView.hidden = isName;
+      nameTab.classList.toggle('active', isName);
+      eventTab.classList.toggle('active', !isName);
+      nameTab.setAttribute('aria-pressed', String(isName));
+      eventTab.setAttribute('aria-pressed', String(!isName));
+      nameTab.innerHTML = isName ? '<span class="check">✓</span>Player Name' : 'Player Name';
+      eventTab.innerHTML = isName ? 'Event' : '<span class="check">✓</span>Event';
+    }
+    nameTab.addEventListener('click', () => setView('name'));
+    eventTab.addEventListener('click', () => setView('event'));
+    const dialog = document.querySelector('#confirm-delete');
+    const confirmCopy = document.querySelector('#confirm-copy');
+    const confirmTitle = document.querySelector('#confirm-title');
+    const scopeNote = document.querySelector('#scope-note');
+    const confirmButton = document.querySelector('#confirm-delete-button');
+    const toast = document.querySelector('#toast');
+    let targetBadge = null;
+    let targetButton = null;
+    let targetAction = 'remove';
+    let targetNextPlayer = null;
+    let targetNextBadge = null;
+    document.querySelector('.event-list').addEventListener('click', event => {
+      const button = event.target.closest('.delete');
+      if (!button) return;
+      targetButton = button;
+      targetBadge = button.closest('.badge');
+      targetAction = button.dataset.action || 'remove';
+      const isDecline = targetAction === 'decline';
+      targetNextBadge = isDecline ? button.closest('tr').querySelector('.queue .badge') : null;
+      const nextPlayer = targetNextBadge?.querySelector('.player-name')?.textContent;
+      targetNextPlayer = nextPlayer || null;
+      confirmTitle.textContent = isDecline ? 'Replace pending player?' : 'Remove player from waiting list?';
+      confirmCopy.textContent = isDecline
+        ? nextPlayer
+          ? `Remove ${button.dataset.name} from ${button.dataset.event} and offer the spot to ${nextPlayer}?`
+          : `Remove ${button.dataset.name} from ${button.dataset.event}? No players are waiting for this event.`
+        : `Remove ${button.dataset.name} from the ${button.dataset.event} waiting list?`;
+      scopeNote.textContent = isDecline
+        ? nextPlayer
+          ? 'Continue removes the pending player and offers the spot to the next player in queue order. Cancel leaves the entries unchanged.'
+          : 'Continue removes the pending player and leaves the spot open. Cancel leaves the entry unchanged.'
+        : 'This removes the player from this event only. Their other event entries and tournament profile will remain.';
+      confirmButton.textContent = isDecline ? (nextPlayer ? 'Continue' : 'Remove player') : 'Remove from event';
+      dialog.showModal();
+    });
+    function refreshWaitingListTotals() {
+      const queuedBadges = [...document.querySelectorAll('.event-list tbody .queue .badge')];
+      const totalSpots = queuedBadges.length;
+      const totalPlayers = new Set(queuedBadges.map(badge => badge.querySelector('.player-name')?.textContent).filter(Boolean)).size;
+      document.getElementById('total-players').textContent = String(totalPlayers);
+      document.getElementById('total-spots').textContent = String(totalSpots);
+    }
+    refreshWaitingListTotals();
+    document.querySelector('#cancel-delete').addEventListener('click', () => dialog.close());
+    confirmButton.addEventListener('click', () => {
+      const targetName = targetButton?.dataset.name || targetBadge?.querySelector('.player-name')?.textContent || 'player';
+      const targetEvent = targetButton?.dataset.event || targetBadge?.querySelector('.delete')?.dataset.event || 'event';
+      const targetEventRow = targetButton?.closest('tr');
+      if (targetBadge) targetBadge.remove();
+      if (targetAction !== 'decline' && targetEventRow) {
+        const queue = targetEventRow.querySelector('.queue');
+        const remaining = queue ? [...queue.querySelectorAll('.badge')] : [];
+        targetEventRow.cells[1].textContent = String(remaining.length);
+        remaining.forEach((badge, index) => {
+          const position = badge.querySelector('.queue-position');
+          if (position) position.textContent = String(index + 1);
+        });
+      }
+      if (targetAction === 'decline') {
+        const eventRow = targetEventRow;
+        const pendingCell = eventRow.cells[2];
+        const queueCell = eventRow.cells[3];
+        const queue = queueCell.querySelector('.queue');
+        const offerBox = pendingCell.querySelector('.offer');
+        if (targetNextBadge && offerBox) {
+          const nextBadge = targetNextBadge.cloneNode(true);
+          targetNextBadge.remove();
+          nextBadge.querySelector('.drag-handle')?.remove();
+          nextBadge.querySelector('.queue-position')?.remove();
+          nextBadge.querySelector('.delete')?.remove();
+          const nextDelete = document.createElement('button');
+          nextDelete.className = 'delete';
+          nextDelete.dataset.name = targetNextPlayer;
+          nextDelete.dataset.event = targetEvent;
+          nextDelete.dataset.action = 'decline';
+          nextDelete.setAttribute('aria-label', `Remove ${targetNextPlayer} pending offer in ${targetEvent}`);
+          nextDelete.title = 'Decline & Offer Next';
+          nextDelete.textContent = '×';
+          nextBadge.append(nextDelete);
+          offerBox.insertBefore(nextBadge, offerBox.querySelector('.offer-meta'));
+          const now = new Date();
+          const expires = new Date(now.getTime() + 12 * 60 * 60 * 1000);
+          const formatTime = date => date.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+          const offerTiming = `Expires at: ${formatTime(expires)} (12h left)`;
+          offerBox.querySelector('.offer-meta').textContent = offerTiming;
+          nextBadge.title = offerTiming;
+          nextBadge.tabIndex = 0;
+          nextBadge.setAttribute('aria-label', `Pending confirmation: ${targetNextPlayer}. ${offerTiming}`);
+        } else {
+          pendingCell.textContent = '—';
+          pendingCell.className = 'empty';
+        }
+        if (queue) {
+          const remaining = [...queue.querySelectorAll('.badge')];
+          eventRow.cells[1].textContent = String(remaining.length);
+          remaining.forEach((badge, index) => {
+            const position = badge.querySelector('.queue-position');
+            if (position) position.textContent = String(index + 1);
+          });
+        }
+      }
+      refreshWaitingListTotals();
+      dialog.close();
+      toast.textContent = targetAction === 'decline'
+        ? targetNextPlayer
+          ? `Screen refreshed: ${targetNextPlayer} is now in Pending Confirmation for ${targetEvent}.`
+          : 'Screen refreshed: no players are waiting; the spot remains open.'
+        : 'Player removed from this event’s waiting list.';
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 2600);
+      targetBadge = null;
+      targetButton = null;
+      targetAction = 'remove';
+      targetNextPlayer = null;
+      targetNextBadge = null;
+    });
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  </script>
+</body>
+</html>

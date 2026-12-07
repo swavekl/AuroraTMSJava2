@@ -44,4 +44,6 @@ export class TournamentEventEntryInfo {
 
   // id of the shopping cart session for this change so we can update last time cart was changed
   cartSessionId: string;
+
+  directorAction: boolean;
 }

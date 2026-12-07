@@ -7,6 +7,8 @@ import com.auroratms.profile.UserProfileService;
 import com.auroratms.tournament.Tournament;
 import com.auroratms.tournament.TournamentInfo;
 import com.auroratms.tournament.TournamentService;
+import com.auroratms.tournamentevententry.TournamentEventEntryService;
+import com.auroratms.tournamentevententry.WaitingListEventCount;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +45,9 @@ public class PublicPlayerListController {
     @Autowired
     private UserProfileService userProfileService;
 
+    @Autowired
+    private TournamentEventEntryService tournamentEventEntryService;
+
     @GetMapping("/tournamentplayers/{tournamentId}")
     public ResponseEntity<List<TournamentEntryInfo>> getAllEntryInfosForTournament(
             @PathVariable Long tournamentId,
@@ -54,6 +59,11 @@ public class PublicPlayerListController {
         } catch (Exception e) {
             return ResponseEntity.internalServerError().build();
         }
+    }
+
+    @GetMapping("/tournament/{tournamentId}/waitinglistcounts")
+    public List<WaitingListEventCount> getWaitingListCounts(@PathVariable Long tournamentId) {
+        return tournamentEventEntryService.getWaitingListCountsByEvent(tournamentId);
     }
 
     @GetMapping("/tournament/{tournamentId}/tournamentevents")

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <title>Waiting list offer</title>
+</head>
+<body>
+<p>Good news! A spot in <strong th:text="${eventName}">Event name</strong> has been offered to
+    <strong th:text="${playerFullName}">Player full name</strong>.</p>
+
+<p>The player has been notified by email. A quick call may help bring the offer to their attention so they can respond sooner.</p>
+
+<p>Phone:
+    <span th:if="${mobilePhone == null or #strings.isEmpty(mobilePhone)}">No phone number on file</span>
+    <a th:if="${mobilePhone != null and !#strings.isEmpty(mobilePhone)}"
+       th:href="|tel:${mobilePhoneTel}|" th:text="${mobilePhone}">Mobile phone</a>
+</p>
+
+<p>Confirmed events:</p>
+<p th:if="${enteredEvents == null or #lists.isEmpty(enteredEvents)}">None</p>
+<ul th:if="${enteredEvents != null and !#lists.isEmpty(enteredEvents)}">
+    <li th:each="event: ${enteredEvents}" th:text="${event.eventName}">Confirmed event</li>
+</ul>
+
+<p>Tournament entry: <a th:href="${eventEntryUrl}">Open player's tournament entry</a></p>
+
+<p>They have <span th:text="${responseWindowHours}">12</span> hours to complete payment.</p>
+</body>
+</html>

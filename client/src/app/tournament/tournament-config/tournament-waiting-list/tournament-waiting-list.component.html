@@ -1,28 +1,36 @@
-<div fxLayout="column" fxLayoutAlign="start start" class="page-container">
+<div fxLayout="column" fxLayoutAlign="start stretch" class="page-container">
   <ng-container *ngIf="standaloneScreen">
-    <h2 >Waiting List Players</h2>
-    <mat-toolbar>
-      <button mat-raised-button type="button" [routerLink]="['/ui/tournamentsconfig']" >Back</button>
+    <h2>Waiting List Players</h2>
+    <mat-toolbar class="waiting-list-back-toolbar">
+      <button mat-raised-button type="button" [routerLink]="['/ui/tournamentsconfig']">Back</button>
     </mat-toolbar>
   </ng-container>
-  <div style="padding: 0 0 16px 0; width: 100%;" fxLayout="row" fxLayoutAlign="center center">
-    <span>&nbsp;&nbsp;Sort By:&nbsp;&nbsp;&nbsp;</span>
-    <mat-button-toggle-group name="sortBy" aria-label="Sort By" [value]="sortBy">
-      <mat-button-toggle value="name" (click)="onSortByName()">Player Name</mat-button-toggle>
-      <mat-button-toggle value="event" (click)="onSortByEvent()">Event</mat-button-toggle>
-    </mat-button-toggle-group>
+
+  <div class="waiting-list-controls">
+    <div class="sort-controls">
+      <span>Sort By:</span>
+      <mat-button-toggle-group name="sortBy" aria-label="Sort By" [value]="sortBy">
+        <mat-button-toggle value="name" (click)="onSortByName()">Player Name</mat-button-toggle>
+        <mat-button-toggle value="event" (click)="onSortByEvent()">Event</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <div class="summary-badges">
+      <span class="summary-badge">Total Players on Waiting List: {{totalWaitingPlayers}}</span>
+      <span class="summary-badge">Total Waited Spots: {{totalWaitedSpots}}</span>
+    </div>
   </div>
+  <div class="action-message" role="status" aria-live="polite" *ngIf="actionMessage">{{actionMessage}}</div>
+
   <div class="waiting-list-container">
-    <div *ngIf="sortBy == 'name'">
-      <div  *ngIf="tournamentEntryInfos?.length === 0">
-        Waiting list is empty
-      </div>
+    <div *ngIf="sortBy === 'name'">
+      <div class="empty-message" *ngIf="tournamentEntryInfos?.length === 0">Waiting list is empty</div>
       <table class="waiting-list-by-player-table" *ngIf="tournamentEntryInfos">
         <thead>
         <tr>
           <th class="player-name-column">Player Name/Profile</th>
-          <th class="events-column">Rating (E/S)</th>
-          <th class="events-column">Entry</th>
+          <th class="rating-column">Rating (E/S)</th>
+          <th class="entry-column">Entry</th>
+          <th class="phone-column">Phone</th>
           <th class="events-column">Waited Events</th>
           <th class="events-column">Confirmed Events</th>
           <th class="events-column">Pending Confirmation Events</th>
@@ -33,44 +41,112 @@
           <td class="player-name-column">
             <a [routerLink]="['/ui/userprofile/edit', entry.profileId]" [state]="{waitingListReturnUrl: returnUrl}">{{entry.lastName}}, {{entry.firstName}}</a>
           </td>
-          <td>
-            {{entry.eligibilityRating }} / {{ entry.seedRating}}
-          </td>
-          <td class="events-column">
+          <td class="rating-column" data-label="Rating (E/S)"><span>{{entry.eligibilityRating}} / {{entry.seedRating}}</span></td>
+          <td class="entry-column" data-label="Entry">
             <a [routerLink]="['/ui/entries/entryview', tournamentId, 'edit', entry.entryId]" [state]="{returnUrl: returnUrl}">Entry</a>
           </td>
-          <td class="events-column">{{getPlayerEventList(entry.waitingListEventIds)}}</td>
-          <td class="events-column">{{getPlayerEventList(entry.eventIds)}}</td>
-          <td class="events-column">{{getPlayerEventList(entry.pendingEventIds)}}</td>
+          <td class="phone-column" data-label="Phone">
+            <a *ngIf="entry.mobilePhone" class="mobile-phone-link"
+               [href]="getTelephoneLink(entry.mobilePhone)">{{entry.mobilePhone | phone: false}}</a>
+            <span *ngIf="entry.mobilePhone" class="desktop-phone-text">{{entry.mobilePhone | phone: false}}</span>
+            <span *ngIf="!entry.mobilePhone">No phone on file</span>
+          </td>
+          <td class="events-column" data-label="Waiting">{{getPlayerEventList(entry.waitingListEventIds) || '—'}}</td>
+          <td class="events-column" data-label="Confirmed">{{getPlayerEventList(entry.eventIds) || '—'}}</td>
+          <td class="events-column" data-label="Pending confirmation">{{getPlayerEventList(entry.pendingEventIds)}}</td>
         </tr>
         </tbody>
-        <tfoot>
-        <tr>
-          <th>Total Players: {{tournamentEntryInfos?.length}}</th>
-          <th></th>
-          <th>Total Waited Spots: {{totalWaitedSpots}}</th>
-          <th></th>
-        </tr>
-        </tfoot>
       </table>
     </div>
-    <div *ngIf="sortBy == 'event'">
-      <table class="waiting-list-by-event-table">
+
+    <div *ngIf="sortBy === 'event'">
+      <div class="empty-message" *ngIf="eventWithPlayersList.length === 0">Waiting list is empty</div>
+      <table class="waiting-list-by-event-table" *ngIf="eventWithPlayersList.length > 0">
         <thead>
         <tr>
           <th class="event-name-column">Event</th>
-          <th class="wl-count-column">Count</th>
-          <th class="players-column">Players </th>
+          <th class="open-spots-column">Open spots</th>
+          <th class="waiting-count-column">Waiting</th>
+          <th class="pending-column">Pending Confirmation</th>
+          <th class="queue-column">Queue</th>
         </tr>
         </thead>
         <tbody>
-        <tr *ngFor="let eventWithPlayers of eventWithPlayersList">
-          <td class="event-name-column">{{eventWithPlayers.eventName}}</td>
-          <td class="wl-count-column">{{eventWithPlayers.playersOnWaitingList.length}}</td>
-          <td class="players-column">{{eventWithPlayers.playersOnWaitingList.join(' | ')}}</td>
+        <tr *ngFor="let event of eventWithPlayersList; trackBy: trackByEventId">
+          <td class="event-name-column">{{event.eventName}}</td>
+          <td class="open-spots-column" data-label="Open spots">
+            <div class="open-spots-cell">
+              <span class="open-spots-count">{{isUnlimited(event) ? 'Unlimited' : getOpenSpots(event)}}</span>
+              <span *ngIf="event.waitingEntries.length > 0" class="offer-spots-tooltip"
+                    [matTooltip]="!isUnlimited(event) && getOpenSpots(event) === 0 ? 'No open spots are currently available in this event.' : 'Choose players from this event’s waiting list to offer the newly available spots to.'"
+                    matTooltipPosition="above">
+                <button mat-stroked-button color="primary" type="button"
+                        [disabled]="actionInProgress || (!isUnlimited(event) && getOpenSpots(event) === 0)"
+                        (click)="offerSpots(event)">
+                  Offer spots
+                </button>
+              </span>
+              <span *ngIf="event.waitingEntries.length === 0" class="no-waiting-message">No players waiting</span>
+            </div>
+          </td>
+          <td class="waiting-count-column">{{event.waitingEntries.length}}</td>
+          <td class="pending-column" data-label="Pending confirmation">
+            <div class="badge-list">
+              <span class="player-badge pending-badge" *ngFor="let entry of event.pendingEntries; trackBy: trackByEventEntryId"
+                    [matTooltip]="getOfferTooltip(entry, entry.mobilePhone | phone: false)" matTooltipPosition="above"
+                    matTooltipClass="waiting-list-info-tooltip">
+                <span>{{entry.fullName}}</span>
+                <a *ngIf="entry.mobilePhone" class="icon-action" [href]="getTelephoneLink(entry.mobilePhone)"
+                   aria-label="Call player">
+                  <mat-icon>call</mat-icon>
+                </a>
+                <button *ngIf="!entry.mobilePhone" class="icon-action" type="button" disabled
+                        aria-label="No phone on file">
+                  <mat-icon>call</mat-icon>
+                </button>
+                <button class="icon-action danger-action" type="button" aria-label="Decline pending offer"
+                        [disabled]="actionInProgress"
+                        (click)="declinePendingOffer(entry, event)">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </span>
+            </div>
+          </td>
+          <td class="queue-column" data-label="Queue">
+            <div class="badge-list queue-list" cdkDropList [cdkDropListData]="event.waitingEntries"
+                 cdkDropListOrientation="mixed"
+                 [cdkDropListDisabled]="actionInProgress"
+                 (cdkDropListDropped)="onQueueDropped($event, event)">
+              <span class="player-badge queue-badge" *ngFor="let entry of event.waitingEntries; trackBy: trackByEventEntryId" cdkDrag
+                    [matTooltip]="getQueueTooltip(entry, entry.mobilePhone | phone: false)" matTooltipPosition="above"
+                    matTooltipClass="waiting-list-info-tooltip">
+                <span class="queue-drop-indicator" *cdkDragPlaceholder aria-hidden="true"></span>
+                <mat-icon cdkDragHandle class="drag-handle" aria-label="Drag to reorder">drag_indicator</mat-icon>
+                <a *ngIf="entry.mobilePhone" class="icon-action" [href]="getTelephoneLink(entry.mobilePhone)"
+                   aria-label="Call player">
+                  <mat-icon>call</mat-icon>
+                </a>
+                <button *ngIf="!entry.mobilePhone" class="icon-action" type="button" disabled
+                        aria-label="No phone on file">
+                  <mat-icon>call</mat-icon>
+                </button>
+                <span>{{entry.fullName}}</span>
+                <button class="icon-action danger-action" type="button" aria-label="Remove from waiting list"
+                        [disabled]="actionInProgress"
+                        (click)="removeWaitingPlayer(entry, event)">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </span>
+              <span *ngIf="event.waitingEntries.length === 0" class="muted">—</span>
+            </div>
+          </td>
         </tr>
         </tbody>
       </table>
+    </div>
+    <div class="mobile-summary-badges">
+      <span class="summary-badge">Total Players on Waiting List: {{totalWaitingPlayers}}</span>
+      <span class="summary-badge">Total Waited Spots: {{totalWaitedSpots}}</span>
     </div>
   </div>
 </div>

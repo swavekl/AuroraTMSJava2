@@ -4,6 +4,7 @@ import {TournamentEvent} from '../../tournament-config/tournament-event.model';
 import {EventEntryType} from '../../tournament-config/model/event-entry-type.enum';
 import {Team} from '../../tournament-entry/model/team.model';
 import {TeamEntryStatus} from '../../tournament-entry/model/team-entry-status.enum';
+import {WaitingListEventCount} from '../../model/waiting-list-event-count.model';
 
 @Component({
     selector: 'app-tournament-players-list',
@@ -32,8 +33,12 @@ export class TournamentPlayersListComponent implements OnInit, OnChanges {
   @Input()
   teams!: Team[] | null;
 
+  @Input()
+  waitingListCounts: WaitingListEventCount[] = [];
+
   // tournament events with players in them
   tournamentEventsWithPlayers: TournamentEventWithPlayers[];
+  waitingListSummary: Array<{eventName: string; count: number}> = [];
 
   sortBy: string;
 
@@ -86,6 +91,10 @@ export class TournamentPlayersListComponent implements OnInit, OnChanges {
         }
       }
      }
+
+    if (tournamentEventsChange || changes.waitingListCounts) {
+      this.prepareWaitingListSummary();
+    }
 
     // when both are ready do it.
     if (this.tournamentEvents != null && this.tournamentEvents.length > 0
@@ -160,6 +169,24 @@ export class TournamentPlayersListComponent implements OnInit, OnChanges {
   onSortByEvent() {
     // they are already categorized - just show them
     this.sortBy = 'event';
+  }
+
+  private prepareWaitingListSummary(): void {
+    if (!this.tournamentEvents || !this.waitingListCounts) {
+      this.waitingListSummary = [];
+      return;
+    }
+    const countByEventId = new Map<number, number>();
+    for (const item of this.waitingListCounts) {
+      if (item.count > 0) {
+        countByEventId.set(item.eventId, item.count);
+      }
+    }
+    this.waitingListSummary = this.tournamentEvents
+      .slice()
+      .sort((left, right) => left.ordinalNumber - right.ordinalNumber)
+      .map(event => ({eventName: event.name, count: countByEventId.get(event.id) || 0}))
+      .filter(item => item.count > 0);
   }
 
   onSortByState() {

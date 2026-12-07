@@ -39,4 +39,7 @@ public class TournamentEventEntryInfo {
 
     // id of the shopping cart session for this change so we can update last time cart was changed
     private String cartSessionId;
+
+    // marks the two waiting-list management drops initiated by the tournament director screen
+    private boolean directorAction;
 }
