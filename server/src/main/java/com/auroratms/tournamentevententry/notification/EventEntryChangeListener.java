@@ -174,6 +174,13 @@ public class EventEntryChangeListener {
                 String playerFullName = sendEmail(waitingListEntry, paymentDeadline);
                 log.info("Moved player %s from waiting list to event entry pending payment".formatted(playerFullName));
             }
+            // Moving a queue entry to PENDING_CONFIRMATION reserves capacity. Keep the
+            // stored event count in sync for callers that use the configured numEntries.
+            int updatedEntryCount = (int) tournamentEventEntryService.getCountValidEntriesInEvent(event.getEventId());
+            if (tournamentEvent.getNumEntries() != updatedEntryCount) {
+                tournamentEvent.setNumEntries(updatedEntryCount);
+                tournamentEventEntityService.update(tournamentEvent);
+            }
         }
     }
 

@@ -1,6 +1,8 @@
 package com.auroratms.event;
 
 import com.auroratms.error.ResourceNotFoundException;
+import com.auroratms.tournamentevententry.EventEntryStatus;
+import com.auroratms.tournamentevententry.TournamentEventEntryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.CacheEvict;
@@ -25,10 +27,28 @@ public class TournamentEventEntityService {
     @Autowired
     TournamentEventEntityRepository repository;
 
+    @Autowired
+    TournamentEventEntryRepository tournamentEventEntryRepository;
+
+    private static final List<EventEntryStatus> CAPACITY_RESERVING_STATUSES = List.of(
+            EventEntryStatus.ENTERED,
+            EventEntryStatus.PENDING_CONFIRMATION,
+            EventEntryStatus.PENDING_DELETION
+    );
+
     public Collection<TournamentEvent> list(long tournamentId, Pageable pageable) {
         Page<TournamentEventEntity> result = repository.findByTournamentFk(tournamentId, pageable);
         List<TournamentEventEntity> tournamentEventEntities = result.get().collect(Collectors.toList());
-        return convertFromEntities(tournamentEventEntities);
+        Collection<TournamentEvent> events = convertFromEntities(tournamentEventEntities);
+        // numEntries is maintained when entry statuses change, but automatic waiting-list
+        // promotion also reserves a spot. Recount here so stale stored values cannot show
+        // a pending offer as an open spot in the director UI.
+        for (TournamentEvent event : events) {
+            int occupiedSpots = (int) tournamentEventEntryRepository.countByTournamentEventFkEqualsAndStatusIn(
+                    event.getId(), CAPACITY_RESERVING_STATUSES);
+            event.setNumEntries(occupiedSpots);
+        }
+        return events;
     }
 
     /**

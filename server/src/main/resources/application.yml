@@ -1,4 +1,5 @@
 spring.jpa.hibernate.ddl-auto: update
+waiting-list.offer-response-hours: 12
 
 spring.cache.type: hazelcast
 spring.hazelcast.config: classpath:hazelcast-cache.yaml
@@ -109,7 +110,6 @@ server:
   port: 8443
 
 client.host.url: https://lorencmini:4200
-waiting-list.offer-response-hours: 12
 account.email-change.admin-phone: "+1-630-251-8860"
 deploymentType: local
 local.repository.root.path: C:\myprojects\filerepository
