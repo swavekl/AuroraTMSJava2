@@ -33,12 +33,12 @@ This plan turns the approved [functional specification](waiting-list-call-manage
 
 ### Phase 1 — Waiting-list screen read model
 
-- [ ] **1.1 Extend `GET /api/waitinglistentries/{tournamentId}`.** Keep the existing endpoint and profile lookup. Add profile `mobilePhone`, `confirmedEventCount` for the Offer spots dialog, and per-event entry details with event-entry ID, event ID, status, and `dateEntered`.
+- [ ] **1.1 Extend `GET /api/waitinglistentries/{tournamentId}`.** Keep the existing endpoint and profile lookup. Add profile `mobilePhone`, `confirmedEventCount` for the Offer spots dialog, confirmed event IDs for the Player Name view, and per-event waiting/pending details with event-entry ID, event ID, status, and `dateEntered`.
 - [ ] **1.2 Include pending-only players.** Adjust the query so the response includes tournament entries with either `ENTERED_WAITING_LIST` or `PENDING_CONFIRMATION` event entries. A player with a pending offer and no other queued event must still appear in the Event view.
 - [ ] **1.3 Add pending-offer display details.** Include the associated player and event plus the payment deadline derived from the existing cart-session record for each pending offer. Return no offer timestamp and add no payment-deadline field.
 - [ ] **1.4 Keep the model minimal.** Do not add a separate queue-priority field or queue table. Reuse the existing `dateEntered` column as the effective queue-order timestamp and update it on manual reorder. Before a reorder, it represents the original waiting-list entry time; after a manual reorder, its value is intentionally changed to represent the director-set position.
 - [ ] **1.5 Ensure stable queue order.** Use `dateEntered` ascending with event-entry ID as a deterministic tie-breaker in screen data and promotion selection.
-- [ ] **1.6 Populate confirmed-event counts.** The current waiting-list query selects waiting and pending-confirmation statuses, so do not assume its event-entry details contain confirmed entries. Add `confirmedEventCount` for each player using confirmed event-entry statuses, without exposing unrelated event-entry details. Use this count in the Offer spots selection dialog.
+- [ ] **1.6 Populate confirmed-event IDs and counts in one batch.** The initial waiting-list query selects waiting and pending-confirmation statuses, so it does not contain confirmed entries. Use the existing batched confirmed-entry lookup for the displayed players to populate both `eventIds` (for Confirmed Events) and `confirmedEventCount` (for the Offer spots dialog); do not issue per-player queries or return unrelated event-entry details.
 
 ### Phase 2 — Director actions, queue ordering, and selected-player offers
 

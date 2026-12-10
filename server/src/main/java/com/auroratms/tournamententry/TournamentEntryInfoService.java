@@ -591,11 +591,15 @@ public class TournamentEntryInfoService {
 
         List<Long> tournamentEntryIds = infos.stream().map(TournamentEntryInfo::getEntryId).toList();
         Map<Long, Integer> confirmedEventCounts = new HashMap<>();
+        Map<Long, List<Long>> confirmedEventIds = new HashMap<>();
         for (TournamentEventEntry confirmedEntry : tournamentEventEntryService.listConfirmedEntriesForTournamentEntries(tournamentEntryIds)) {
             confirmedEventCounts.merge(confirmedEntry.getTournamentEntryFk(), 1, Integer::sum);
+            confirmedEventIds.computeIfAbsent(confirmedEntry.getTournamentEntryFk(), id -> new ArrayList<>())
+                    .add(confirmedEntry.getTournamentEventFk());
         }
         for (TournamentEntryInfo info : infos) {
             info.setConfirmedEventCount(confirmedEventCounts.getOrDefault(info.getEntryId(), 0));
+            info.setEventIds(confirmedEventIds.getOrDefault(info.getEntryId(), List.of()));
         }
 
         Map<Long, TournamentEntryInfo> infosByEntryId = new HashMap<>();
