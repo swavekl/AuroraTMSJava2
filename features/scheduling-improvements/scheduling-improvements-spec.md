@@ -114,11 +114,14 @@ The existing setup paths do not calculate the SE start time from whether RR grou
 
 ### Problem
 
-The automatic RR scheduler assigns tables based on the group's current number of matches. A small group may use one table even when its division is configured for two tables per group. If a player or doubles pair is later added through **Replace Player**, the group may become a full four-player/four-pair group and need two tables. Regenerating the full event schedule could disturb unrelated group assignments or existing results.
+The automatic RR scheduler assigns tables based on the group's current number of matches. A group with a vacant place may use one table even when its division is configured for two tables per group. Adding a new player or doubles pair to that vacant place can make the group full and increase its table requirement to two. For doubles, adding the missing partner to a single-player entry can also add the team to the playing group and increase the group's match and table requirements.
+
+This is different from replacing an existing player in an already full group. Replacement keeps the group size and match count the same, so it does not require table reassignment. Regenerating the full event schedule could disturb unrelated group assignments or existing results.
 
 ### Intended behavior
 
-- Provide a targeted operation to reassign tables for one selected RR group after its membership changes.
+- Provide a targeted operation to reassign tables for one selected RR group when a new player or doubles pair fills a vacant group place, or a missing partner completes a doubles entry, and this increases the group's table requirement.
+- Do not trigger table reassignment when replacing an existing player in a full group; the group's size and table requirement have not changed.
 - Recalculate the selected group's required table count from its current match list and RR division settings. For a full four-player/four-pair group configured for two tables, assign two tables.
 - Preserve table assignments, start times, durations, match-card identities, and scores for every other group and event card.
 - Preserve the selected group's match cards and all entered results. Change only scheduling fields needed for the selected group: assigned table numbers, start time, and per-table duration.
@@ -128,21 +131,72 @@ The automatic RR scheduler assigns tables based on the group's current number of
 
 ### Entry point and integration
 
-- Make this operation available from the Scheduling screen for an RR group, or trigger it after **Replace Player** updates group membership.
+- Make this operation available from the Scheduling screen for an RR group, or trigger it after a new player/pair fills a vacant group place or a missing doubles partner is added.
+- The existing-player replacement flow must not invoke this operation for a full group.
 - Do not invoke full event/day schedule generation for this operation.
 - Persist and return only the updated scheduling fields for the selected group's card or cards. Match results and match-card relationships must remain intact.
 
 ### Acceptance criteria
 
-- A group that was assigned one table as a smaller group can be reassigned to two tables after a replacement makes it full, when its division is configured for two tables per group.
+- A group assigned one table while it has a vacant place can be reassigned to two tables after a player or doubles pair fills that place, when its division is configured for two tables per group.
+- A doubles group can be reassigned when adding the missing partner completes an entry and increases the group's match/table requirement.
+- Replacing an existing player in a full group does not change its table assignment or trigger table reassignment.
 - Every non-target group's table, time, duration, and score data remain unchanged.
 - Existing scores on any match cards remain unchanged.
 - Table availability checks account for all non-target cards and avoid table/time overlaps.
 - If no valid assignment exists, the operation fails cleanly and keeps the prior assignment intact.
 - Repeating the operation with unchanged group membership does not create duplicate table reservations or modify results.
 
+## Deferred enhancement: Schedule Progress view
+
+### Purpose
+
+Provide tournament directors with a bird's-eye view of whether play is keeping pace with the schedule now. The view should make delayed matches, especially single elimination matches, easy to spot without changing the schedule.
+
+### User workflow
+
+1. Add **Schedule Progress** as a compact on/off toggle on the Scheduling toolbar, using the Angular Material toggle appearance shown in the reference.
+2. While enabled, show the actual current time to the minute on the toolbar, using the tournament's local time zone.
+3. Highlight the 30-minute timeline column containing the current time with an orange warning-color border. For example, at 2:35 PM, outline the 2:30–3:00 PM column.
+4. Recolor match cards by progress state and place the state legend on the toolbar. Returning to the regular schedule view restores event-specific colors and normal scheduling interactions.
+
+### Progress states and display
+
+- **Completed:** all matches in the card are complete by the current time. Use a common white or near-white fill so completed cards are visually quiet and easy to scan.
+- **Behind:** the card's scheduled finish is at or before the current time and one or more matches remain incomplete. Use a light orange fill with an orange border to highlight the delay.
+- **In progress / due now:** the current time falls within the scheduled interval and the card is not complete. Use a light green fill with a thicker green border so an on-time match is distinct from a delayed one.
+- **Upcoming:** the card is scheduled to start after the current time. Keep its normal event color and do not mark it as behind; upcoming cards need no separate legend entry.
+- For an in-progress multi-match RR card, fill the match-card rectangle horizontally in proportion to its completed-match percentage, calculated as completed matches divided by total matches using the same measure as Manage Tables. For example, if 3 of 5 matches are complete, fill 60% of the rectangle from left to right.
+- For an in-progress single-match card, fill the rectangle based on games played divided by the configured maximum number of games. For example, a best-of-five match with a 2–0 game score has a 40% fill. Determine played games from the entered game scores and cap the fill at 100%. Match completion itself still comes from the match result/default status; a completed match uses the completed-card appearance.
+- Mark a multi-match card fully complete only after all matches in that card are complete. Make overdue SE cards especially easy to identify.
+
+Match-card completion can be determined client-side from the match scores and default flags already included in the loaded match cards. Use the card's match count and scoring configuration to determine when all matches on a card are complete; no separate completion-status request is needed. Progress is a schedule-time comparison, not an operation that edits match results or assignments.
+
+### Summary and interaction
+
+- Keep the toolbar compact: show the live time and a `?` control that opens a lightweight popup titled **Match Status**. List completed, behind, and in-progress cards vertically; explain that cards in their normal event colors are upcoming. Do not add a separate status banner or checkpoint dropdown.
+- Selecting a behind card may show its event, round/group, table, scheduled finish, and completion status.
+- Do not alter match-card assignments, event configuration, scores, or results in this mode.
+
+### Acceptance criteria
+
+- The toggle enables and disables Schedule Progress mode.
+- The toolbar displays the current time to the minute and the corresponding 30-minute slot is highlighted.
+- Cards completed by the current time use a shared white/near-white fill.
+- Cards not complete by their scheduled finish use a light orange fill and orange border.
+- In-progress cards use a light green fill and thicker green border.
+- The current 30-minute time slot is outlined in orange.
+- Future cards are not marked behind; cards whose scheduled interval includes the current time but have not passed their finish are shown as in progress/due.
+- In-progress multi-match RR cards use a horizontal fill proportional to completed matches divided by total matches.
+- In-progress single-match cards use a horizontal fill proportional to games played divided by the maximum number of games.
+- Completed cards use the completed appearance regardless of the calculated fill.
+- The view makes overdue SE cards apparent without changing any schedule or result data.
+- Toggling back to the normal schedule restores its event colors and regular behavior.
+
 ## Relevant implementation locations
 
+- `features/scheduling-improvements/scheduling-event-adjustment-mockup.html`
+- `features/scheduling-improvements/schedule-progress-mode-mockup.html`
 - `client/src/app/scheduling/manage/schedule-manage.component.ts`
 - `client/src/app/scheduling/manage/schedule-manage-container.component.ts`
 - `client/src/app/tournament/tournament-config/event-rounds-divisions-config/event-rounds-divisions-config.component.ts`

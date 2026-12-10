@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adjust event schedule – mockup</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Roboto, Arial, sans-serif;
+      color: #25242a;
+      background: #f2f2f5;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background: #f2f2f5;
+    }
+    .dialog {
+      width: min(620px, 100%);
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 12px 38px #1916222b;
+      overflow: hidden;
+    }
+    .dialog-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 26px 30px 18px;
+      border-bottom: 1px solid #e7e5eb;
+    }
+    h1 { margin: 0; font-size: 23px; font-weight: 600; }
+    .subtitle { margin: 7px 0 0; color: #66636e; font-size: 14px; }
+    .content { padding: 22px 30px 24px; }
+    label, .field-label {
+      display: block;
+      margin-bottom: 7px;
+      color: #55525e;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .025em;
+    }
+    select {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border: 1px solid #c9c6d0;
+      border-radius: 5px;
+      background: white;
+      color: inherit;
+      font: inherit;
+      font-size: 14px;
+    }
+    .event-select { margin-bottom: 20px; }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .round {
+      border: 1px solid #dedbe5;
+      border-radius: 8px;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+    .round-heading {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 16px;
+      background: #f7f5fa;
+      border-bottom: 1px solid #e7e5eb;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .tag {
+      padding: 0;
+      background: transparent;
+      color: #5532a0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+    .round-fields {
+      display: grid;
+      grid-template-columns: 130px 140px;
+      gap: 14px;
+      padding: 15px 16px 13px;
+    }
+    .round-fields.with-tables { grid-template-columns: 130px 140px 150px; }
+    .hint { margin: 0 16px 14px; color: #6d6975; font-size: 12px; }
+    .table-input { display: flex; gap: 8px; align-items: center; }
+    .table-input select { width: 86px; }
+    .suffix { color: #6d6975; font-size: 13px; }
+    .callout {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      padding: 12px 14px;
+      border: 1px solid #d6e4f7;
+      border-radius: 6px;
+      background: #f2f7fd;
+      color: #3f536e;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .callout strong { color: #2e4058; }
+    .dialog-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 16px 30px;
+      border-top: 1px solid #e7e5eb;
+      background: #fcfbfd;
+    }
+    button.action {
+      min-height: 40px;
+      padding: 0 17px;
+      border: 1px solid #c8c5ce;
+      border-radius: 5px;
+      background: white;
+      color: #35323b;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      border-color: #603bb1;
+      background: #603bb1;
+      color: white;
+      box-shadow: 0 2px 4px #24113d30;
+    }
+    @media (max-width: 600px) {
+      body { padding: 12px; align-items: start; }
+      .dialog-header, .content { padding-left: 18px; padding-right: 18px; }
+      .dialog-footer { padding-left: 18px; padding-right: 18px; }
+      .round-fields, .round-fields.with-tables { grid-template-columns: 1fr 1fr; }
+      .round-fields.with-tables .tables-field { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <header class="dialog-header">
+      <div>
+        <h1 id="dialog-title">Adjust event schedule</h1>
+        <p class="subtitle">Change round timing and table use for one event.</p>
+      </div>
+    </header>
+
+    <section class="content">
+      <div class="event-select">
+        <label for="event">Event</label>
+        <select id="event">
+          <option>Open Singles</option>
+          <option>U-2400</option>
+          <option>U-2200</option>
+          <option>U-2000</option>
+          <option>U-1900</option>
+          <option>U-1800</option>
+          <option selected>U-1700</option>
+          <option>U-1600</option>
+          <option>U-1400</option>
+          <option>U-1200</option>
+          <option>U-1000</option>
+          <option>Open Doubles</option>
+        </select>
+      </div>
+
+      <h2 class="section-title">Round schedule</h2>
+
+      <article class="round">
+        <div class="round-heading"><span class="tag">ROUND 1</span>Qualifying Round Robin</div>
+        <div class="round-fields with-tables">
+          <div>
+            <label for="rr-day">Day</label>
+            <select id="rr-day"><option selected>Saturday</option><option>Sunday</option></select>
+          </div>
+          <div>
+            <label for="rr-time">Start time</label>
+            <select id="rr-time"></select>
+          </div>
+          <div class="tables-field">
+            <label for="rr-tables">Tables per group</label>
+            <div class="table-input">
+              <select id="rr-tables"><option>1</option><option selected>2</option></select>
+              <span class="suffix">tables</span>
+            </div>
+          </div>
+        </div>
+        <p class="hint">8 groups · 4 players per group</p>
+      </article>
+
+      <article class="round">
+        <div class="round-heading"><span class="tag">ROUND 2</span>Championship Single Elimination</div>
+        <div class="round-fields">
+          <div>
+            <label for="se-day">Day</label>
+            <select id="se-day"><option selected>Saturday</option><option>Sunday</option></select>
+          </div>
+          <div>
+            <label for="se-time">Start time</label>
+            <select id="se-time"></select>
+          </div>
+        </div>
+      </article>
+
+      <aside class="callout">
+        <span aria-hidden="true">ⓘ</span>
+        <div><strong>Only this event will be rescheduled.</strong> Other event assignments stay in place. For 8 or more prior match cards on the same day, a 30-minute changeover is allowed after the prior round finishes.</div>
+      </aside>
+    </section>
+
+    <footer class="dialog-footer">
+      <button class="action" type="button">Cancel</button>
+      <button class="action primary" type="button">Save &amp; schedule event</button>
+    </footer>
+  </main>
+  <script>
+    function formatTime(totalMinutes) {
+      const hour = Math.floor(totalMinutes / 60);
+      const minute = totalMinutes % 60;
+      const displayHour = hour % 12 || 12;
+      const suffix = hour < 12 ? 'AM' : 'PM';
+      return `${displayHour}:${String(minute).padStart(2, '0')} ${suffix}`;
+    }
+
+    function populateTimeOptions(selectId, selectedTime) {
+      const select = document.getElementById(selectId);
+      for (let minute = 8 * 60; minute <= 22 * 60; minute += 30) {
+        const label = formatTime(minute);
+        const option = document.createElement('option');
+        option.value = label;
+        option.textContent = label;
+        option.selected = label === selectedTime;
+        select.appendChild(option);
+      }
+    }
+
+    populateTimeOptions('rr-time', '11:30 AM');
+    populateTimeOptions('se-time', '2:00 PM');
+  </script>
+</body>
+</html>

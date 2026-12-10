@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schedule Progress – mockup</title>
+  <style>
+    :root {
+      font-family: Roboto, Arial, sans-serif;
+      color: #222126;
+      background: #f1f1f3;
+      --cell-width: 58px;
+      --table-width: 58px;
+      --row-height: 54px;
+      --purple: #603bb1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f1f1f3; }
+    .topbar {
+      height: 58px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 28px;
+      background: #603bb1;
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 2px 5px #0002;
+    }
+    .hamburger { font-size: 21px; }
+    .brand { font-size: 18px; }
+    .user { margin-left: auto; }
+    .workspace { display: flex; min-height: calc(100vh - 58px); }
+    .side-menu {
+      flex: 0 0 180px;
+      width: 180px;
+      min-height: calc(100vh - 58px);
+      overflow-y: auto;
+      border-right: 5px solid #603bb1;
+      background: #fff;
+      color: #111;
+    }
+    .side-menu h2 { margin: 0; padding: 17px 14px 22px; font-size: 16px; font-weight: 500; }
+    .side-menu ul { margin: 0; padding: 0 0 22px; list-style: none; }
+    .side-menu li { min-height: 44px; display: flex; align-items: center; padding: 0 14px; font-size: 14px; }
+    .schedule-content { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 60px;
+      padding: 9px 14px;
+      border-bottom: 1px solid #ddd;
+      background: #fafafa;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 38px;
+      padding: 0 17px;
+      border: 1px solid #d1d0d3;
+      border-radius: 5px;
+      background: #fff;
+      color: #222;
+      font: inherit;
+      font-weight: 600;
+      box-shadow: 0 2px 4px #0002;
+      text-decoration: none;
+    }
+    .button.disabled { color: #aaa; background: #e6e6e6; }
+    .day-toggle { display: flex; overflow: hidden; border-radius: 5px; border: 1px solid #d2d0d6; }
+    .day-toggle span { padding: 10px 14px; background: #fff; font-size: 13px; }
+    .day-toggle .selected { background: #e9e8eb; }
+    .progress-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 4px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: #222126;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 400;
+      box-shadow: none;
+    }
+    .toggle-track {
+      position: relative;
+      display: inline-block;
+      width: 31px;
+      height: 12px;
+      border-radius: 8px;
+      background: #ffdc58;
+    }
+    .toggle-knob {
+      position: absolute;
+      top: -4px;
+      left: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ff7900;
+      color: #fff;
+      font-size: 13px;
+      line-height: 1;
+      box-shadow: 0 1px 3px #0003;
+    }
+    .separator { height: 28px; border-left: 1px solid #d4d1da; margin: 0 4px; }
+    .now-label { color: #55515d; font-size: 12px; font-weight: 700; }
+    .now-value {
+      padding: 8px 10px;
+      border: 1px solid #aaa5b3;
+      border-radius: 4px;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .progress-legend-group { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+    .legend-control { position: relative; display: inline-flex; align-items: center; }
+    .legend-help {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid #77727f;
+      border-radius: 50%;
+      background: #fff;
+      color: #514e58;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 22px;
+      cursor: pointer;
+    }
+    .legend-popover {
+      position: fixed;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 166px;
+      padding: 10px 12px;
+      border: 1px solid #dedce2;
+      border-radius: 4px;
+      background: #fafafa;
+      box-shadow: 0 2px 5px #0002;
+    }
+    .legend-popover[hidden] { display: none; }
+    .legend-title { margin-bottom: 2px; color: #37343d; font-size: 14px; font-weight: 700; }
+    .legend-note { padding-top: 7px; border-top: 1px solid #e5e3e8; color: #514e58; font-size: 13px; }
+    .current-time { display: inline-flex; align-items: center; gap: 8px; margin-left: 0; }
+    .stat { display: inline-flex; align-items: center; gap: 8px; color: #514e58; font-size: 13px; }
+    .dot { flex: 0 0 28px; width: 28px; height: 28px; border: 2px solid #5e5b62; border-radius: 3px; }
+    .dot.done { background: #fff; }
+    .dot.behind { background: #fff0d9; border: 4px solid #ed8b24; }
+    .dot.active { background: #e3f3dd; border: 5px solid #218838; }
+    .grid-wrap {
+      height: calc(100vh - 132px);
+      min-height: 430px;
+      overflow: auto;
+      margin: 0 8px 8px;
+      border: 1px solid #c5c2cc;
+      background: #858585;
+    }
+    .schedule-grid {
+      position: relative;
+      display: grid;
+      width: max-content;
+      grid-template-columns: var(--table-width) repeat(30, var(--cell-width));
+      grid-template-rows: 54px repeat(12, var(--row-height));
+      background: #858585;
+    }
+    .time-head, .table-head {
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #19171d;
+      background: #d8c9f4;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .table-head { grid-column: 1; grid-row: 1; text-align: center; }
+    .time-head.selected-time { background: #ffe0b2; box-shadow: inset 0 0 0 3px #ef7900; }
+    .table-label {
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid #222;
+      border-bottom: 1px solid #222;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .slot {
+      border-right: 1px solid #f8f8f8;
+      border-bottom: 1px solid #f8f8f8;
+      background: #858585;
+    }
+    .checkpoint-band {
+      z-index: 1;
+      grid-row: 1 / span 13;
+      background: #ef79000a;
+      border-left: 3px solid #ef7900;
+      border-right: 3px solid #ef7900;
+      pointer-events: none;
+    }
+    .card {
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 2px 1px;
+      padding: 2px 3px;
+      border: 3px solid #17151b;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+    .card .small { margin-top: 2px; font-size: 10px; }
+    .event-teal { background: #42d5c7; }
+    .event-blue { background: #08b9e9; }
+    .event-green { background: #9cf29f; }
+    .event-purple { background: #dca1dc; }
+    .event-orange { background: #ffe3b1; }
+    .event-lime { background: #e3f21a; }
+    .card.completed { background: #fff; border-color: #5e5b62; }
+    .card.behind { background: #fff0d9; border: 4px solid #ed8b24; }
+    .card.in-progress {
+      background: linear-gradient(90deg, #9bd18e 0 var(--progress, 0%), #e3f3dd var(--progress, 0%) 100%);
+      border: 4px solid #218838;
+    }
+    .state-marker { font-size: 10px; font-weight: 700; }
+    @media (max-width: 760px) {
+      .toolbar { gap: 6px; }
+      .button { padding: 0 11px; }
+      .progress-legend-group { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="hamburger">☰</span><span class="brand">TTAurora</span><span class="user">Swavek</span>
+  </header>
+
+  <div class="workspace">
+    <aside class="side-menu" aria-label="Main menu">
+      <h2>Menu</h2>
+      <ul>
+        <li>Home</li>
+        <li>Tournaments</li>
+        <li>My Registrations</li>
+        <li>Tournaments Config</li>
+        <li>Match Scores</li>
+        <li>Manage Tables</li>
+        <li>Referee Dashboard</li>
+        <li>Umpire Book</li>
+        <li>Prizes</li>
+        <li>Account</li>
+        <li>Profile</li>
+        <li>Clubs</li>
+        <li>Officials</li>
+        <li>Club Affiliation</li>
+        <li>Insurance</li>
+        <li>Tournament Sanction</li>
+        <li>Logout</li>
+      </ul>
+    </aside>
+    <section class="schedule-content">
+  <nav class="toolbar" aria-label="Schedule controls">
+    <button class="button">Back</button>
+    <div class="day-toggle"><span class="selected">✓ &nbsp;Saturday</span><span>Sunday</span></div>
+    <button class="button">Generate</button>
+    <button class="button disabled">Fix</button>
+    <button class="button">Clear</button>
+    <a class="button" href="scheduling-event-adjustment-mockup.html">Adjust Event Schedule</a>
+    <div class="progress-legend-group">
+      <button class="progress-toggle" aria-label="Schedule Progress" aria-pressed="true"><span class="toggle-track"><span class="toggle-knob">✓</span></span><span>Schedule Progress</span></button>
+      <div class="legend-control">
+        <button class="legend-help" id="legend-help" aria-label="Show schedule progress legend" aria-expanded="false">?</button>
+        <div class="legend-popover" id="legend-popover" aria-label="Progress legend" hidden>
+          <strong class="legend-title">Match Status</strong>
+          <span class="stat"><i class="dot done"></i>Completed</span>
+          <span class="stat"><i class="dot behind"></i>Behind</span>
+          <span class="stat"><i class="dot active"></i>In progress</span>
+          <span class="legend-note">Other event colors: Upcoming</span>
+        </div>
+      </div>
+    </div>
+    <span class="separator"></span>
+    <div class="current-time" aria-label="Current time">
+      <span class="now-label">Current time</span>
+      <span class="now-value">2:35 PM</span>
+    </div>
+  </nav>
+
+  <main class="grid-wrap" aria-label="Schedule progress grid">
+    <div class="schedule-grid" id="schedule-grid">
+      <div class="table-head">Table<br>#</div>
+    </div>
+  </main>
+    </section>
+  </div>
+
+  <script>
+    const legendHelp = document.getElementById('legend-help');
+    const legendPopover = document.getElementById('legend-popover');
+    let legendTimeout;
+    const closeLegend = () => {
+      legendPopover.hidden = true;
+      legendHelp.setAttribute('aria-expanded', 'false');
+      clearTimeout(legendTimeout);
+    };
+    legendHelp.addEventListener('click', () => {
+      const isExpanded = legendHelp.getAttribute('aria-expanded') === 'true';
+      if (isExpanded) {
+        closeLegend();
+        return;
+      }
+      legendHelp.setAttribute('aria-expanded', 'true');
+      legendPopover.hidden = false;
+      const buttonRect = legendHelp.getBoundingClientRect();
+      const popupRect = legendPopover.getBoundingClientRect();
+      legendPopover.style.left = `${Math.max(8, buttonRect.right - popupRect.width)}px`;
+      legendPopover.style.top = `${buttonRect.bottom + 5}px`;
+      clearTimeout(legendTimeout);
+      legendTimeout = setTimeout(closeLegend, 10000);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && legendHelp.getAttribute('aria-expanded') === 'true') {
+        closeLegend();
+        legendHelp.focus();
+      }
+    });
+
+    const grid = document.getElementById('schedule-grid');
+    const slots = 30;
+    const checkpointSlot = 13; // Current time 2:35 PM falls in the 2:30–3:00 PM slot.
+
+    for (let slot = 0; slot < slots; slot++) {
+      const time = 8 + slot / 2;
+      const hour = Math.floor(time);
+      const minutes = slot % 2 === 0 ? '00' : '30';
+      const suffix = hour < 12 ? 'AM' : 'PM';
+      const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+      const head = document.createElement('div');
+      head.className = 'time-head' + (slot === checkpointSlot ? ' selected-time' : '');
+      head.style.gridColumn = `${slot + 2}`;
+      head.style.gridRow = '1';
+      head.textContent = `${displayHour}:${minutes} ${suffix}`;
+      grid.appendChild(head);
+    }
+
+    const band = document.createElement('div');
+    band.className = 'checkpoint-band';
+    band.style.gridColumn = `${checkpointSlot + 2}`;
+    grid.appendChild(band);
+
+    for (let table = 1; table <= 12; table++) {
+      const label = document.createElement('div');
+      label.className = 'table-label';
+      label.style.gridColumn = '1';
+      label.style.gridRow = `${table + 1}`;
+      label.textContent = table;
+      grid.appendChild(label);
+      for (let slot = 0; slot < slots; slot++) {
+        const cell = document.createElement('div');
+        cell.className = 'slot';
+        cell.style.gridColumn = `${slot + 2}`;
+        cell.style.gridRow = `${table + 1}`;
+        grid.appendChild(cell);
+      }
+    }
+
+    // Entries use schedule start/duration and table rows from the production screenshot as a visual base.
+    // Completed cards use white; behind and in-progress cards keep their event fill and use colored borders.
+    const cards = [
+      { t: 1, s: 2, d: 5, text: 'U-1400', sub: 'RR Group 1', cls: 'completed' },
+      { t: 2, s: 2, d: 5, text: 'U-1400', sub: 'RR Group 2', cls: 'completed' },
+      { t: 3, s: 2, d: 5, text: 'U-1400', sub: 'RR Group 3', cls: 'completed' },
+      { t: 4, s: 2, d: 5, text: 'U-1400', sub: 'RR Group 4', cls: 'completed' },
+      { t: 5, s: 2, d: 5, text: 'U-1400', sub: 'RR Group 5', cls: 'completed' },
+      { t: 6, s: 2, d: 5, text: 'U-1400', sub: 'RR Group 6', cls: 'completed' },
+      { t: 1, s: 7, d: 5, text: 'U-1700', sub: 'RR Group 1', cls: 'completed' },
+      { t: 2, s: 7, d: 5, text: 'U-1700', sub: 'RR Group 2', cls: 'completed' },
+      { t: 3, s: 7, d: 5, text: 'U-1700', sub: 'RR Group 3', cls: 'completed' },
+      { t: 4, s: 7, d: 5, text: 'U-1700', sub: 'RR Group 4', cls: 'completed' },
+      { t: 5, s: 7, d: 5, text: 'U-1700', sub: 'RR Group 5', cls: 'completed' },
+      { t: 6, s: 7, d: 5, text: 'U-1700', sub: 'RR Group 6', cls: 'completed' },
+      { t: 7, s: 7, d: 5, text: 'U-1700', sub: 'RR Group 7', cls: 'completed' },
+      { t: 8, s: 7, d: 5, text: 'U-1700', sub: 'RR Group 8', cls: 'completed' },
+      { t: 7, s: 12, d: 1, text: 'U-2200', sub: 'Q.F. M 2', cls: 'behind' },
+      { t: 8, s: 12, d: 1, text: 'U-2200', sub: 'Q.F. M 1', cls: 'completed' },
+      { t: 5, s: 12, d: 2, text: 'U-2200', sub: 'RR Group 1 · 3/6', cls: 'in-progress', progress: 50 },
+      { t: 1, s: 12, d: 1, text: 'U-1400', sub: 'Q.F. M 2', cls: 'completed' },
+      { t: 2, s: 13, d: 1, text: 'U-1400', sub: 'S.F. M 1', cls: 'completed' },
+      { t: 3, s: 13, d: 1, text: 'U-1700', sub: 'Q.F. M 1 · 2/5 games', cls: 'in-progress', progress: 40 },
+      { t: 4, s: 13, d: 1, text: 'U-1700', sub: 'Q.F. M 2', cls: 'in-progress' },
+      { t: 1, s: 14, d: 1, text: 'U-1400', sub: 'S.F. M 1', cls: 'event-lime' },
+      { t: 3, s: 14, d: 1, text: 'U-1700', sub: 'S.F. M 1', cls: 'event-lime' },
+      { t: 1, s: 15, d: 1, text: 'U-1400', sub: 'Final', cls: 'event-lime' },
+      { t: 9, s: 15, d: 5, text: 'U-1600', sub: 'RR Group 1', cls: 'event-purple' },
+      { t: 10, s: 15, d: 5, text: 'U-1600', sub: 'RR Group 2', cls: 'event-purple' },
+      { t: 11, s: 15, d: 5, text: 'U-1600', sub: 'RR Group 3', cls: 'event-purple' },
+      { t: 12, s: 15, d: 5, text: 'U-1600', sub: 'RR Group 4', cls: 'event-purple' },
+      { t: 9, s: 20, d: 1, text: 'U-1600', sub: 'Q.F. M 1', cls: 'event-blue' },
+      { t: 10, s: 20, d: 1, text: 'U-1600', sub: 'Q.F. M 2', cls: 'event-blue' },
+      { t: 9, s: 22, d: 1, text: 'U-1600', sub: 'S.F. M 1', cls: 'event-lime' },
+      { t: 10, s: 22, d: 1, text: 'U-1600', sub: 'S.F. M 2', cls: 'event-lime' },
+      { t: 9, s: 23, d: 1, text: 'U-1600', sub: 'Final', cls: 'event-lime' }
+    ];
+
+    for (const card of cards) {
+      const item = document.createElement('div');
+      item.className = `card ${card.cls}`;
+      if (card.progress != null) {
+        item.style.setProperty('--progress', `${card.progress}%`);
+      }
+      item.style.gridColumn = `${card.s + 2} / span ${card.d}`;
+      item.style.gridRow = `${card.t + 1}`;
+      item.innerHTML = `<span>${card.text}</span><span class="small">${card.sub}</span>`;
+      grid.appendChild(item);
+    }
+  </script>
+</body>
+</html>
