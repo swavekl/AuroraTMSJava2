@@ -117,6 +117,7 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
       fixedColWidth: 60,
       fixedRowHeight: 60,
       maxCols: 31,
+      maxRows: this.tournament?.configuration?.numberOfTables || 1,
       displayGrid: DisplayGrid.Always,
       pushItems: true,  // we can either push or switch - push is more useful
       swap: false,

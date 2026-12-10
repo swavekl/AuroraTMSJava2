@@ -85,8 +85,17 @@ public class TableAvailabilityMatrix {
         AvailableTableInfo availableTableInfo = null;
         try {
             log.info ("find table at startTime = " + startTime + " for duration: " + duration + " starting with table #: " + startingTableNumber + " mustStartAtStartTime " + mustStartAtStartTime);
+            int numberOfTables = this.availableTableTimeSlotsMatrix.length;
+            if (numberOfTables == 0) {
+                return null;
+            }
+            int firstTableIndex = Math.floorMod(startingTableNumber - 1, numberOfTables);
             int timeSlotsNeeded = calculateTimeSlotsNeeded(duration);
-            for (int tableIndex = (startingTableNumber - 1); tableIndex < this.availableTableTimeSlotsMatrix.length; tableIndex++) {
+            // Search in table order starting at the preferred table, then wrap
+            // around. Without wrapping, a busy higher numbered table could
+            // delay a match even when a lower numbered table is available.
+            for (int offset = 0; offset < numberOfTables; offset++) {
+                int tableIndex = (firstTableIndex + offset) % numberOfTables;
                 boolean[] tableTimeSlots = this.availableTableTimeSlotsMatrix[tableIndex];
                 double foundStartTime = findEarliestAvailableTable(startTime, timeSlotsNeeded, tableTimeSlots);
                 // if found desired time on this table

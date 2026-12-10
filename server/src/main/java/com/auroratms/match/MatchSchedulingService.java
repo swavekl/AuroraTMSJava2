@@ -9,8 +9,11 @@ import io.micrometer.core.instrument.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.util.*;
 import java.util.stream.Stream;
@@ -40,16 +43,13 @@ public class MatchSchedulingService {
      * @return
      */
     public List<MatchCard> clearScheduleForDay(long tournamentId, int day) {
-        List<TournamentEvent> daysEvents = this.tournamentEventEntityService.listDaysEvents(tournamentId, day);
-        for (TournamentEvent event : daysEvents) {
-            List<MatchCard> eventMatchCards = matchCardService.findAllForEvent(event.getId());
-            for (MatchCard matchCard : eventMatchCards) {
-                matchCard.setAssignedTables(null);
-            }
-            matchCardService.saveAllAndFlush(eventMatchCards);
+        List<MatchCard> daysMatchCards = matchCardService.findAllForTournamentAndDay(tournamentId, day);
+        for (MatchCard matchCard : daysMatchCards) {
+            matchCard.setAssignedTables(null);
         }
+        matchCardService.saveAllAndFlush(daysMatchCards);
 
-        return matchCardService.findAllForTournamentAndDay(tournamentId, day);
+        return daysMatchCards;
     }
 
 
@@ -67,7 +67,7 @@ public class MatchSchedulingService {
         int totalAvailableTables = tournament.getConfiguration().getNumberOfTables();
         TableAvailabilityMatrix matrix = new TableAvailabilityMatrix(totalAvailableTables);
         // generate them
-        List<TournamentEvent> daysEvents = this.tournamentEventEntityService.listDaysEvents(tournamentId, day);
+        List<TournamentEvent> daysEvents = listEventsScheduledOnDay(tournamentId, day);
         int startingTableNumber = 1;
         double previousEventStartTime = 8.0d;
         Comparator<TournamentEvent> comparator = Comparator
@@ -88,6 +88,9 @@ public class MatchSchedulingService {
                     List<TournamentEventRound> rounds = roundsConfiguration.getRounds();
                     for (TournamentEventRound round : rounds) {
                         if (round.getOrdinalNum() != ordinalNumber) {
+                            continue;
+                        }
+                        if (new TournamentEventConfigAdapter(event, round.getOrdinalNum(), 0).getDay() != day) {
                             continue;
                         }
                         log.info("Scheduling round " + ordinalNumber + " matches for event " + event.getName());
@@ -140,6 +143,23 @@ public class MatchSchedulingService {
     }
 
     /**
+     * Returns events that have at least one configured round on the requested day.
+     * Round configurations can move later phases to a different tournament day
+     * than the event's original day.
+     */
+    private List<TournamentEvent> listEventsScheduledOnDay(long tournamentId, int day) {
+        return new ArrayList<>(tournamentEventEntityService.list(tournamentId, Pageable.unpaged()).stream()
+                .filter(event -> event.getDay() == day ||
+                        (event.getRoundsConfiguration() != null &&
+                                event.getRoundsConfiguration().getRounds() != null &&
+                                event.getRoundsConfiguration().getRounds().stream()
+                                        .anyMatch(round -> new TournamentEventConfigAdapter(
+                                                event, round.getOrdinalNum(), 0).getDay() == day)))
+                .sorted(Comparator.comparing(TournamentEvent::getStartTime))
+                .toList());
+    }
+
+    /**
      * Generates schedule just for the specified match cards to preserve possibly hand adjusted schedule for all other events
      * for that day.
      *
@@ -154,7 +174,7 @@ public class MatchSchedulingService {
         TableAvailabilityMatrix matrix = new TableAvailabilityMatrix(totalAvailableTables);
 
         // get all events played on this day at once
-        List<TournamentEvent> dayTournamentEvents = this.tournamentEventEntityService.listDaysEvents(tournamentId, day);
+        List<TournamentEvent> dayTournamentEvents = listEventsScheduledOnDay(tournamentId, day);
         // make a map of id to name for easy lookup
         Map<Long, String> eventIdToNameMap = new HashMap<>();
         dayTournamentEvents.forEach(event -> {eventIdToNameMap.put(event.getId(), event.getName());});
@@ -217,6 +237,9 @@ public class MatchSchedulingService {
                     List<TournamentEventRound> rounds = roundsConfiguration.getRounds();
                     for (TournamentEventRound round : rounds) {
                         if (round.getOrdinalNum() != ordinalNumber) {
+                            continue;
+                        }
+                        if (new TournamentEventConfigAdapter(event, round.getOrdinalNum(), 0).getDay() != day) {
                             continue;
                         }
 
@@ -340,7 +363,7 @@ public class MatchSchedulingService {
                 matchCard.setDuration(durationOnOneTable);
             }
 
-            matchCard.setDay(event.getDay());
+            matchCard.setDay(adapter.getDay());
         }
         log.info ("Saving match cards");
         matchCardService.saveAllAndFlush(divisionMatchCards);
@@ -415,25 +438,38 @@ public class MatchSchedulingService {
                                                   TournamentEventRoundDivision division,
                                                   TableAvailabilityMatrix matrix) {
         // schedule the single elimination round matches on the same tables where the round robin round matches were played
-        int maxDuration = 0;
         TournamentEventConfigAdapter adapter = new TournamentEventConfigAdapter(event, round.getOrdinalNum(), division.getDivisionIdx());
         double eventStart = adapter.getStartTime();
         // range of tables the matches are played on in this event.
         log.info("-----------------------------------------------------------------------");
         log.info("Scheduling matches for '" + event.getName() + "' round: '" + round.getRoundName() + "' division: '" + division.getDivisionName() + "' startTime: " + eventStart);
         log.info("-----------------------------------------------------------------------");
-        log.info("Finding on which tables the RR round matches were played to keep them similar and when they end");
-        // find time when the prior round matches end
+        log.info("Finding the prior round's table range to prefer those tables");
+        // Find the prior round's table range to prefer those tables and its
+        // actual finish time for a same-day changeover.
         int previousDivisionIdx = division.getPreviousDivisionIdx();
         int previousRoundOrdinalNumber = round.getOrdinalNum() - 1;
         DrawType previousRoundDrawType = getPreviousRoundDrawType(event, previousRoundOrdinalNumber);
-        int eventFirstTableNum = (!round.isSingleElimination()) ? totalAvailableTables : 1;
+        int previousRoundDay = new TournamentEventConfigAdapter(
+                event, previousRoundOrdinalNumber, previousDivisionIdx).getDay();
+        boolean previousRoundIsSameDay = previousRoundDay == adapter.getDay();
+        int eventFirstTableNum = totalAvailableTables;
         int eventLastTableNum = 1;
+        double previousRoundEndTime = eventStart;
+        boolean foundAssignedPreviousMatch = false;
         List<MatchCard> previousRoundMatchCards = matchCardService.findAllForEventAndDrawTypeAndRoundAndDivision(event.getId(), previousRoundDrawType, previousRoundOrdinalNumber, previousDivisionIdx);
         for (MatchCard matchCard : previousRoundMatchCards) {
-            int duration = matchCard.getDuration();
-            maxDuration = Math.max(duration, maxDuration);
             String assignedTables = matchCard.getAssignedTables();
+            if (StringUtils.isEmpty(assignedTables)) {
+                continue;
+            }
+            if (matchCard.getStartTime() >= TableAvailabilityMatrix.FIRST_TIME_SLOT) {
+                double matchEndTime = matchCard.getStartTime() + ((double) matchCard.getDuration() / 60.0d);
+                previousRoundEndTime = foundAssignedPreviousMatch
+                        ? Math.max(previousRoundEndTime, matchEndTime)
+                        : matchEndTime;
+                foundAssignedPreviousMatch = true;
+            }
             String[] tableNumbers = assignedTables.split(",");
             for (String tableNumber : tableNumbers) {
                 if (StringUtils.isNotEmpty(tableNumber)) {
@@ -443,22 +479,25 @@ public class MatchSchedulingService {
                 }
             }
         }
+        if (eventFirstTableNum == totalAvailableTables && eventLastTableNum == 1) {
+            // There were no usable table assignments in the prior round.
+            eventFirstTableNum = 1;
+        }
         log.info("Prior round firstTableNum = " + eventFirstTableNum + " lastTableNum = " + eventLastTableNum);
-        log.info("maxDuration = " + maxDuration);
-
-        // When the round robin round is finished
-        double previousRoundEndTime = eventStart +
-                (TableAvailabilityMatrix.TIME_SLOT_SIZE * Math.floorDiv(maxDuration, TableAvailabilityMatrix.TIME_SLOT_SIZE_INT));
-        // start single elimination rounds 30 minutes later but only if there were at least 8 groups
-        previousRoundEndTime += (previousRoundMatchCards.size() >= 8) ? TableAvailabilityMatrix.TIME_SLOT_SIZE : 0;
-        log.info("previousRoundEndTime = " + previousRoundEndTime);
+        double changeoverTime = previousRoundIsSameDay && foundAssignedPreviousMatch && previousRoundMatchCards.size() >= 8
+                ? TableAvailabilityMatrix.TIME_SLOT_SIZE : 0;
+        double currentRoundEarliestStart = previousRoundIsSameDay && foundAssignedPreviousMatch
+                ? Math.max(eventStart, previousRoundEndTime + changeoverTime)
+                : eventStart;
+        log.info("Prior round ends at " + previousRoundEndTime + ", configured start time = " + eventStart +
+                ", changeover = " + changeoverTime + ", using start time = " + currentRoundEarliestStart);
 
         // schedule this round matches on the same tables where the previous round matches were played
         int currentTableNum = eventFirstTableNum;
         DrawType currentRoundDrawType = (round.isSingleElimination()) ? DrawType.SINGLE_ELIMINATION : DrawType.ROUND_ROBIN;
         List<MatchCard> currentRoundMatchCards = matchCardService.findAllForEventAndDrawTypeAndRoundAndDivision(event.getId(),
                 currentRoundDrawType, round.getOrdinalNum(), division.getDivisionIdx());
-        double currentRoundStartTime = previousRoundEndTime;
+        double currentRoundStartTime = currentRoundEarliestStart;
         double previousRoundStartTime = currentRoundStartTime;
         int previousRoundDuration = TableAvailabilityMatrix.TIME_SLOT_SIZE_INT;
         int currentRound = event.getMaxEntries();
@@ -503,10 +542,12 @@ public class MatchSchedulingService {
                 String assignedTables = Integer.toString(availableTable.tableNum);
                 log.info("Assigning startTime = " + availableTable.startTime + ", on table # " + assignedTables + " with duration " + duration);
                 matchCard.setAssignedTables(assignedTables);
+                matchCard.setDay(adapter.getDay());
                 matchCard.setStartTime(availableTable.startTime);
                 matchCard.setDuration(duration);
             } else {
                 matchCard.setAssignedTables(null);
+                matchCard.setDay(adapter.getDay());
                 log.info("Unable to find table for matchCard = " + matchCard.getGroupNum() + " assigned tables " + matchCard.getAssignedTables() + " startTime " + matchCard.getStartTime());
             }
         }
@@ -541,12 +582,42 @@ public class MatchSchedulingService {
      * @param matchCards
      */
     public void updateMatches(List<MatchCard> matchCards) {
+        // Validate the whole request before saving any card so an invalid drag
+        // cannot leave the schedule partially updated.
+        Map<Long, Integer> tableCountsByTournament = new HashMap<>();
+        for (MatchCard matchCard : matchCards) {
+            MatchCard existingMatchCard = matchCardService.getMatchCard(matchCard.getId());
+            long tournamentId = tournamentEventEntityService.get(existingMatchCard.getEventFk()).getTournamentFk();
+            int numberOfTables = tableCountsByTournament.computeIfAbsent(tournamentId, id ->
+                    tournamentService.getByKey(id).getConfiguration().getNumberOfTables());
+            validateAssignedTables(matchCard.getAssignedTables(), numberOfTables, matchCard.getId());
+        }
+
         for (MatchCard matchCard : matchCards) {
             MatchCard existingMatchCard = matchCardService.getMatchCard(matchCard.getId());
             existingMatchCard.setDay(matchCard.getDay());
             existingMatchCard.setStartTime(matchCard.getStartTime());
             existingMatchCard.setAssignedTables(matchCard.getAssignedTables());
             matchCardService.save(existingMatchCard);
+        }
+    }
+
+    private void validateAssignedTables(String assignedTables, int numberOfTables, long matchCardId) {
+        if (StringUtils.isEmpty(assignedTables)) {
+            return;
+        }
+        for (String value : assignedTables.split(",")) {
+            try {
+                int tableNumber = Integer.parseInt(value.trim());
+                if (tableNumber < 1 || tableNumber > numberOfTables) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Match card " + matchCardId + " has table " + tableNumber +
+                                    " outside the configured range 1-" + numberOfTables);
+                }
+            } catch (NumberFormatException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Match card " + matchCardId + " has an invalid table assignment", e);
+            }
         }
     }
 

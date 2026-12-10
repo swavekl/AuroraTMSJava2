@@ -38,6 +38,7 @@ public class TournamentEventRound implements Serializable {
         this.roundName = round.roundName;
         this.ordinalNum = round.ordinalNum;
         this.singleElimination = round.singleElimination;
+        this.day = round.day;
         this.startTime = round.startTime;
         this.divisions = new ArrayList<>(round.getDivisions().size());
         for (TournamentEventRoundDivision division : round.getDivisions()) {
