@@ -169,6 +169,20 @@
       border: 1px solid #c5c2cc;
       background: #858585;
     }
+    .manual-assignments-dialog {
+      width: min(1060px, calc(100vw - 32px));
+      height: min(820px, calc(100vh - 32px));
+      max-width: none;
+      max-height: none;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 10px;
+      background: white;
+      box-shadow: 0 12px 38px #19162255;
+    }
+    .manual-assignments-dialog::backdrop { background: #17151b66; }
+    .manual-assignments-dialog iframe { width: 100%; height: 100%; border: 0; }
     .schedule-grid {
       position: relative;
       display: grid;
@@ -287,6 +301,7 @@
     <button class="button disabled">Fix</button>
     <button class="button">Clear</button>
     <a class="button" href="scheduling-event-adjustment-mockup.html">Adjust Event Schedule</a>
+    <button class="button" id="open-manual-assignments" type="button">Manual Assignments</button>
     <div class="progress-legend-group">
       <button class="progress-toggle" aria-label="Schedule Progress" aria-pressed="true"><span class="toggle-track"><span class="toggle-knob">✓</span></span><span>Schedule Progress</span></button>
       <div class="legend-control">
@@ -314,8 +329,19 @@
   </main>
     </section>
   </div>
+  <dialog class="manual-assignments-dialog" id="manual-assignments-dialog" aria-label="Manual Assignments">
+    <iframe src="manual-assignments-mockup.html?embed=1" title="Tournament-wide manual assignments"></iframe>
+  </dialog>
 
   <script>
+    const manualAssignmentsDialog = document.getElementById('manual-assignments-dialog');
+    document.getElementById('open-manual-assignments').addEventListener('click', () => manualAssignmentsDialog.showModal());
+    window.addEventListener('message', event => {
+      if (event.origin === window.location.origin && event.data === 'close-manual-assignments') {
+        manualAssignmentsDialog.close();
+      }
+    });
+
     const legendHelp = document.getElementById('legend-help');
     const legendPopover = document.getElementById('legend-popover');
     let legendTimeout;

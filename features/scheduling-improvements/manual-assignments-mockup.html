@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manual Assignments – mockup</title>
+  <style>
+    :root { font-family: Roboto, Arial, sans-serif; color: #25242a; background: #f2f2f5; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    body.embedded { display: block; min-height: 100%; padding: 0; background: transparent; }
+    .dialog { width: min(1020px, 100%); overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 12px 38px #1916222b; }
+    body.embedded .dialog { width: 100%; min-height: 100%; border-radius: 0; box-shadow: none; }
+    .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 22px 26px 18px; border-bottom: 1px solid #e7e5eb; }
+    .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    h1 { margin: 0; font-size: 22px; font-weight: 600; }
+    .subtitle { margin: 6px 0 0; color: #66636e; font-size: 14px; }
+    .content { padding: 18px 26px 22px; }
+    .list-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    input, select { width: 100%; min-height: 38px; padding: 7px 10px; border: 1px solid #c9c6d0; border-radius: 5px; background: #fff; color: inherit; font: inherit; font-size: 13px; }
+    #search { width: min(360px, 100%); }
+    .count { margin-left: auto; color: #686570; font-size: 12px; white-space: nowrap; }
+    .table-scroll { overflow-x: auto; border: 1px solid #dedbe5; border-radius: 6px; }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px; }
+    th { padding: 11px 10px; background: #f7f5fa; color: #514e58; text-align: left; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    td { padding: 12px 10px; border-top: 1px solid #e9e7ec; white-space: nowrap; }
+    .group { font-weight: 600; }
+    .row-actions { display: flex; gap: 10px; }
+    .text-button { padding: 0; border: 0; background: none; color: #5632a0; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .text-button.remove { color: #a33a32; }
+    .form-panel { margin-bottom: 16px; padding: 16px; border: 1px solid #dedbe5; border-radius: 7px; background: #fbfaff; }
+    .form-panel[hidden] { display: none; }
+    .form-title { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+    .form-grid { display: grid; grid-template-columns: 1.3fr 1.2fr .7fr .85fr .9fr 1.8fr; gap: 10px; align-items: end; }
+    .field-hidden { display: none; }
+    .source-note { grid-column: 1 / -1; margin: -2px 0 0; color: #686570; font-size: 11px; }
+    label { display: block; margin-bottom: 5px; color: #55525e; font-size: 11px; font-weight: 600; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 13px; }
+    button.action { min-height: 38px; padding: 0 15px; border: 1px solid #c8c5ce; border-radius: 5px; background: #fff; color: #35323b; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.primary { border-color: #603bb1; background: #603bb1; color: #fff; }
+    button.action:disabled { opacity: .55; cursor: default; }
+    .footer { display: flex; justify-content: flex-end; padding: 14px 26px; border-top: 1px solid #e7e5eb; background: #fcfbfd; }
+    @media (max-width: 760px) {
+      body { display: block; padding: 10px; }
+      .header, .content { padding-left: 16px; padding-right: 16px; }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .footer { padding-left: 16px; padding-right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+    <header class="header">
+      <div><h1 id="title">Manual Assignments</h1><p class="subtitle">Tournament-wide Round Robin group assignments and Single Elimination show courts.</p></div>
+      <div class="header-actions">
+        <button class="action" id="assign-show-courts" type="button">Assign Show Courts</button>
+        <button class="action primary" id="add-assignment" type="button">Add Assignment</button>
+      </div>
+    </header>
+    <section class="content">
+      <form class="form-panel" id="assignment-form" hidden>
+        <h2 class="form-title" id="form-title">Add assignment</h2>
+        <div class="form-grid">
+          <div><label for="event-name">Event</label><select id="event-name"><option data-groups="8">Open Singles</option><option data-groups="4">U-2400</option><option data-groups="8">U-2200</option><option data-groups="6">U-2000</option><option data-groups="6">U-1900</option><option data-groups="8">U-1800</option><option data-groups="8" selected>U-1700</option><option data-groups="8">U-1600</option><option data-groups="6">U-1400</option><option data-groups="4">U-1200</option><option data-groups="4">U-1000</option><option data-groups="8">Open Doubles</option></select></div>
+          <div id="round-field"><label for="round-name">Round / Division</label><select id="round-name"><option>Qualifying RR</option></select></div>
+          <div id="group-field"><label for="group-number">Group</label><select id="group-number"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+          <div id="se-start-round-field" class="field-hidden"><label for="se-start-round">Start at round</label><select id="se-start-round"></select></div>
+          <div><label for="assignment-day">Day</label><select id="assignment-day"><option selected>Saturday</option><option>Sunday</option></select></div>
+          <div><label for="assignment-time">Start Time</label><select id="assignment-time"></select></div>
+          <div><label for="table-numbers">Table Numbers</label><input id="table-numbers" type="text" value="11, 12" placeholder="e.g. 11, 12" pattern="[0-9, ]+" title="Enter table numbers separated by commas"></div>
+          <p class="source-note" id="source-note" hidden>Applies these tables from the selected SE round through the event's final placement matches. Match times follow each round's configuration.</p>
+        </div>
+        <div class="form-actions"><button class="action" id="cancel-edit" type="button">Cancel</button><button class="action primary" type="submit">Save Assignment</button></div>
+      </form>
+      <div class="list-tools"><input id="search" type="search" placeholder="Filter by event, round, group, day, or table" aria-label="Filter manual assignments"><span class="count" id="assignment-count">4 assignments</span></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Event</th><th>Round / Division</th><th>Assignment</th><th>Day</th><th>Start Time</th><th>Tables / Courts</th><th>Actions</th></tr></thead>
+          <tbody id="assignment-list">
+            <tr><td>U-1700</td><td>Qualifying RR</td><td class="group">Group 7</td><td>Saturday</td><td>1:30 PM</td><td>11, 12</td><td><div class="row-actions"><button class="text-button edit" type="button">Edit</button><button class="text-button remove" type="button">Remove</button></div></td></tr>
+            <tr data-scope="SE_EVENT"><td>Open Singles</td><td>Quarterfinals onward</td><td class="group"></td><td>Per round</td><td>Per round</td><td>11, 12</td><td><div class="row-actions"><button class="text-button edit" type="button">Edit</button><button class="text-button remove" type="button">Remove</button></div></td></tr>
+            <tr><td>U-2200</td><td>Qualifying RR</td><td class="group">Group 6</td><td>Saturday</td><td>2:00 PM</td><td>9, 10</td><td><div class="row-actions"><button class="text-button edit" type="button">Edit</button><button class="text-button remove" type="button">Remove</button></div></td></tr>
+            <tr><td>Open Doubles</td><td>Qualifying RR</td><td class="group">Group 2</td><td>Sunday</td><td>10:30 AM</td><td>5, 6</td><td><div class="row-actions"><button class="text-button edit" type="button">Edit</button><button class="text-button remove" type="button">Remove</button></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <footer class="footer"><button class="action" id="close-dialog" type="button">Close</button></footer>
+  </main>
+  <script>
+    if (new URLSearchParams(window.location.search).has('embed')) {
+      document.body.classList.add('embedded');
+    }
+    document.getElementById('close-dialog').addEventListener('click', () => {
+      if (window.parent !== window) window.parent.postMessage('close-manual-assignments', window.location.origin);
+    });
+
+    const form = document.getElementById('assignment-form');
+    const list = document.getElementById('assignment-list');
+    const timeSelect = document.getElementById('assignment-time');
+    const daySelect = document.getElementById('assignment-day');
+    const groupField = document.getElementById('group-field');
+    const roundField = document.getElementById('round-field');
+    const seStartRoundField = document.getElementById('se-start-round-field');
+    const seStartRound = document.getElementById('se-start-round');
+    const eventSelect = document.getElementById('event-name');
+    const sourceNote = document.getElementById('source-note');
+    const tableNumbers = document.getElementById('table-numbers');
+    const saveAssignmentButton = form.querySelector('button[type="submit"]');
+    let assignmentScope = 'RR_GROUP';
+    let editingRow = null;
+    function formatTime(minutes) {
+      const hour = Math.floor(minutes / 60);
+      return `${hour % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+    }
+    for (let minute = 8 * 60; minute <= 22 * 60; minute += 30) {
+      const option = document.createElement('option');
+      option.textContent = formatTime(minute);
+      timeSelect.appendChild(option);
+    }
+    function syncAssignmentScope() {
+      const isSeEvent = assignmentScope === 'SE_EVENT';
+      roundField.classList.toggle('field-hidden', isSeEvent);
+      groupField.classList.toggle('field-hidden', isSeEvent);
+      seStartRoundField.classList.toggle('field-hidden', !isSeEvent);
+      sourceNote.hidden = !isSeEvent;
+      daySelect.disabled = isSeEvent;
+      timeSelect.disabled = isSeEvent;
+      saveAssignmentButton.textContent = isSeEvent ? 'Apply from Selected Round' : 'Save Assignment';
+      if (isSeEvent) {
+        daySelect.value = 'Saturday';
+        timeSelect.value = '2:00 PM';
+      }
+    }
+    function getSeRoundsForGroupCount(groupCount) {
+      const roundOfValues = [];
+      if (groupCount > 8) roundOfValues.push(16);
+      if (groupCount > 4) roundOfValues.push(8);
+      if (groupCount > 2) roundOfValues.push(4);
+      roundOfValues.push(2);
+      return roundOfValues.map(roundOf => ({roundOf, label: formatRoundOf(roundOf)}));
+    }
+    function formatRoundOf(roundOf) {
+      switch (roundOf) {
+        case 2: return 'Finals / 3rd & 4th Place';
+        case 4: return 'Semifinals';
+        case 8: return 'Quarterfinals';
+        default: return `Round of ${roundOf}`;
+      }
+    }
+    function updateSeStartRounds(selectedRound = '') {
+      const option = eventSelect.selectedOptions[0];
+      const groupCount = Number(option.dataset.groups || 8);
+      const rounds = getSeRoundsForGroupCount(groupCount);
+      seStartRound.replaceChildren(...rounds.map(round => {
+        const roundOption = document.createElement('option');
+        roundOption.value = String(round.roundOf);
+        roundOption.textContent = round.label;
+        return roundOption;
+      }));
+      const matchingRound = rounds.find(round => round.label === selectedRound || String(round.roundOf) === selectedRound);
+      if (matchingRound) seStartRound.value = String(matchingRound.roundOf);
+    }
+    function getSeRoundFromRowLabel(value) {
+      return value.replace(/ onward$/i, '');
+    }
+    function getSeRoundRowLabel() {
+      const roundLabel = seStartRound.selectedOptions[0]?.textContent || '';
+      return seStartRound.value === '2' ? roundLabel : `${roundLabel} onward`;
+    }
+    function updateCount() {
+      document.getElementById('assignment-count').textContent = `${list.querySelectorAll('tr:not([hidden])').length} assignments`;
+    }
+    function openForm(row = null, initialScope = 'RR_GROUP') {
+      editingRow = row;
+      document.getElementById('form-title').textContent = row
+        ? 'Edit assignment'
+        : (initialScope === 'SE_EVENT' ? 'Assign show courts from selected round' : 'Add RR group assignment');
+      if (row) {
+        const values = [...row.cells].slice(0, 6).map(cell => cell.textContent);
+        document.getElementById('event-name').value = values[0];
+        const isSeEvent = row.dataset.scope === 'SE_EVENT';
+        assignmentScope = isSeEvent ? 'SE_EVENT' : 'RR_GROUP';
+        updateSeStartRounds(isSeEvent ? getSeRoundFromRowLabel(values[1]) : '');
+        if (!isSeEvent) {
+          document.getElementById('round-name').value = values[1];
+          document.getElementById('group-number').value = values[2].replace('Group ', '');
+        }
+        daySelect.value = isSeEvent ? 'Saturday' : values[3];
+        timeSelect.value = isSeEvent ? '2:00 PM' : values[4];
+        tableNumbers.value = values[5];
+        syncAssignmentScope();
+      } else {
+        assignmentScope = initialScope;
+        updateSeStartRounds();
+        daySelect.value = 'Saturday';
+        timeSelect.value = '1:30 PM';
+        tableNumbers.value = '11, 12';
+        syncAssignmentScope();
+      }
+      form.hidden = false;
+      form.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    }
+    document.getElementById('add-assignment').addEventListener('click', () => openForm());
+    eventSelect.addEventListener('change', () => updateSeStartRounds());
+    document.getElementById('assign-show-courts').addEventListener('click', () => {
+      eventSelect.value = 'Open Singles';
+      openForm(null, 'SE_EVENT');
+    });
+    document.getElementById('cancel-edit').addEventListener('click', () => { form.hidden = true; });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const values = [
+        document.getElementById('event-name').value,
+        assignmentScope === 'SE_EVENT' ? getSeRoundRowLabel() : document.getElementById('round-name').value,
+        assignmentScope === 'SE_EVENT' ? '' : `Group ${document.getElementById('group-number').value}`,
+        assignmentScope === 'SE_EVENT' ? 'Per round' : daySelect.value,
+        assignmentScope === 'SE_EVENT' ? 'Per round' : timeSelect.value,
+        tableNumbers.value.split(',').map(table => table.trim()).filter(Boolean).join(', ')
+      ];
+      const row = editingRow || document.createElement('tr');
+      row.innerHTML = `${values.map((value, index) => `<td${index === 2 ? ' class="group"' : ''}>${value}</td>`).join('')}<td><div class="row-actions"><button class="text-button edit" type="button">Edit</button><button class="text-button remove" type="button">Remove</button></div></td>`;
+      row.dataset.scope = assignmentScope;
+      if (!editingRow) list.appendChild(row);
+      form.hidden = true;
+      updateCount();
+    });
+    list.addEventListener('click', event => {
+      const row = event.target.closest('tr');
+      if (!row) return;
+      if (event.target.closest('.edit')) openForm(row);
+      if (event.target.closest('.remove')) { row.remove(); updateCount(); }
+    });
+    document.getElementById('search').addEventListener('input', event => {
+      const query = event.target.value.toLowerCase();
+      list.querySelectorAll('tr').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(query); });
+      updateCount();
+    });
+  </script>
+</body>
+</html>
