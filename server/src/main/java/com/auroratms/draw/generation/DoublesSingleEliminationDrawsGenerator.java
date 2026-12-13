@@ -4,6 +4,7 @@ import com.auroratms.draw.DrawItem;
 import com.auroratms.draw.DrawType;
 import com.auroratms.draw.generation.singleelim.BracketGenerator;
 import com.auroratms.draw.generation.singleelim.BracketLine;
+import com.auroratms.draw.generation.singleelim.SingleEliminationEntriesConverter;
 import com.auroratms.event.TournamentEvent;
 import com.auroratms.event.TournamentEventRound;
 import com.auroratms.event.TournamentEventRoundDivision;
@@ -11,6 +12,7 @@ import com.auroratms.tournamentevententry.TournamentEventEntry;
 import com.auroratms.tournamentevententry.doubles.DoublesPair;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,12 +26,63 @@ public class DoublesSingleEliminationDrawsGenerator extends AbstractDoublesDraws
     public List<DrawItem> generateDraws(List<TournamentEventEntry> eventEntries,
                                         Map<Long, PlayerDrawInfo> entryIdToPlayerDrawInfo,
                                         List<DrawItem> existingDrawItems) {
+        eventEntries = orderRoundRobinQualifiers(eventEntries, entryIdToPlayerDrawInfo);
         int numEntries = eventEntries.size() / 2; // doubles teams have 2 players entries
         BracketGenerator bracketGenerator = new BracketGenerator(numEntries);
         BracketLine[] bracketLines = bracketGenerator.generateBracket();
         int requiredByes = bracketGenerator.getRequiredByes();
 
         return placeTeams(bracketLines, eventEntries, entryIdToPlayerDrawInfo, requiredByes);
+    }
+
+    /**
+     * Apply RR finish ordering at the point where teams are assigned to bracket seeds. This keeps
+     * the winner-first, runner-up-second order even if the caller supplied entries in another order.
+     */
+    private List<TournamentEventEntry> orderRoundRobinQualifiers(
+            List<TournamentEventEntry> eventEntries,
+            Map<Long, PlayerDrawInfo> entryIdToPlayerDrawInfo) {
+        if (doublesPairsForEvent == null || eventEntries.isEmpty() || eventEntries.size() % 2 != 0) {
+            return eventEntries;
+        }
+
+        Map<Long, TournamentEventEntry> entriesById = new HashMap<>();
+        eventEntries.forEach(entry -> entriesById.put(entry.getId(), entry));
+        Map<Long, DoublesPair> pairsById = new HashMap<>();
+        List<DrawItem> teamOrder = new ArrayList<>();
+        for (DoublesPair pair : doublesPairsForEvent) {
+            TournamentEventEntry playerAEntry = entriesById.get(pair.getPlayerAEventEntryFk());
+            TournamentEventEntry playerBEntry = entriesById.get(pair.getPlayerBEventEntryFk());
+            if (playerAEntry == null || playerBEntry == null) {
+                continue;
+            }
+            PlayerDrawInfo playerAInfo = getPlayerDrawInfo(playerAEntry.getId(), eventEntries, entryIdToPlayerDrawInfo);
+            PlayerDrawInfo playerBInfo = getPlayerDrawInfo(playerBEntry.getId(), eventEntries, entryIdToPlayerDrawInfo);
+            if (playerAInfo == null || playerBInfo == null || playerAInfo.getRRGroupNum() <= 0 ||
+                    playerAInfo.getRRGroupPlace() <= 0 || playerAInfo.getRRGroupNum() != playerBInfo.getRRGroupNum() ||
+                    playerAInfo.getRRGroupPlace() != playerBInfo.getRRGroupPlace()) {
+                return eventEntries;
+            }
+
+            DrawItem team = new DrawItem();
+            team.setGroupNum(playerAInfo.getRRGroupNum());
+            team.setPlaceInGroup(playerAInfo.getRRGroupPlace());
+            team.setDoublesPairId(pair.getId());
+            teamOrder.add(team);
+            pairsById.put(pair.getId(), pair);
+        }
+        if (teamOrder.size() * 2 != eventEntries.size()) {
+            return eventEntries;
+        }
+
+        SingleEliminationEntriesConverter.orderAdvancingDrawItems(teamOrder);
+        List<TournamentEventEntry> orderedEntries = new ArrayList<>(eventEntries.size());
+        for (DrawItem team : teamOrder) {
+            DoublesPair pair = pairsById.get(team.getDoublesPairId());
+            orderedEntries.add(entriesById.get(pair.getPlayerAEventEntryFk()));
+            orderedEntries.add(entriesById.get(pair.getPlayerBEventEntryFk()));
+        }
+        return orderedEntries;
     }
 
     /**

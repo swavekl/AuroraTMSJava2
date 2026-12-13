@@ -143,6 +143,7 @@ public abstract class AbstractDrawsGenerator {
         drawItem.setEventFk(eventFk);
         drawItem.setDrawType(DrawType.SINGLE_ELIMINATION);
         drawItem.setGroupNum(bracketLine.getSeedNumber());
+        drawItem.setSeSeedNumber(bracketLine.getSeedNumber());
         drawItem.setByeNum(bracketLine.getByeSeedNumber());
         drawItem.setPlayerId("");
         drawItem.setRoundOrdinalNumber(this.tournamentEventRound.getOrdinalNum());

@@ -412,8 +412,8 @@ public class DrawController {
             }
         }
 
-        advancingPlayersDrawItems.sort(Comparator.comparing(DrawItem::getGroupNum)
-                .thenComparing(DrawItem::getPlaceInGroup));
+        // Assign qualifiers from each RR group to opposite halves of the SE bracket.
+        SingleEliminationEntriesConverter.orderAdvancingDrawItems(advancingPlayersDrawItems);
 
         List<TournamentEventEntry> divisionEventEntries = new ArrayList<>(advancingPlayersDrawItems.size());
         if (!doubles) {

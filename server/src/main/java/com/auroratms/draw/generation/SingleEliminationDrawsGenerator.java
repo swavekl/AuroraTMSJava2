@@ -46,51 +46,41 @@ public class SingleEliminationDrawsGenerator extends AbstractDrawsGenerator impl
                                         List<TournamentEventEntry> eventEntries,
                                         Map<Long, PlayerDrawInfo> entryIdToPlayerDrawInfo, int requiredByes) {
 
-        boolean geographicalSeparation = true;
-        if (!geographicalSeparation) {
-            sortEntriesByRating(eventEntries, entryIdToPlayerDrawInfo);
-        } else {
-            EntrySorter sorter = new EntrySorter(entryIdToPlayerDrawInfo);
-            eventEntries = sorter.sortEntries(eventEntries, requiredByes);
-        }
-
-        // separate players into batches according to seed number
-        // 3 & 4 are equivalent so batch of 3s
-        // 5 - 8 are equivalent so batch of 5s
-        // 9 - 16 are equivalent so batch of 9s
-        // within the batch players can be placed by spacing them geographically as far as possible
-        // to avoid conflicts
         DrawItem[] drawItemsArray = new DrawItem[bracketLines.length];
         int participantsCount = eventEntries.size();
         int rounds = (int) Math.ceil(Math.log(participantsCount) / Math.log(2));
-        int previousSublistEnd = 0;
-        int playerSeedNum = 1;
-        for (int round = 1; round <= rounds; round++) {
-            // batch of players to fetch and place
-            // 1 & 2 so 2
-            // 3 & 4 so 2
-            // 5 - 8 so 4
-            // 9 -16 so 8 and so on
-            int power = (round <= 2) ? 1 : round - 1;
-            int batchSize = (int) Math.pow(2, power);
+        boolean roundRobinQualifiers = haveBalancedRoundRobinQualifiers(bracketLines, eventEntries, entryIdToPlayerDrawInfo);
+
+        if (roundRobinQualifiers) {
+            placeRoundRobinQualifiersByHalf(bracketLines, eventEntries, entryIdToPlayerDrawInfo, drawItemsArray);
+        } else {
+            EntrySorter sorter = new EntrySorter(entryIdToPlayerDrawInfo);
+            eventEntries = sorter.sortEntries(eventEntries, requiredByes);
+
+            // Separate players into normalized seed batches, then place within each batch
+            // to maximize geographic separation.
+            int previousSublistEnd = 0;
+            int playerSeedNum = 1;
+            for (int round = 1; round <= rounds; round++) {
+                int power = (round <= 2) ? 1 : round - 1;
+                int batchSize = (int) Math.pow(2, power);
 //            System.out.println("batchSize = " + batchSize + " round = " + round);
-            // sublist is starting list inclusive and ending index exclusive
-            int sublistStart = previousSublistEnd;
-            int subListEnd = sublistStart + batchSize;
-            subListEnd = Math.min(subListEnd, eventEntries.size());
+                int sublistStart = previousSublistEnd;
+                int subListEnd = Math.min(sublistStart + batchSize, eventEntries.size());
 //            System.out.println("playerSeedNum = " + playerSeedNum+ " batchSize = " + batchSize + " sublistStart = " + sublistStart + " subListEnd = " + subListEnd);
-            List<TournamentEventEntry> entriesSubList = eventEntries.subList(sublistStart, subListEnd);
+                List<TournamentEventEntry> entriesSubList = eventEntries.subList(sublistStart, subListEnd);
 
-            if (!geographicalSeparation) {
-                placePlayersFromSublist(playerSeedNum, entriesSubList, entryIdToPlayerDrawInfo, bracketLines, drawItemsArray);
-            } else {
                 placePlayersFromSublistSeparateGeographically(playerSeedNum, entriesSubList, entryIdToPlayerDrawInfo, bracketLines, drawItemsArray, batchSize);
+
+                previousSublistEnd = subListEnd;
+                playerSeedNum += batchSize;
             }
-
-            previousSublistEnd = subListEnd;
-            playerSeedNum += batchSize;
         }
+        return finishDraw(bracketLines, drawItemsArray, requiredByes, rounds);
+    }
 
+    private List<DrawItem> finishDraw(BracketLine[] bracketLines, DrawItem[] drawItemsArray,
+                                      int requiredByes, int rounds) {
         // place byes if any
         if (requiredByes > 0) {
             for (int i = 0; i < bracketLines.length; i++) {
@@ -121,6 +111,118 @@ public class SingleEliminationDrawsGenerator extends AbstractDrawsGenerator impl
         drawItems.addAll(drawItemsForLaterRounds);
 
         return drawItems;
+    }
+
+    private void placeRoundRobinQualifiersByHalf(BracketLine[] bracketLines,
+                                                  List<TournamentEventEntry> eventEntries,
+                                                  Map<Long, PlayerDrawInfo> entryIdToPlayerDrawInfo,
+                                                  DrawItem[] drawItemsArray) {
+        List<List<Integer>> positionsByHalf = List.of(new ArrayList<>(), new ArrayList<>());
+        int halfLength = bracketLines.length / 2;
+        for (int line = 0; line < bracketLines.length; line++) {
+            if (!bracketLines[line].isBye()) {
+                positionsByHalf.get(line < halfLength ? 0 : 1).add(line);
+            }
+        }
+
+        List<TournamentEventEntry> winners = new ArrayList<>();
+        List<TournamentEventEntry> runnersUp = new ArrayList<>();
+        for (TournamentEventEntry eventEntry : eventEntries) {
+            PlayerDrawInfo playerDrawInfo = entryIdToPlayerDrawInfo.get(eventEntry.getTournamentEntryFk());
+            if (playerDrawInfo.getRRGroupPlace() == 1) {
+                winners.add(eventEntry);
+            } else {
+                runnersUp.add(eventEntry);
+            }
+        }
+
+        EntrySorter sorter = new EntrySorter(entryIdToPlayerDrawInfo);
+        winners = sorter.sortEntries(winners, 0);
+        runnersUp = sorter.sortEntries(runnersUp, 0);
+        placeGeographicallyWithinHalf(winners, positionsByHalf.get(0), 0, bracketLines,
+                drawItemsArray, entryIdToPlayerDrawInfo);
+        placeGeographicallyWithinHalf(runnersUp, positionsByHalf.get(1), halfLength, bracketLines,
+                drawItemsArray, entryIdToPlayerDrawInfo);
+    }
+
+    private void placeGeographicallyWithinHalf(List<TournamentEventEntry> entries,
+                                               List<Integer> candidatePositions,
+                                               int halfStart,
+                                               BracketLine[] bracketLines,
+                                               DrawItem[] drawItemsArray,
+                                               Map<Long, PlayerDrawInfo> entryIdToPlayerDrawInfo) {
+        List<Integer> availablePositions = new ArrayList<>(candidatePositions);
+        List<Integer> placedPositions = new ArrayList<>();
+        GeographicalDistanceCalculator distanceCalculator = new GeographicalDistanceCalculator();
+        for (TournamentEventEntry entry : entries) {
+            PlayerDrawInfo playerDrawInfo = entryIdToPlayerDrawInfo.get(entry.getTournamentEntryFk());
+            int bestPosition = -1;
+            int bestScore = Integer.MIN_VALUE;
+            for (int candidatePosition : availablePositions) {
+                int score = 0;
+                for (int placedPosition : placedPositions) {
+                    DrawItem placedDrawItem = drawItemsArray[placedPosition];
+                    PlayerDrawInfo placedPlayer = entryIdToPlayerDrawInfo.get(placedDrawItem.getEntryId());
+                    int distance = distanceCalculator.getDistance(playerDrawInfo, placedPlayer);
+                    score += distance * 100;
+
+                    int candidateLocalPosition = candidatePosition - halfStart;
+                    int placedLocalPosition = placedPosition - halfStart;
+                    if (candidateLocalPosition / 2 == placedLocalPosition / 2) {
+                        score -= 30;
+                    } else if (candidateLocalPosition / 4 == placedLocalPosition / 4) {
+                        score -= 10;
+                    }
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestPosition = candidatePosition;
+                }
+            }
+
+            DrawItem drawItem = makeDrawItem(this.tournamentEvent.getId(), 0, 0,
+                    playerDrawInfo, DrawType.SINGLE_ELIMINATION, entry.getTournamentEntryFk());
+            drawItem.setGroupNum(playerDrawInfo.getRRGroupNum());
+            drawItem.setSeSeedNumber(bracketLines[bestPosition].getSeedNumber());
+            drawItemsArray[bestPosition] = drawItem;
+            availablePositions.remove(Integer.valueOf(bestPosition));
+            placedPositions.add(bestPosition);
+        }
+    }
+
+    private boolean haveBalancedRoundRobinQualifiers(BracketLine[] bracketLines,
+                                                     List<TournamentEventEntry> eventEntries,
+                                                     Map<Long, PlayerDrawInfo> entryIdToPlayerDrawInfo) {
+        if (eventEntries.isEmpty()) {
+            return false;
+        }
+        Map<Integer, List<Integer>> groupToPlaces = new HashMap<>();
+        for (TournamentEventEntry eventEntry : eventEntries) {
+            PlayerDrawInfo playerDrawInfo = entryIdToPlayerDrawInfo.get(eventEntry.getTournamentEntryFk());
+            if (playerDrawInfo == null || playerDrawInfo.getRRGroupNum() <= 0 || playerDrawInfo.getRRGroupPlace() <= 0) {
+                return false;
+            }
+            groupToPlaces.computeIfAbsent(playerDrawInfo.getRRGroupNum(), ignored -> new ArrayList<>())
+                    .add(playerDrawInfo.getRRGroupPlace());
+        }
+        boolean hasTwoPerGroup = groupToPlaces.values().stream()
+                .allMatch(places -> places.size() == 2 && places.contains(1) && places.contains(2));
+        if (!hasTwoPerGroup) {
+            return false;
+        }
+        int halfLength = bracketLines.length / 2;
+        int firstHalfSlots = 0;
+        int secondHalfSlots = 0;
+        for (int line = 0; line < bracketLines.length; line++) {
+            if (!bracketLines[line].isBye()) {
+                if (line < halfLength) {
+                    firstHalfSlots++;
+                } else {
+                    secondHalfSlots++;
+                }
+            }
+        }
+        return firstHalfSlots == groupToPlaces.size() && secondHalfSlots == groupToPlaces.size();
     }
 
     /**

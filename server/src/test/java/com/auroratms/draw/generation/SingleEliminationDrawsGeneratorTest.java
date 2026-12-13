@@ -9,9 +9,146 @@ import org.junit.jupiter.api.Test;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class SingleEliminationDrawsGeneratorTest extends AbstractDrawsGeneratorTest {
+
+    @Test
+    public void testRoundRobinQualifiersStayInOppositeBracketHalves() {
+        List<TournamentEventEntry> allEntries = makeTournamentEntriesList();
+        Map<Long, PlayerDrawInfo> playerDrawInfos = makePlayerDrawInfos();
+        List<TournamentEventEntry> qualifiers = new ArrayList<>(allEntries.subList(0, 8));
+        List<DrawItem> advancingDrawItems = new ArrayList<>();
+        for (int i = 0; i < qualifiers.size(); i++) {
+            TournamentEventEntry entry = qualifiers.get(i);
+            int groupNum = i / 2 + 1;
+            int groupPlace = i % 2 + 1;
+            PlayerDrawInfo playerDrawInfo = playerDrawInfos.get(entry.getTournamentEntryFk());
+            playerDrawInfo.setRRGroupNum(groupNum);
+            playerDrawInfo.setRRGroupPlace(groupPlace);
+            if (groupPlace == 2 && groupNum <= 2) {
+                playerDrawInfo.setState("CA");
+            }
+
+            DrawItem rrDrawItem = new DrawItem();
+            rrDrawItem.setGroupNum(groupNum);
+            rrDrawItem.setPlaceInGroup(groupPlace);
+            rrDrawItem.setEntryId(entry.getTournamentEntryFk());
+            advancingDrawItems.add(rrDrawItem);
+        }
+        SingleEliminationEntriesConverter.orderAdvancingDrawItems(advancingDrawItems);
+
+        List<TournamentEventEntry> orderedEntries = new ArrayList<>();
+        for (DrawItem drawItem : advancingDrawItems) {
+            orderedEntries.add(qualifiers.stream()
+                    .filter(entry -> entry.getTournamentEntryFk() == drawItem.getEntryId())
+                    .findFirst().orElseThrow());
+        }
+
+        TournamentEvent tournamentEvent = new TournamentEvent();
+        tournamentEvent.setId(55L);
+        TournamentEventRound round = new TournamentEventRound();
+        round.setOrdinalNum(2);
+        TournamentEventRoundDivision division = new TournamentEventRoundDivision();
+        division.setDivisionIdx(0);
+        SingleEliminationDrawsGenerator generator = new SingleEliminationDrawsGenerator(
+                tournamentEvent, round, division);
+        List<DrawItem> seDrawItems = generator.generateDraws(orderedEntries, playerDrawInfos, Collections.emptyList());
+
+        Map<Integer, List<Integer>> groupToHalves = new HashMap<>();
+        for (DrawItem drawItem : seDrawItems) {
+            if (drawItem.getRound() == 8) {
+                int half = drawItem.getSingleElimLineNum() <= 4 ? 0 : 1;
+                groupToHalves.computeIfAbsent(drawItem.getGroupNum(), ignored -> new ArrayList<>()).add(half);
+            }
+        }
+        assertEquals(4, groupToHalves.size());
+        for (Map.Entry<Integer, List<Integer>> group : groupToHalves.entrySet()) {
+            assertEquals(2, group.getValue().size());
+            assertNotEquals(group.getValue().get(0), group.getValue().get(1),
+                    "RR group " + group.getKey() + " qualifiers must be in opposite SE halves");
+        }
+
+        List<DrawItem> sameStateRunners = seDrawItems.stream()
+                .filter(item -> item.getRound() == 8 && item.getGroupNum() <= 2 &&
+                        playerDrawInfos.get(item.getEntryId()).getRRGroupPlace() == 2)
+                .toList();
+        assertEquals(2, sameStateRunners.size());
+        assertNotEquals((sameStateRunners.get(0).getSingleElimLineNum() - 1) / 2,
+                (sameStateRunners.get(1).getSingleElimLineNum() - 1) / 2,
+                "same-state runners-up should be separated into different opening matches when possible");
+    }
+
+    @Test
+    public void testFiveRoundRobinGroupsKeepQualifiersInOppositeHalvesWithByes() {
+        List<TournamentEventEntry> allEntries = makeTournamentEntriesList();
+        List<TournamentEventEntry> qualifiers = new ArrayList<>(allEntries.subList(0, 10));
+        Map<Long, PlayerDrawInfo> playerDrawInfos = makePlayerDrawInfos();
+        List<DrawItem> advancingDrawItems = new ArrayList<>();
+        for (int i = 0; i < qualifiers.size(); i++) {
+            TournamentEventEntry entry = qualifiers.get(i);
+            int groupNum = i / 2 + 1;
+            int groupPlace = i % 2 + 1;
+            PlayerDrawInfo playerDrawInfo = playerDrawInfos.get(entry.getTournamentEntryFk());
+            playerDrawInfo.setRRGroupNum(groupNum);
+            playerDrawInfo.setRRGroupPlace(groupPlace);
+            if (groupPlace == 2 && groupNum <= 2) {
+                playerDrawInfo.setState("CA");
+            }
+
+            DrawItem rrDrawItem = new DrawItem();
+            rrDrawItem.setGroupNum(groupNum);
+            rrDrawItem.setPlaceInGroup(groupPlace);
+            rrDrawItem.setEntryId(entry.getTournamentEntryFk());
+            advancingDrawItems.add(rrDrawItem);
+        }
+        SingleEliminationEntriesConverter.orderAdvancingDrawItems(advancingDrawItems);
+
+        List<TournamentEventEntry> orderedEntries = advancingDrawItems.stream()
+                .map(drawItem -> qualifiers.stream()
+                        .filter(entry -> entry.getTournamentEntryFk() == drawItem.getEntryId())
+                        .findFirst().orElseThrow())
+                .toList();
+        TournamentEvent tournamentEvent = new TournamentEvent();
+        tournamentEvent.setId(55L);
+        TournamentEventRound round = new TournamentEventRound();
+        round.setOrdinalNum(2);
+        TournamentEventRoundDivision division = new TournamentEventRoundDivision();
+        division.setDivisionIdx(0);
+        SingleEliminationDrawsGenerator generator = new SingleEliminationDrawsGenerator(
+                tournamentEvent, round, division);
+        List<DrawItem> seDrawItems = generator.generateDraws(orderedEntries, playerDrawInfos, Collections.emptyList());
+
+        List<DrawItem> firstRoundDrawItems = seDrawItems.stream()
+                .filter(item -> item.getRound() == 16)
+                .toList();
+        assertEquals(16, firstRoundDrawItems.size(), "16-slot first round should include 6 byes");
+        assertEquals(6, firstRoundDrawItems.stream().filter(item -> item.getByeNum() > 0).count());
+
+        Map<Integer, List<Integer>> groupToHalves = new HashMap<>();
+        for (DrawItem drawItem : firstRoundDrawItems) {
+            if (drawItem.getEntryId() > 0) {
+                int half = drawItem.getSingleElimLineNum() <= 8 ? 0 : 1;
+                groupToHalves.computeIfAbsent(drawItem.getGroupNum(), ignored -> new ArrayList<>()).add(half);
+            }
+        }
+        assertEquals(5, groupToHalves.size());
+        for (Map.Entry<Integer, List<Integer>> group : groupToHalves.entrySet()) {
+            assertEquals(2, group.getValue().size());
+            assertNotEquals(group.getValue().get(0), group.getValue().get(1),
+                    "RR group " + group.getKey() + " qualifiers must remain in opposite halves with byes");
+        }
+
+        List<DrawItem> sameStateRunners = firstRoundDrawItems.stream()
+                .filter(item -> item.getEntryId() > 0 && item.getGroupNum() <= 2 &&
+                        playerDrawInfos.get(item.getEntryId()).getRRGroupPlace() == 2)
+                .toList();
+        assertEquals(2, sameStateRunners.size());
+        assertNotEquals((sameStateRunners.get(0).getSingleElimLineNum() - 1) / 2,
+                (sameStateRunners.get(1).getSingleElimLineNum() - 1) / 2,
+                "same-state runners-up should be separated into different opening matches when possible");
+    }
 
     @Test
     public void test6Players() {
@@ -80,7 +217,8 @@ public class SingleEliminationDrawsGeneratorTest extends AbstractDrawsGeneratorT
         int i = 0;
         int[] expectedSeedNumbers = {1, 8, 6, 3, 4, 5, 7, 2};
         int[] expectedByes = {0, 1, 0, 0, 0, 0, 2, 0};
-        for (DrawItem drawItem : seDrawItems) {
+        for (int drawLine = 0; drawLine < expectedSeedNumbers.length; drawLine++) {
+            DrawItem drawItem = seDrawItems.get(drawLine);
             int seedNumber = drawItem.getSeSeedNumber();
 //            System.out.print(seedNumber + ", ");
             int expectedSeedNum = expectedSeedNumbers[i];
@@ -141,6 +279,7 @@ public class SingleEliminationDrawsGeneratorTest extends AbstractDrawsGeneratorT
         seDivision.setPlayersPerGroup(1);
         seDivision.setPlayersToSeed(0);
         seDivision.setPlayersToAdvance(0);
+        seDivision.setPlay3rd4thPlace(true);
         seRound.setDivisions(Collections.singletonList(seDivision));
 
         TournamentRoundsConfiguration roundsConfiguration = new TournamentRoundsConfiguration();

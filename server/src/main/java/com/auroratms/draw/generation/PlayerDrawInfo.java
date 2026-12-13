@@ -36,4 +36,7 @@ public class PlayerDrawInfo {
 
     // round robin group number that the player came from.  Needed for recording in Single Elimination draws
     private int RRGroupNum;
+
+    // finishing place in the round robin group, used to preserve group separation in SE draws
+    private int RRGroupPlace;
 }
