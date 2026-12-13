@@ -1,7 +1,7 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
-import {combineLatest, Observable, of, Subscription} from 'rxjs';
-import {first} from 'rxjs/operators';
+import {combineLatest, from, Observable, of, Subscription} from 'rxjs';
+import {concatMap, first, map, toArray} from 'rxjs/operators';
 import {createSelector} from '@ngrx/store';
 import {Tournament} from '../../tournament/tournament-config/tournament.model';
 import {TournamentConfigService} from '../../tournament/tournament-config/tournament-config.service';
@@ -12,6 +12,8 @@ import {MatchCard} from '../../matches/model/match-card.model';
 import {MatchCardService} from '../../matches/service/match-card.service';
 import {MatchSchedulingService} from '../service/match-scheduling.service';
 import {ErrorMessagePopupService} from '../../shared/error-message-dialog/error-message-popup.service';
+import {ManualScheduleAssignment} from '../model/manual-schedule-assignment.model';
+import {ManualScheduleAssignmentService} from '../service/manual-schedule-assignment.service';
 
 @Component({
     selector: 'app-schedule-manage-container',
@@ -25,6 +27,7 @@ import {ErrorMessagePopupService} from '../../shared/error-message-dialog/error-
       (clearScheduleForEvent)="onClearForDay($event)"
       (fixUnscheduledEvents)="onFixUnscheduledEvents($event)"
       (updateMatchCardsEvent)="onUpdateMatchCards($event)"
+      (manualAssignmentsChanged)="onManualAssignmentsChanged($event)"
     >
     </app-schedule-manage>
   `,
@@ -47,12 +50,15 @@ export class ScheduleManageContainerComponent implements OnInit, OnDestroy {
   private loading$: Observable<boolean>;
 
   private tournamentId: number;
+  private selectedDay = 1;
+  private tournamentEvents: TournamentEvent[] = [];
 
   constructor(private activatedRoute: ActivatedRoute,
               private tournamentConfigService: TournamentConfigService,
               private tournamentEventConfigService: TournamentEventConfigService,
               private matchCardService: MatchCardService,
               private matchSchedulingService: MatchSchedulingService,
+              private manualScheduleAssignmentService: ManualScheduleAssignmentService,
               private linearProgressBarService: LinearProgressBarService,
               private errorMessagePopupService: ErrorMessagePopupService) {
     const strTournamentId = this.activatedRoute.snapshot.params['tournamentId'] || 0;
@@ -114,6 +120,7 @@ export class ScheduleManageContainerComponent implements OnInit, OnDestroy {
   }
 
   onDayChangedEvent(day: number) {
+    this.selectedDay = day;
     this.loadMatchCardsForDay(day);
   }
 
@@ -165,11 +172,76 @@ export class ScheduleManageContainerComponent implements OnInit, OnDestroy {
     this.subscriptions.add(subscription);
   }
 
+  onManualAssignmentsChanged(eventIds: number[]): void {
+    if (!eventIds?.length) {
+      this.loadMatchCardsForDay(this.selectedDay);
+      return;
+    }
+    this.manualScheduleAssignmentService.list(this.tournamentId).pipe(
+      first(),
+      concatMap(assignments => from(eventIds).pipe(
+        concatMap(eventId => this.matchCardService.loadForEvent(eventId, this.tournamentId, false).pipe(
+          first(), map(cards => ({eventId, cards, assignments: assignments.filter(row => row.eventId === eventId)}))
+        )),
+        toArray()
+      )),
+      concatMap(eventResults => {
+        const eventCards = eventResults.reduce((all, result) => all.concat(result.cards), [] as MatchCard[]);
+        const assignmentsByEvent = new Map<number, ManualScheduleAssignment[]>();
+        eventResults.forEach(result => assignmentsByEvent.set(result.eventId, result.assignments));
+        const affectedDays = new Set<number>();
+        const cardsToUpdate = eventCards.map(card => {
+          affectedDays.add(card.day);
+          const event = this.tournamentEvents.find(item => item.id === card.eventFk);
+          const round = event?.roundsConfiguration?.rounds?.find(item => item.ordinalNum === card.roundOrdinalNumber);
+          const lock = assignmentsByEvent.get(card.eventFk)?.find(item => item.assignmentScope === 'RR_GROUP'
+            && item.roundOrdinalNumber === card.roundOrdinalNumber && item.divisionIdx === card.divisionIdx
+            && item.groupNum === card.groupNum);
+          // Round settings can move an event later, but the event-level day and time remain lower bounds.
+          // Keep this aligned with TournamentEventConfigAdapter so editing one lock cannot pull other cards earlier.
+          const eventDay = event?.day ?? card.day;
+          const eventStartTime = event?.startTime ?? card.startTime;
+          const configuredDay = Math.max(eventDay, round?.day ?? eventDay);
+          const configuredStartTime = Math.max(eventStartTime, round?.startTime ?? eventStartTime);
+          const day = lock?.day ?? configuredDay;
+          const startTime = lock?.startTime ?? configuredStartTime;
+          affectedDays.add(day);
+          return {...card, day, startTime, assignedTables: null};
+        });
+        const allIds = eventCards.map(card => card.id);
+        affectedDays.add(this.selectedDay);
+        return this.matchSchedulingService.updateMatchCards(cardsToUpdate).pipe(
+          concatMap(() => {
+            const days = Array.from(affectedDays).filter(day => day != null).sort((a, b) => a - b);
+            if (!days.length || !allIds.length) { return of([] as MatchCard[]); }
+            return from(days).pipe(
+              concatMap(day => this.matchSchedulingService.generateScheduleForMatchCards(this.tournamentId, day, allIds).pipe(first())),
+              toArray(),
+              map(results => {
+                const unique = new Map<number, MatchCard>();
+                results.reduce((all, cards) => all.concat(cards), [] as MatchCard[]).forEach(card => unique.set(card.id, card));
+                return Array.from(unique.values());
+              })
+            );
+          })
+        );
+      })
+    ).subscribe(updatedCards => {
+      if (updatedCards.length) { this.matchCardService.putIntoCache(updatedCards); }
+      else { this.loadMatchCardsForDay(this.selectedDay); }
+    }, error => {
+      const message = error.error?.message ?? error.message;
+      this.errorMessagePopupService.showError(message);
+    });
+  }
+
   private loadTournamentEvents(tournamentId: number) {
     this.tournamentEvents$ = this.tournamentEventConfigService.store.select(
       this.tournamentEventConfigService.selectors.selectEntities);
     // load them - they will surface via this selector
     this.tournamentEventConfigService.loadTournamentEvents(this.tournamentId);
+    const eventsSubscription = this.tournamentEvents$.subscribe(events => this.tournamentEvents = events ?? []);
+    this.subscriptions.add(eventsSubscription);
   }
 
   onUpdateMatchCards(updatedMatchCards: MatchCard[]) {

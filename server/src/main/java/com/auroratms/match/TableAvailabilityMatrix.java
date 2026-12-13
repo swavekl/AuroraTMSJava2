@@ -3,7 +3,7 @@ package com.auroratms.match;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Arrays;
+import java.util.*;
 
 /**
  * Class for marking available tables and finding tables with available time
@@ -55,6 +55,60 @@ public class TableAvailabilityMatrix {
                 log.error("Unable to mark table " + tableNum + " time slot " + i + " as unavailable because index is out of range of " + tableTimeSlots.length);
             }
         }
+    }
+
+    /** Releases a reservation previously made for a card that could not get all required tables. */
+    public void markTableAsAvailable(int tableNum, double startTime, int duration) {
+        int startTimeSlotIndex = timeSlotIndex(startTime);
+        int timeSlotsNeeded = calculateTimeSlotsNeeded(duration);
+        int endTimeSlotIndex = startTimeSlotIndex + timeSlotsNeeded;
+        int tableIndex = tableNum - 1;
+        boolean[] tableTimeSlots = this.availableTableTimeSlotsMatrix[tableIndex];
+        if (startTimeSlotIndex < 0 || endTimeSlotIndex > tableTimeSlots.length) { return; }
+        for (int slot = startTimeSlotIndex; slot < endTimeSlotIndex; slot++) {
+            tableTimeSlots[slot] = true;
+        }
+    }
+
+    /** Returns true only when every requested table is free for the complete interval. */
+    public boolean areTablesAvailable(Collection<Integer> tableNumbers, double startTime, int duration) {
+        if (tableNumbers == null || tableNumbers.isEmpty()) { return false; }
+        int startSlot = timeSlotIndex(startTime);
+        int slotsNeeded = calculateTimeSlotsNeeded(duration);
+        int endSlot = startSlot + slotsNeeded;
+        if (startSlot < 0 || endSlot > (availableTableTimeSlotsMatrix.length == 0 ? 0 : availableTableTimeSlotsMatrix[0].length)) {
+            return false;
+        }
+        for (Integer tableNumber : tableNumbers) {
+            if (tableNumber == null || tableNumber < 1 || tableNumber > availableTableTimeSlotsMatrix.length) { return false; }
+            boolean[] slots = availableTableTimeSlotsMatrix[tableNumber - 1];
+            for (int slot = startSlot; slot < endSlot; slot++) {
+                if (!slots[slot]) { return false; }
+            }
+        }
+        return true;
+    }
+
+    /** Finds the earliest available interval on the supplied table pool. */
+    public AvailableTableInfo findAvailableTableOnTables(double startTime, int duration, int startingTableNumber,
+                                                         boolean mustStartAtStartTime, Collection<Integer> allowedTables) {
+        AvailableTableInfo best = null;
+        if (allowedTables == null || allowedTables.isEmpty() || availableTableTimeSlotsMatrix.length == 0) { return null; }
+        List<Integer> orderedTables = allowedTables.stream().filter(Objects::nonNull).distinct()
+                .sorted(Comparator.comparingInt(table -> Math.floorMod(table - startingTableNumber, availableTableTimeSlotsMatrix.length)))
+                .toList();
+        int slotsNeeded = calculateTimeSlotsNeeded(duration);
+        for (Integer tableNumber : orderedTables) {
+            if (tableNumber < 1 || tableNumber > availableTableTimeSlotsMatrix.length) { continue; }
+            double found = findEarliestAvailableTable(startTime, slotsNeeded, availableTableTimeSlotsMatrix[tableNumber - 1]);
+            if (found != 0 && (!mustStartAtStartTime || found == startTime) && (best == null || found < best.startTime)) {
+                best = new AvailableTableInfo();
+                best.tableNum = tableNumber;
+                best.startTime = found;
+                best.duration = duration;
+            }
+        }
+        return best;
     }
 
     private int calculateTimeSlotsNeeded(int duration) {

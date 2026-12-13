@@ -23,7 +23,7 @@
             </mat-form-field>
             <mat-form-field fxFlex="20%">
               <mat-label>Event Day</mat-label>
-              <mat-select name="day" [(ngModel)]="tournamentEvent.day">
+              <mat-select name="day" [(ngModel)]="tournamentEvent.day" (selectionChange)="onEventDayChanged()">
                 <mat-option *ngFor="let day of days" [value]="day.day">
                   {{day.dayText}}
                 </mat-option>
@@ -31,7 +31,7 @@
             </mat-form-field>
             <mat-form-field fxFlex="20%">
               <mat-label>Event Time</mat-label>
-              <mat-select name="startTime" [(ngModel)]="tournamentEvent.startTime">
+              <mat-select name="startTime" [(ngModel)]="tournamentEvent.startTime" (selectionChange)="onEventStartTimeChanged()">
                 <mat-option *ngFor="let st of startTimes" [value]="st.startTime">
                   {{st.startTimeText}}
                 </mat-option>

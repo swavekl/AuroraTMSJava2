@@ -12,6 +12,7 @@ import {DrawType} from '../../draws/draws-common/model/draw-type.enum';
 import {RoundNamePipe} from '../../shared/pipes/round-name.pipe';
 import {MatButtonToggleChange} from '@angular/material/button-toggle';
 import {HtmlContentPopupComponent} from '../../shared/html-content-popup/html-content-popup.component';
+import {ManualAssignmentsDialogComponent} from './manual-assignments-dialog.component';
 
 interface Safe extends GridsterConfig {
   draggable: Draggable;
@@ -48,6 +49,9 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
 
   @Output()
   public updateMatchCardsEvent: EventEmitter<MatchCard[]> = new EventEmitter<MatchCard[]>();
+
+  @Output()
+  public manualAssignmentsChanged: EventEmitter<number[]> = new EventEmitter<number[]>();
 
   // days
   days: any [] = [];
@@ -95,6 +99,7 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
 
   // unassigned match card ids to fix after making room on the schedule
   unassignedMatchCardIds: number [] = [];
+  private suppressNextUnassignedPopup = false;
 
   constructor(private dialog: MatDialog) {
     this.startingTimes = new DateUtils().getEventStartingTimes();
@@ -203,6 +208,7 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
 
   onGenerateSchedule() {
     this.changedMatchCards = [];
+    this.suppressNextUnassignedPopup = false;
     this.generateScheduleForEvent.emit(this.selectedDay);
   }
 
@@ -220,15 +226,27 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
 
   onClearSchedule() {
     this.changedMatchCards = [];
+    this.suppressNextUnassignedPopup = true;
     this.clearScheduleForEvent.emit(this.selectedDay);
+  }
+
+  onManageManualAssignments(): void {
+    if (!this.tournament) { return; }
+    const dialogRef = this.dialog.open(ManualAssignmentsDialogComponent, {
+      width: '1040px', maxWidth: '96vw', data: {tournament: this.tournament, events: this.tournamentEvents}
+    });
+    dialogRef.afterClosed().subscribe((eventIds: number[]) => {
+      this.manualAssignmentsChanged.emit(eventIds ?? []);
+    });
   }
 
   private makeGridsterItems (matchCards: MatchCard[]): GridsterItem[] {
     let gridsterItems: Array<GridsterItem> = [];
+    const showUnassignedPopup = !this.suppressNextUnassignedPopup;
+    this.suppressNextUnassignedPopup = false;
     const numTables = this.tournament?.configuration?.numberOfTables ?? 0;
     const unassignedMatchCards: string [] = [];
     const unassignedMatchCardIds: number [] = [];
-    let anyMatchCardsAssigned = false;
     if (numTables > 0) {
       // Old draws can leave match cards behind after an event's round format
       // changes. Keep those cards (and their results) in storage, but only show
@@ -290,7 +308,6 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
           } else {
             SEGridsterItems.push(gridsterItem);
           }
-          anyMatchCardsAssigned = true;
         } else {
           const roundName = new RoundNamePipe().transform(matchCard.round, matchCard.groupNum);
           unassignedMatchCards.push(`Event: ${eventName}, round: ${roundName}, group: ${matchCard.groupNum}`);
@@ -313,7 +330,7 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     this.unassignedMatchCardIds = unassignedMatchCardIds;
-    if (unassignedMatchCards.length > 0 && anyMatchCardsAssigned) {
+    if (unassignedMatchCards.length > 0 && showUnassignedPopup) {
       unassignedMatchCards.sort((mc1: string, mc2: string) => {
         return mc1.localeCompare(mc2);
       });

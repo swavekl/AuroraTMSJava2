@@ -12,12 +12,18 @@ import {DragDropModule} from '@angular/cdk/drag-drop';
 import {GridsterModule} from 'angular-gridster2';
 import {MatIconModule} from '@angular/material/icon';
 import {MatButtonToggle, MatButtonToggleGroup} from '@angular/material/button-toggle';
+import {MatDialogModule} from '@angular/material/dialog';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatInputModule} from '@angular/material/input';
+import {FormsModule} from '@angular/forms';
+import {ManualAssignmentsDialogComponent} from './manage/manual-assignments-dialog.component';
 
 
 @NgModule({
   declarations: [
     ScheduleManageComponent,
-    ScheduleManageContainerComponent
+    ScheduleManageContainerComponent,
+    ManualAssignmentsDialogComponent
   ],
   imports: [
     CommonModule,
@@ -30,7 +36,11 @@ import {MatButtonToggle, MatButtonToggleGroup} from '@angular/material/button-to
     GridsterModule,
     MatIconModule,
     MatButtonToggleGroup,
-    MatButtonToggle
+    MatButtonToggle,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    FormsModule
   ]
 })
 export class SchedulingModule { }

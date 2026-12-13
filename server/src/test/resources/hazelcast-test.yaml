@@ -1,0 +1,19 @@
+hazelcast:
+  instance-name: auroratms-test
+  cluster-name: auroratms-test
+  network:
+    join:
+      multicast:
+        enabled: false
+      auto-detection:
+        enabled: false
+  map:
+    default:
+      time-to-live-seconds: 300
+      eviction:
+        eviction-policy: LRU
+        size: 20000
+      backup-count: 0
+      async-backup-count: 0
+  jet:
+    enabled: false

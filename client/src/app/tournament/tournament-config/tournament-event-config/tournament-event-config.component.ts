@@ -103,6 +103,8 @@ export class TournamentEventConfigComponent implements OnInit, OnChanges, OnDest
   ]
 
   private subscriptions: Subscription = new Subscription();
+  private eventDayChanged = false;
+  private eventStartTimeChanged = false;
 
   constructor(private tournamentConfigService: TournamentConfigService,
               private dialog: MatDialog) {
@@ -133,6 +135,9 @@ export class TournamentEventConfigComponent implements OnInit, OnChanges, OnDest
         const configuration = tournamentEvent.configuration ?? new TournamentEventConfiguration();
         configuration.prizeInfoList = prizeInfoList;
         tournamentEvent.configuration = configuration;
+        this.eventDayChanged = false;
+        this.eventStartTimeChanged = false;
+        tournamentEvent = this.copyFirstRoundScheduleToEvent(tournamentEvent);
         this.tournamentEvent = tournamentEvent;
 
         this.ageRestrictionDateEnabled = this.isAgeRestrictionRequired(this.tournamentEvent);
@@ -189,7 +194,47 @@ export class TournamentEventConfigComponent implements OnInit, OnChanges, OnDest
   }
 
   onSave(formValues: TournamentEvent) {
-    this.saved.emit(this.tournamentEvent);
+    const rounds = this.tournamentEvent?.roundsConfiguration?.rounds ?? [];
+    if (rounds.length > 0) {
+      const updatedRounds = rounds.map(round => ({
+        ...round,
+        day: this.eventDayChanged ? this.tournamentEvent.day : round.day,
+        startTime: this.eventStartTimeChanged ? this.tournamentEvent.startTime : round.startTime
+      }));
+      const updatedEvent = this.copyFirstRoundScheduleToEvent({
+        ...this.tournamentEvent,
+        roundsConfiguration: {
+          ...this.tournamentEvent.roundsConfiguration,
+          rounds: updatedRounds
+        }
+      });
+      this.saved.emit(updatedEvent);
+    } else {
+      this.saved.emit(this.tournamentEvent);
+    }
+    this.eventDayChanged = false;
+    this.eventStartTimeChanged = false;
+  }
+
+  onEventDayChanged(): void {
+    this.eventDayChanged = true;
+  }
+
+  onEventStartTimeChanged(): void {
+    this.eventStartTimeChanged = true;
+  }
+
+  private copyFirstRoundScheduleToEvent(tournamentEvent: TournamentEvent): TournamentEvent {
+    const rounds = tournamentEvent?.roundsConfiguration?.rounds;
+    if (!rounds || rounds.length === 0) {
+      return tournamentEvent;
+    }
+    const firstRound = [...rounds].sort((left, right) => left.ordinalNum - right.ordinalNum)[0];
+    return {
+      ...tournamentEvent,
+      day: firstRound.day,
+      startTime: firstRound.startTime
+    };
   }
 
   isAgeRestrictionRequired(tournamentEvent: TournamentEvent): boolean {
@@ -309,9 +354,14 @@ export class TournamentEventConfigComponent implements OnInit, OnChanges, OnDest
   protected onRoundsChanged(updatedRounds: TournamentEventRound[]) {
     const updatedRoundsConfiguration = new TournamentRoundsConfiguration();
     updatedRoundsConfiguration.rounds = updatedRounds;
-    this.tournamentEvent = {
+    const eventWithUpdatedRounds = this.copyFirstRoundScheduleToEvent({
       ...this.tournamentEvent,
       roundsConfiguration: updatedRoundsConfiguration
+    });
+    this.tournamentEvent = {
+      ...eventWithUpdatedRounds,
+      day: this.eventDayChanged ? this.tournamentEvent.day : eventWithUpdatedRounds.day,
+      startTime: this.eventStartTimeChanged ? this.tournamentEvent.startTime : eventWithUpdatedRounds.startTime
     };
   }
 

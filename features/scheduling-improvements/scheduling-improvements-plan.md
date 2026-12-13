@@ -1,6 +1,6 @@
 # Scheduling Screen Enhancements: Implementation Plan
 
-**Status:** Planned; implementation has not started.  
+**Status:** In progress; event/round day and time synchronization is implemented. Manual Assignments persistence and management is now the priority implementation phase; the optional Schedule adjustment dialog follows it.
 **Requirements:** [Scheduling Improvements Specification](scheduling-improvements-spec.md)
 
 ## Goal
@@ -11,12 +11,27 @@ Deliver the Scheduling screen improvements in dependency order while preserving 
 
 The editor and schedule generation need a consistent source for the event's configured day and time.
 
-- [ ] Audit event-level Day/Start Time readers and writers, including Generation Information and event round configuration.
-- [ ] When a TD changes event-level Day or Start Time on Generation Information, synchronize the change to configured RR and SE rounds when saving.
-- [ ] Make the first configured round the source for Day and Start Time displayed on Generation Information; keep legacy event-level fields synchronized during transition.
+- [x] Audit event-level Day/Start Time readers and writers, including Generation Information and event round configuration.
+- [x] When a TD changes event-level Day or Start Time on Generation Information, synchronize the changed field to configured RR and SE rounds when saving.
+- [x] Make the first configured round the source for Day and Start Time displayed on Generation Information; keep legacy event-level fields synchronized during transition.
 - [ ] Document and implement the migration path for removing duplicate event-level fields and fallback behavior after all consumers use round configuration.
 
-## Phase 2: Adjust Event Schedule dialog
+Audit notes: Generation Information is edited in `TournamentEventConfigComponent` and saved through `TournamentEventConfigService`. Event day/time are also read by event lists, registration displays, event-entry conflict policy, and legacy server paths. `TournamentEventConfigAdapter` currently uses the later of event-level and round-level day/time; keeping the event fields synchronized with the first configured round preserves those consumers during migration. Round edits in the event editor now update the displayed event-level values from the lowest-ordinal configured round.
+
+## Phase 2: Tournament-wide Manual Assignments and persistence
+
+Implement the separate tournament-wide **Manual Assignments** dialog shown in [the mockup](manual-assignments-mockup.html) and its persistence layer before the optional event schedule adjustment dialog.
+
+- [x] Add a **Manual Assignments** action to the Scheduling toolbar and connect its searchable tournament-wide list.
+- [x] Add RR group assignment create/edit/remove and include SE Show Courts in the same Add Assignment form using the actual configured round ordinal, division index, and `roundOf` stage.
+- [x] Add a dedicated server-side assignment entity, repository, service, and tournament-scoped GET/PUT/DELETE API.
+- [x] Add client assignment model and HTTP service for list, batch upsert, and delete.
+- [x] Validate assignment scope, group/stage existence, tournament/event ownership, and table numbers.
+- [x] After a persistence change, run targeted scheduling for affected event cards and affected days.
+
+Persistence/API details and the two-pass scheduler contract are recorded in the manual assignment section below.
+
+## Phase 3: Adjust Event Schedule dialog
 
 Build the Scheduling screen entry point and save flow using [the dialog mockup](scheduling-event-adjustment-mockup.html).
 
@@ -30,30 +45,30 @@ Build the Scheduling screen entry point and save flow using [the dialog mockup](
 - [ ] Return the complete affected-day MatchCard collection, including cards with null/empty table assignments, so the existing Scheduling UI detects them and opens its **Fix** popup.
 - [ ] Reuse the existing targeted **Fix** flow for these cards; extend the popup trigger so it also appears when all returned cards are unassigned. Do not add a separate unscheduled-card report or move other events automatically.
 
-## Phase 3: Tournament-wide manual assignments and show courts
+## Phase 4: Scheduler integration for manual assignments and show courts
 
-Implement a separate tournament-wide **Manual Assignments** dialog shown in [the mockup](manual-assignments-mockup.html), launched from the Scheduling screen. Support RR group locks and SE show-court assignments.
+Integrate the persisted tournament-wide assignments from Phase 2 into full and targeted scheduling. The management dialog is implemented in Phase 2.
 
-- [ ] Add a **Manual Assignments** action to the Scheduling toolbar.
-- [ ] Add a direct **Assign Show Courts** action that selects an event, starting SE bracket stage (`roundOf`), and comma-separated table numbers. Generate the stage choices from the event's RR group count and SE bracket progression; apply the assignment from the selected stage through final placement matches.
-- [ ] Show all saved tournament assignments in one searchable list with Event, Round/Division, Group, Day, Start Time, Tables, and Edit/Remove actions.
-- [ ] Provide an **Add Assignment** flow for RR group assignments that selects event, RR round/division, group, day, start time, and table numbers. Use **Assign Show Courts** for the SE assignment, selecting event, starting `roundOf` stage, and comma-separated table numbers.
-- [ ] Persist assignments in a dedicated server-side record keyed by tournament, event, assignment scope, and target; RR group records identify configured round/division/group, while SE assignments identify configured round ordinal/division and `roundOf` bracket stage. Store RR group day/time values. SE show-court assignments inherit day/time from their configured round. Store assigned table numbers separately from match cards and event round settings.
-- [ ] Add client model/service and server API operations to load and save tournament-wide assignments.
-- [ ] Apply each saved assignment as a hard table constraint in the same targeted scheduling pass used by **Fix**; reapply RR locks to the same group number after draws change.
-- [ ] Apply saved manual assignments in both targeted **Fix** rescheduling and full **Clear and Generate** scheduling; an empty availability matrix must not allow automatic placements to take a manual lock's slot first.
-- [ ] Before automatic RR placement, place each valid RR group lock: check its exact requested day/time and all tables atomically, write the assignment to its MatchCards, then mark those slots occupied. Make the automatic RR pass skip groups with manual locks so it does not try to place them twice.
-- [ ] Keep the availability matrix's ownership semantics clear. The current boolean matrix is sufficient when manual groups are placed and marked in the prepass; if reservations are seeded separately from placement, change matrix slots to identify their owner and allow only the matching group to consume its reservation.
-- [ ] Identify Show Courts events before ordinary placement. Schedule each such event's prerequisite rounds first, then place its covered SE matches as soon as preceding-round completion determines the start time. Mark every successful table/time interval occupied before any unrelated event is scheduled, so normal RR/SE searches cannot claim those overlapping slots. The selected show-court table pool remains a hard limit.
-- [ ] Restrict SE match cards in the selected configured round/division whose `round` (`roundOf`) is at or below the selected bracket size through final placement matches to the assigned show-court tables, preserving configured start times and bracket progression.
+- [x] Add a **Manual Assignments** action to the Scheduling toolbar.
+- [x] Use one Add Assignment form with a Phase selector: RR enables Group; SE enables the starting bracket stage (`roundOf`). Stage choices come from actual match cards and cover that stage through final placement matches.
+- [x] Show all saved tournament assignments in one searchable list with Event, Round/Division, Group, Day, Start Time, Tables, and Edit/Remove actions.
+- [x] Provide RR group assignment and SE show-court create/edit/remove flows.
+- [x] Persist assignments independently using configured round ordinal/division and separate SE `roundOf` values.
+- [x] Add client model/service and server API operations to load and save tournament-wide assignments.
+- [x] Apply each saved assignment as a hard constraint in targeted scheduling; RR locks remain tied to group number after draw changes.
+- [x] Apply saved manual assignments in targeted **Fix** and full **Clear and Generate**; manual events run in pass 1.
+- [x] Apply each valid RR group lock before automatic group placement, check all requested tables atomically, then mark occupied; skip locked cards even when placement fails.
+- [x] Keep boolean availability ownership clear: pass 1 places manual groups and marks their slots before pass 2.
+- [x] Schedule Show Courts events in pass 1 in configured round/bracket order; constrain covered SE cards to the saved table pool before pass 2 begins.
+- [x] Restrict covered SE match cards in the selected configured round/division by actual `roundOf` through final placement matches.
 - [ ] Validate the full occupied interval, table count, table range, and collisions against all other event assignments before applying any change. In targeted Fix, preserve existing non-target cards and return a conflicting Show Courts card unassigned instead of overwriting them.
-- [ ] Keep locked groups at their requested day/time/tables. If blocked, return their cards without table assignments for the existing **Fix** popup; do not silently relocate the locked group or other events.
-- [ ] Integrate constraints into `MatchSchedulingService.generateScheduleForMatchCards(tournamentId, day, matchCardIds)`: identify target events from the requested cards, load their saved assignments, pass the RR/SE constraints into the round scheduling methods, and continue reserving non-target event assignments in the availability matrix.
-- [ ] In `scheduleRoundRobinMatches`, calculate the current group duration, then atomically check and reserve the lock's exact tables and start time. Use the number of locked tables to calculate the per-table duration. If any requested table is unavailable for the full interval, leave that group's cards without table assignments and continue scheduling; do not use the current RR shortage exception for a failed manual lock or fall back to automatic placement.
-- [ ] In `scheduleSingleEliminationMatches`, constrain the selected SE round and subsequent SE rounds through final placement matches to the saved show-court table list. Keep configured round day/time, bracket progression, prior-round completion, and applicable changeover behavior; leave a card unassigned when no allowed table fits.
-- [ ] Return the complete MatchCard collection for every affected day, including null/empty table assignments, so the existing UI can show unscheduled cards in **Fix**. Keep a persisted assignment when placement fails so the TD can inspect or edit the conflict.
-- [ ] On assignment edits/removal, and when an RR lock changes day, invoke the same targeted scheduling flow for each affected old/new day with the selected event card IDs; preserve assignments for all non-target events.
-- [ ] Clear an override explicitly to return that group to normal automatic scheduling.
+- [x] Keep locked groups at their requested day/time/tables. If blocked, return their cards without table assignments for the existing **Fix** popup; do not silently relocate the locked group or other events.
+- [x] Integrate constraints into `MatchSchedulingService.generateScheduleForMatchCards(tournamentId, day, matchCardIds)` while continuing to reserve non-target event assignments.
+- [x] Calculate locked-group duration from current match count and locked table count; failed locks stay unassigned and do not abort or fall back to automatic placement.
+- [x] Constrain covered SE rounds through final placement to the saved show-court table list and leave cards unassigned if no allowed court fits.
+- [x] Return complete MatchCard collections for affected days, including null/empty assignments; keep a persisted assignment when placement fails so the TD can inspect or edit the conflict.
+- [x] On assignment edits/removal or RR lock day changes, invoke targeted scheduling for each affected old/new day and preserve non-target event assignments.
+- [x] Removing an override returns the affected cards to configured round day/time and normal automatic scheduling.
 
 ### Scheduler order: current behavior and target behavior
 
@@ -151,7 +166,7 @@ The server includes `id` in returned rows; omit it when creating a new row and s
 | --- | --- | --- |
 | `GET` | `/api/tournament/{tournamentId}/manualassignments` | Return all saved RR group and SE show-court assignments for the tournament, across events. |
 | `PUT` | `/api/tournament/{tournamentId}/manualassignments` | Accept a JSON array of assignment DTOs and return the saved rows with IDs. Upsert submitted rows; omitted rows remain saved until explicitly deleted. |
-| `DELETE` | `/api/tournament/{tournamentId}/manualassignment/{assignmentId}` | Remove one assignment and return the removed DTO (including event, configured round ordinal, division, RR group or SE `roundOf`, and affected day details) so the client can identify cards/days for targeted rescheduling. |
+| `DELETE` | `/api/tournament/{tournamentId}/manualassignments/{assignmentId}` | Remove one assignment and return the removed DTO (including event, configured round ordinal, division, RR group or SE `roundOf`, and affected day details) so the client can identify cards/days for targeted rescheduling. |
 
 Validate the assignment scope against the referenced event: RR group targets must exist in an RR division and include valid day/time; SE targets must reference a configured SE ordinal/division and a valid `roundOf` stage present in its match cards. Validate that table numbers are unique and within the tournament table range. Ensure the assignment key is unique. Save the manual assignment independently; if its requested slot/courts conflict with another reservation, the scheduler must leave affected match cards unassigned so the existing **Fix** popup can surface the conflict.
 
@@ -165,15 +180,15 @@ After a `PUT` or `DELETE`, the client calls the existing targeted scheduling flo
 
 ### Implementation task list
 
-- [ ] Add the JPA entity, unique database key, repository, server service, and controller.
-- [ ] Add the client model and HTTP service for tournament-wide list, batch upsert, and assignment-ID delete operations.
-- [ ] Connect the separate dialog to load, search, edit, add, and delete persisted manual-assignment rows across events.
-- [ ] Validate assignment scope, RR group membership or event SE match availability, day/time where applicable, and table numbers on the server.
-- [ ] Apply RR group assignments in RR scheduling and apply each SE show-court assignment from its selected starting round through final placement matches.
-- [ ] Return conflicting locked groups without table assignments and preserve the full-day response for the existing **Fix** popup.
-- [ ] After persistence changes, invoke the existing targeted **Fix** scheduling path for the affected event and all impacted days; handle old and new days when an RR assignment day changes.
+- [x] Add the JPA entity, unique database key, repository, server service, and controller.
+- [x] Add the client model and HTTP service for tournament-wide list, upsert, and assignment-ID delete operations.
+- [x] Connect the separate dialog to load, search, edit, add, and delete persisted assignments across events.
+- [x] Validate assignment scope, RR group membership or SE stage, day/time, and table numbers on the server.
+- [x] Apply RR group assignments and SE show-court constraints through final placement.
+- [x] Return conflicting locked groups without table assignments and preserve the full-day response for **Fix**.
+- [x] After persistence changes, invoke targeted scheduling for affected events and old/new days when an RR assignment day changes.
 
-## Phase 4: Surgical RR group table reassignment after roster changes
+## Phase 5: Surgical RR group table reassignment after roster changes
 
 Keep this operation separate from draw generation and from replacing a player in an already full group.
 
@@ -183,7 +198,7 @@ Keep this operation separate from draw generation and from replacing a player in
 - [ ] Preserve target and non-target match-card identities, scores, and all unrelated assignments; update only the target group's required scheduling fields.
 - [ ] Respect any persistent group lock. If the locked tables/time cannot fit the new group duration, leave the group's cards unassigned in the returned schedule so the existing **Fix** popup can surface them.
 
-## Phase 5: Schedule Progress mode
+## Phase 6: Schedule Progress mode
 
 Implement the visual mode shown in [the Schedule Progress mockup](schedule-progress-mode-mockup.html).
 
