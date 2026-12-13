@@ -1,18 +1,17 @@
-import {Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChange, SimpleChanges} from '@angular/core';
+import {Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChange, SimpleChanges} from '@angular/core';
 import {Tournament} from '../../tournament/tournament-config/tournament.model';
 import {TournamentEvent} from '../../tournament/tournament-config/tournament-event.model';
 import {DateUtils} from '../../shared/date-utils';
 import {EventDayPipePipe} from '../../shared/pipes/event-day-pipe.pipe';
 import {MatchCard} from '../../matches/model/match-card.model';
 import {DisplayGrid, Draggable, GridsterConfig, GridsterItem, GridsterItemComponentInterface, GridType} from 'angular-gridster2';
-import {Subject, Subscription} from 'rxjs';
-import {debounceTime} from 'rxjs/operators';
 import {MatDialog} from '@angular/material/dialog';
 import {DrawType} from '../../draws/draws-common/model/draw-type.enum';
 import {RoundNamePipe} from '../../shared/pipes/round-name.pipe';
 import {MatButtonToggleChange} from '@angular/material/button-toggle';
 import {HtmlContentPopupComponent} from '../../shared/html-content-popup/html-content-popup.component';
 import {ManualAssignmentsDialogComponent} from './manual-assignments-dialog.component';
+import {ScheduleMoveBuffer} from './schedule-move-buffer';
 
 interface Safe extends GridsterConfig {
   draggable: Draggable;
@@ -24,7 +23,7 @@ interface Safe extends GridsterConfig {
     styleUrls: ['./schedule-manage.component.scss'],
     standalone: false
 })
-export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
+export class ScheduleManageComponent implements OnInit, OnChanges {
 
   @Input()
   public tournament: Tournament;
@@ -88,14 +87,8 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
   // items for populating the grid
   gridsterItems: Array<GridsterItem> = [];
 
-  // match cards which have changed - collection is rebuilt during each drag and drop sequence
-  changedMatchCards: MatchCard [] = [];
-
-  // subject to signal that another match card has changed
-  changeSubject = new Subject<number>();
-
-  // subscriptions for this component
-  subscriptions: Subscription = new Subscription();
+  // Keep only each card's latest position until Gridster reports that the drag has stopped.
+  private changedMatchCards = new ScheduleMoveBuffer();
 
   // unassigned match card ids to fix after making room on the schedule
   unassignedMatchCardIds: number [] = [];
@@ -113,7 +106,6 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit(): void {
     this.gridsterOptions = this.buildGridsterOptions();
-    this.setupUpdateSubscription();
   }
 
   private buildGridsterOptions(): Safe {
@@ -134,7 +126,7 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
         ignoreContentClass: 'gridster-item-content',
         ignoreContent: false,
         dragHandleClass: 'drag-handler',
-        // stop: this.eventStop,
+        stop: this.eventStop,
         start: this.eventStart,
         dropOverItems: false,
         // dropOverItemsCallback: this.overlapEvent,
@@ -143,10 +135,6 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
         enabled: false
       }
     };
-  }
-
-  ngOnDestroy() {
-    this.subscriptions.unsubscribe();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -207,7 +195,7 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   onGenerateSchedule() {
-    this.changedMatchCards = [];
+    this.changedMatchCards.clear();
     this.suppressNextUnassignedPopup = false;
     this.generateScheduleForEvent.emit(this.selectedDay);
   }
@@ -225,7 +213,7 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   onClearSchedule() {
-    this.changedMatchCards = [];
+    this.changedMatchCards.clear();
     this.suppressNextUnassignedPopup = true;
     this.clearScheduleForEvent.emit(this.selectedDay);
   }
@@ -415,7 +403,13 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
   eventStart(item: GridsterItem, itemComponent: GridsterItemComponentInterface, event: MouseEvent): void {
     // console.log('eventStart', item, itemComponent, event);
     const me = item['scheduleManageComponent'];
-    me.changedMatchCards = [];
+    me.changedMatchCards.clear();
+  }
+
+  eventStop(item: GridsterItem, itemComponent: GridsterItemComponentInterface, event: MouseEvent): void {
+    const me = item['scheduleManageComponent'];
+    me.changedMatchCards.flushAfterGridsterSettles(changedMatchCards =>
+      me.updateMatchCardsEvent.emit(changedMatchCards));
   }
 
   /**
@@ -437,20 +431,7 @@ export class ScheduleManageComponent implements OnInit, OnChanges, OnDestroy {
     const newTableNumbers: string = this.generateUpdatedTableNumbers(matchCard, newStartTableNum);
     const newStartTime = ((item.x - 1) * 0.5) + 8.0;
     const updatedMatchCard = {...matchCard, assignedTables: newTableNumbers, startTime: newStartTime};
-    this.changedMatchCards.push(updatedMatchCard);
-
-    // signal that we have another updated match card.  the subscriber will wait for another one up to 500ms
-    // and if no new ones arrive then it means this was the last one and we are ready to update all of them
-    this.changeSubject.next(this.changedMatchCards.length);
-  }
-
-  private setupUpdateSubscription () {
-    // wait for the last changed item to be collected and only then send them all for update
-    this.subscriptions = this.changeSubject
-      .pipe(debounceTime(500))
-      .subscribe(numChangedCards => {
-        this.updateMatchCardsEvent.emit(this.changedMatchCards);
-      });
+    this.changedMatchCards.record(updatedMatchCard);
   }
 
   private generateUpdatedTableNumbers(matchCard: MatchCard, newTableNumber: number): string {
