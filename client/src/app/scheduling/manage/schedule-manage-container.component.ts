@@ -14,6 +14,7 @@ import {MatchSchedulingService} from '../service/match-scheduling.service';
 import {ErrorMessagePopupService} from '../../shared/error-message-dialog/error-message-popup.service';
 import {ManualScheduleAssignment} from '../model/manual-schedule-assignment.model';
 import {ManualScheduleAssignmentService} from '../service/manual-schedule-assignment.service';
+import {SerializedSaveQueue} from './serialized-save-queue';
 
 @Component({
     selector: 'app-schedule-manage-container',
@@ -52,6 +53,7 @@ export class ScheduleManageContainerComponent implements OnInit, OnDestroy {
   private tournamentId: number;
   private selectedDay = 1;
   private tournamentEvents: TournamentEvent[] = [];
+  private matchCardUpdateQueue: SerializedSaveQueue<MatchCard[]>;
 
   constructor(private activatedRoute: ActivatedRoute,
               private tournamentConfigService: TournamentConfigService,
@@ -61,6 +63,11 @@ export class ScheduleManageContainerComponent implements OnInit, OnDestroy {
               private manualScheduleAssignmentService: ManualScheduleAssignmentService,
               private linearProgressBarService: LinearProgressBarService,
               private errorMessagePopupService: ErrorMessagePopupService) {
+    this.matchCardUpdateQueue = new SerializedSaveQueue<MatchCard[]>(
+      matchCards => this.matchSchedulingService.updateMatchCards(matchCards),
+      (error, matchCards) => console.error('Error during updating match cards', matchCards, error),
+      () => console.log('finished updating')
+    );
     const strTournamentId = this.activatedRoute.snapshot.params['tournamentId'] || 0;
     this.tournamentId = Number(strTournamentId);
     this.setupProgressIndicator();
@@ -92,6 +99,7 @@ export class ScheduleManageContainerComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+    this.matchCardUpdateQueue.destroy();
   }
 
   private loadTournament(tournamentId: number) {
@@ -245,12 +253,6 @@ export class ScheduleManageContainerComponent implements OnInit, OnDestroy {
   }
 
   onUpdateMatchCards(updatedMatchCards: MatchCard[]) {
-    // console.log('onUpdateMatchCards matchCards', updatedMatchCards);
-    this.matchSchedulingService.updateMatchCards(updatedMatchCards)
-      .subscribe(() => {
-        console.log('finished updating');
-      }, (error) => {
-        console.log('Error during updating', error);
-      });
+    this.matchCardUpdateQueue.enqueue([...updatedMatchCards]);
   }
 }
