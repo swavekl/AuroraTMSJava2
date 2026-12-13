@@ -38,8 +38,13 @@
       <div *ngIf="item.isTableNum" class="table-number">
         {{item.label}}
       </div>
-      <div *ngIf="!item.isHeader" [class]="getItemClass(item)" [style]="{'background-color': item.backgroundColor}">
+      <div *ngIf="!item.isHeader" [class]="getItemClass(item)" [class.manually-assigned]="item.manuallyAssigned"
+           [class.rr-manual-locked]="item.manualAssignmentScope === 'RR_GROUP'"
+           [attr.title]="item.manualAssignmentScope === 'RR_GROUP' ? 'This RR group has a fixed manual start. Use Manual Assignments to change it.' :
+             (item.manuallyAssigned ? 'Manual table restrictions apply. Dragging is limited to the assigned tables; use Manual Assignments to change them.' : null)"
+           [style]="{'background-color': item.backgroundColor}">
         {{item.label}} <br> {{getRoundGroupLabel(item.groupNum, item.round)}}
+        <span *ngIf="item.manuallyAssigned" class="manual-assignment-badge" aria-hidden="true">M</span>
       </div>
     </gridster-item>
   </gridster>

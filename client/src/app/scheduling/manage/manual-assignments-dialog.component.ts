@@ -3,7 +3,7 @@ import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {Tournament} from '../../tournament/tournament-config/tournament.model';
 import {TournamentEvent} from '../../tournament/tournament-config/tournament-event.model';
 import {TournamentEventRound} from '../../tournament/tournament-config/model/tournament-event-round.model';
-import {ManualScheduleAssignment, ManualScheduleAssignmentScope} from '../model/manual-schedule-assignment.model';
+import {ManualScheduleAssignment, ManualScheduleAssignmentChange, ManualScheduleAssignmentScope} from '../model/manual-schedule-assignment.model';
 import {ManualScheduleAssignmentService} from '../service/manual-schedule-assignment.service';
 import {DateUtils} from '../../shared/date-utils';
 import {MatchCard} from '../../matches/model/match-card.model';
@@ -76,17 +76,17 @@ interface ManualAssignmentDialogData { tournament: Tournament; events: Tournamen
             <mat-label>Table numbers</mat-label>
             <input matInput type="text" [(ngModel)]="tableNumbersText" (input)="onTableNumbersInput($event)" placeholder="e.g. 11, 12">
           </mat-form-field>
+          <div class="form-actions">
+            <button mat-button type="button" (click)="cancelEdit()">Cancel</button>
+            <button mat-raised-button color="primary" type="button" (click)="save()" [disabled]="saving">{{editModel.id ? 'Save' : 'Add'}}</button>
+          </div>
           <p class="hint" *ngIf="editModel.assignmentScope === 'SE_EVENT_FROM'">Uses these courts from the selected SE bracket stage through the final placement matches. Match times follow each round's configuration.</p>
-        </div>
-        <div class="form-actions">
-          <button mat-button type="button" (click)="cancelEdit()">Cancel</button>
-          <button mat-raised-button color="primary" type="button" (click)="save()" [disabled]="saving">{{editModel.id ? 'Save Assignment' : 'Add'}}</button>
         </div>
       </section>
 
       <div class="table-scroll">
         <table>
-          <thead><tr><th>Event</th><th>Round / Division</th><th>Assignment</th><th>Day</th><th>Start Time</th><th>Tables / Courts</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Event</th><th>Round / Division</th><th>Assignment</th><th>Day</th><th>Start Time</th><th>Tables</th><th>Actions</th></tr></thead>
           <tbody>
           <tr *ngFor="let row of filteredAssignments()">
             <td>{{eventName(row.eventId)}}</td>
@@ -95,17 +95,32 @@ interface ManualAssignmentDialogData { tournament: Tournament; events: Tournamen
             <td>{{row.assignmentScope === 'RR_GROUP' ? dayName(row.day) : 'Per round'}}</td>
             <td>{{row.assignmentScope === 'RR_GROUP' ? timeName(row.startTime) : 'Per round'}}</td>
             <td>{{row.tableNumbers.join(', ')}}</td>
-            <td class="actions"><button mat-button type="button" (click)="edit(row)">Edit</button><button mat-button color="warn" type="button" (click)="remove(row)">Remove</button></td>
+            <td class="actions">
+              <button mat-icon-button type="button" aria-label="Edit assignment" title="Edit" (click)="edit(row)">
+                <mat-icon aria-hidden="true">edit</mat-icon>
+              </button>
+              <button mat-icon-button class="delete-action" type="button" aria-label="Delete assignment" title="Delete" (click)="remove(row)">
+                <mat-icon aria-hidden="true">delete</mat-icon>
+              </button>
+            </td>
           </tr>
           <tr *ngIf="!loading && filteredAssignments().length === 0"><td colspan="7" class="empty">No manual assignments found.</td></tr>
           </tbody>
         </table>
       </div>
     </div>
-    <div mat-dialog-actions align="end"><button mat-raised-button color="primary" type="button" (click)="close()">Close</button></div>
+    <div mat-dialog-actions align="end" class="dialog-toolbar"><button mat-raised-button color="primary" type="button" (click)="close()">Close</button></div>
   `,
   styles: [`
-    .manual-dialog { width: min(1000px, 82vw); max-height: 72vh; }
+    .manual-dialog {
+      width: 100%;
+      box-sizing: border-box;
+      height: 480px;
+      max-height: min(calc(100vh - 120px), 700px) !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
     .dialog-title { cursor: move; user-select: none; }
     .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
     .search-field { width: min(360px, 45%); margin: 0; }
@@ -114,16 +129,31 @@ interface ManualAssignmentDialogData { tournament: Tournament; events: Tournamen
     .form-grid { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 10px; }
     .form-grid mat-form-field { width: 100%; }
     .hint { grid-column: 1 / -1; margin: 0; color: #686570; font-size: 12px; }
-    .form-actions { display: flex; justify-content: flex-end; margin-top: 10px; gap: 8px; }
-    .table-scroll { overflow: auto; border: 1px solid #dedbe5; border-radius: 5px; }
-    table { width: 100%; min-width: 800px; border-collapse: collapse; font-size: 13px; }
-    th { text-align: left; padding: 10px 8px; background: #f7f5fa; color: #514e58; font-size: 12px; }
+    .form-actions { display: flex; justify-content: flex-end; align-items: center; min-height: 56px; gap: 8px; }
+    .table-scroll { flex: 1; min-height: 0; overflow: auto; border: 1px solid #dedbe5; border-radius: 5px; }
+    table { width: 100%; min-width: 800px; border-collapse: collapse; font-size: 15px; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      text-align: left;
+      padding: 10px 8px;
+      background: #fff;
+      color: rgba(0, 0, 0, 0.87);
+      font-size: 16px;
+      font-weight: 500;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+    }
     td { padding: 9px 8px; border-top: 1px solid #e9e7ec; white-space: nowrap; }
+    th:first-child, td:first-child { min-width: 180px; }
+    th:last-child, td:last-child { width: 96px; }
     .group { font-weight: 600; }
-    .actions { display: flex; }
+    .actions { display: flex; align-items: center; gap: 2px; }
+    .delete-action { color: #000; }
     .empty { text-align: center; color: #686570; }
     .error { color: #b3261e; font-size: 13px; margin: 0 0 9px; }
-    @media (max-width: 800px) { .manual-dialog { width: 84vw; } .form-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); } .toolbar { flex-wrap: wrap; } }
+    .dialog-toolbar { padding: 16px 24px !important; border-top: 1px solid #eee; }
+    @media (max-width: 800px) { .manual-dialog { width: 100%; } .form-grid { grid-template-columns: repeat(2, minmax(120px, 1fr)); } .form-actions { grid-column: 1 / -1; } .toolbar { flex-wrap: wrap; } }
   `],
   standalone: false
 })
@@ -143,7 +173,8 @@ export class ManualAssignmentsDialogComponent implements OnInit {
   seStages: Array<{value: number; label: string}> = [];
   days: Array<{value: number; label: string}> = [];
   times: Array<{value: number; label: string}> = [];
-  private affectedEventIds = new Set<number>();
+  private affectedAssignments = new Map<string, ManualScheduleAssignmentChange>();
+  private editingOriginal: ManualScheduleAssignment | null = null;
 
   /** Removes characters other than table digits, commas, and spacing from the table input. */
   onTableNumbersInput(event: Event): void {
@@ -214,6 +245,7 @@ export class ManualAssignmentsDialogComponent implements OnInit {
       assignmentScope: scope, groupNum: isRrGroup ? 1 : null, day: isRrGroup ? 1 : null,
       startTime: isRrGroup ? 13.5 : null, roundOf: isRrGroup ? null : 8, tableNumbers: []};
     this.editing = true;
+    this.editingOriginal = null;
     this.tableNumbersText = '';
     this.onEventChanged();
     this.setDefaultRound();
@@ -294,6 +326,7 @@ export class ManualAssignmentsDialogComponent implements OnInit {
    */
   edit(row: ManualScheduleAssignment): void {
     this.editModel = {...row, tableNumbers: [...row.tableNumbers]};
+    this.editingOriginal = {...row, tableNumbers: [...row.tableNumbers]};
     this.editing = true;
     this.tableNumbersText = row.tableNumbers.join(', ');
     this.onEventChanged();
@@ -339,7 +372,9 @@ export class ManualAssignmentsDialogComponent implements OnInit {
       const saved = rows[0];
       const index = this.assignments.findIndex(row => row.id === saved.id);
       if (index >= 0) { this.assignments[index] = saved; } else { this.assignments.push(saved); }
-      this.affectedEventIds.add(saved.eventId);
+      if (this.editingOriginal) { this.markAssignmentChanged(this.editingOriginal); }
+      this.markAssignmentChanged(saved);
+      this.editingOriginal = null;
       this.saving = false;
       this.editing = false;
     }, error => {
@@ -356,14 +391,28 @@ export class ManualAssignmentsDialogComponent implements OnInit {
     if (row.id == null) { return; }
     this.service.delete(this.data.tournament.id, row.id).subscribe(removed => {
       this.assignments = this.assignments.filter(item => item.id !== removed.id);
-      this.affectedEventIds.add(removed.eventId);
+      this.markAssignmentChanged(removed);
     }, error => this.errorMessage = error.error?.message ?? 'The assignment could not be removed.');
   }
 
   /** Leaves edit mode without saving changes. */
   cancelEdit(): void { this.editing = false; }
   /** Closes the dialog and returns event ids that were modified. */
-  close(): void { this.dialogRef.close(Array.from(this.affectedEventIds)); }
+  close(): void { this.dialogRef.close(Array.from(this.affectedAssignments.values())); }
+
+  private markAssignmentChanged(assignment: ManualScheduleAssignment): void {
+    const change: ManualScheduleAssignmentChange = {
+      eventId: assignment.eventId,
+      assignmentScope: assignment.assignmentScope,
+      roundOrdinalNumber: assignment.roundOrdinalNumber,
+      divisionIdx: assignment.divisionIdx,
+      groupNum: assignment.groupNum,
+      roundOf: assignment.roundOf
+    };
+    const key = `${change.eventId}:${change.assignmentScope}:${change.roundOrdinalNumber}:${change.divisionIdx}:` +
+      `${change.groupNum ?? ''}:${change.roundOf ?? ''}`;
+    this.affectedAssignments.set(key, change);
+  }
   /**
    * Resolves an event name for display, falling back to its id.
    * @param id event id to look up

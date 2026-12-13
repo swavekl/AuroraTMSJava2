@@ -30,6 +30,32 @@ gridster gridster-item div {
   font-size: 12px;
   padding: 2px 0 0 3px;
 
+  &.manually-assigned {
+    position: relative;
+    cursor: move;
+  }
+
+  &.rr-manual-locked {
+    cursor: not-allowed;
+  }
+
+  .manual-assignment-badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: #fff;
+    color: #222;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+  }
+
   &.header {
     height: 100%;
     font-weight: bold;

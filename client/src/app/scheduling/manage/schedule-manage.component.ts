@@ -11,7 +11,10 @@ import {RoundNamePipe} from '../../shared/pipes/round-name.pipe';
 import {MatButtonToggleChange} from '@angular/material/button-toggle';
 import {HtmlContentPopupComponent} from '../../shared/html-content-popup/html-content-popup.component';
 import {ManualAssignmentsDialogComponent} from './manual-assignments-dialog.component';
+import {ManualScheduleAssignment, ManualScheduleAssignmentChange} from '../model/manual-schedule-assignment.model';
+import {ManualScheduleAssignmentService} from '../service/manual-schedule-assignment.service';
 import {ScheduleMoveBuffer} from './schedule-move-buffer';
+import {first} from 'rxjs/operators';
 
 interface Safe extends GridsterConfig {
   draggable: Draggable;
@@ -50,7 +53,8 @@ export class ScheduleManageComponent implements OnInit, OnChanges {
   public updateMatchCardsEvent: EventEmitter<MatchCard[]> = new EventEmitter<MatchCard[]>();
 
   @Output()
-  public manualAssignmentsChanged: EventEmitter<number[]> = new EventEmitter<number[]>();
+  public manualAssignmentsChanged: EventEmitter<ManualScheduleAssignmentChange[]> =
+    new EventEmitter<ManualScheduleAssignmentChange[]>();
 
   // days
   days: any [] = [];
@@ -89,12 +93,16 @@ export class ScheduleManageComponent implements OnInit, OnChanges {
 
   // Keep only each card's latest position until Gridster reports that the drag has stopped.
   private changedMatchCards = new ScheduleMoveBuffer();
+  private manualAssignments: ManualScheduleAssignment[] = [];
+  private manualAssignmentsTournamentId: number;
+  private manualAssignmentsLoaded = false;
 
   // unassigned match card ids to fix after making room on the schedule
   unassignedMatchCardIds: number [] = [];
   private suppressNextUnassignedPopup = false;
 
-  constructor(private dialog: MatDialog) {
+  constructor(private dialog: MatDialog,
+              private manualScheduleAssignmentService: ManualScheduleAssignmentService) {
     this.startingTimes = new DateUtils().getEventStartingTimes();
     this.selectedDay = 1;
     this.targetItemIndex = -1;
@@ -146,6 +154,10 @@ export class ScheduleManageComponent implements OnInit, OnChanges {
         this.tablesArray = Array(numTables);
         this.gridsterOptions = {...this.gridsterOptions, maxRows: numTables};
         this.buildTournamentDaysOptions(tournament);
+        if (this.manualAssignmentsTournamentId !== tournament.id) {
+          this.manualAssignmentsTournamentId = tournament.id;
+          this.loadManualAssignments(tournament.id);
+        }
       }
     }
     const tournamentEventChanges: SimpleChange = changes.tournamentEvents;
@@ -221,10 +233,41 @@ export class ScheduleManageComponent implements OnInit, OnChanges {
   onManageManualAssignments(): void {
     if (!this.tournament) { return; }
     const dialogRef = this.dialog.open(ManualAssignmentsDialogComponent, {
-      width: '1040px', maxWidth: '96vw', data: {tournament: this.tournament, events: this.tournamentEvents}
+      width: '940px', maxWidth: '96vw', data: {tournament: this.tournament, events: this.tournamentEvents}
     });
-    dialogRef.afterClosed().subscribe((eventIds: number[]) => {
-      this.manualAssignmentsChanged.emit(eventIds ?? []);
+    dialogRef.afterClosed().subscribe((changes: ManualScheduleAssignmentChange[]) => {
+      this.manualAssignmentsChanged.emit(changes ?? []);
+      if (changes?.length) { this.loadManualAssignments(this.tournament.id); }
+    });
+  }
+
+  private loadManualAssignments(tournamentId: number): void {
+    this.manualScheduleAssignmentService.list(tournamentId).pipe(first()).subscribe(assignments => {
+      this.manualAssignments = assignments ?? [];
+      this.manualAssignmentsLoaded = true;
+      if (this.matchCards.length > 0 && this.tournamentEvents.length > 0) {
+        this.gridsterItems = this.makeGridsterItems(this.matchCards);
+      }
+    }, () => {
+      this.manualAssignmentsLoaded = true;
+      if (this.matchCards.length > 0 && this.tournamentEvents.length > 0) {
+        this.gridsterItems = this.makeGridsterItems(this.matchCards);
+      }
+    });
+  }
+
+  private findManualAssignment(matchCard: MatchCard): ManualScheduleAssignment | undefined {
+    return this.manualAssignments.find(assignment => {
+      if (assignment.eventId !== matchCard.eventFk ||
+          assignment.roundOrdinalNumber !== matchCard.roundOrdinalNumber ||
+          assignment.divisionIdx !== matchCard.divisionIdx) {
+        return false;
+      }
+      if (assignment.assignmentScope === 'RR_GROUP') {
+        return matchCard.drawType === DrawType.ROUND_ROBIN && assignment.groupNum === matchCard.groupNum;
+      }
+      return matchCard.drawType === DrawType.SINGLE_ELIMINATION && assignment.roundOf != null &&
+        matchCard.round <= assignment.roundOf;
     });
   }
 
@@ -279,12 +322,17 @@ export class ScheduleManageComponent implements OnInit, OnChanges {
           const endTime = startTime + (0.5 * colSpan);
           const eventColor = eventToColorMap[matchCard.eventFk];
           const x = ((startTime - this.startingTimes[0].startTime) / 0.5) + 1;
+          const manualAssignment = this.findManualAssignment(matchCard);
           // console.log(`event: ${eventName}, tables: ${assignedTables}, group: ${matchCard.groupNum} => cols: ${colSpan}, rows: ${rowSpan}, y: ${firstTableNum}, x: ${x}`);
           const gridsterItem: GridsterItem = {
             cols: colSpan, rows: rowSpan, y: firstTableNum, x: x,
-            dragEnabled: true, resizeEnabled: false, isHeader: false,
+            dragEnabled: this.manualAssignmentsLoaded && manualAssignment?.assignmentScope !== 'RR_GROUP',
+            resizeEnabled: false, isHeader: false,
             label: eventName, backgroundColor: eventColor,
             groupNum: matchCard.groupNum, round: matchCard.round, matchCard: matchCard,
+            manuallyAssigned: manualAssignment != null,
+            manualAssignmentScope: manualAssignment?.assignmentScope,
+            manualAssignmentTables: manualAssignment?.tableNumbers ?? null,
             scheduleManageComponent: this
           };
           // add the RR and SE items separately in case there is a scheduling conflict
@@ -427,11 +475,40 @@ export class ScheduleManageComponent implements OnInit, OnChanges {
     // we are called here successively but we don't know which call is the last one in this drag and drop sequence
     // collect updated match cards in changedMatchCards array
     const matchCard: MatchCard = item['matchCard'];
+    if (item['manualAssignmentScope'] === 'RR_GROUP') {
+      item.y = Number(matchCard.assignedTables?.split(',')[0]) - 1;
+      item.x = ((matchCard.startTime - this.startingTimes[0].startTime) / 0.5) + 1;
+      return;
+    }
+    const allowedTables: number[] = item['manualAssignmentTables'];
+    if (allowedTables?.length) {
+      item.y = this.nearestAllowedStartRow(item.y, item.rows, allowedTables, matchCard);
+    }
     const newStartTableNum = item.y + 1;
     const newTableNumbers: string = this.generateUpdatedTableNumbers(matchCard, newStartTableNum);
     const newStartTime = ((item.x - 1) * 0.5) + 8.0;
     const updatedMatchCard = {...matchCard, assignedTables: newTableNumbers, startTime: newStartTime};
     this.changedMatchCards.record(updatedMatchCard);
+  }
+
+  private nearestAllowedStartRow(candidateRow: number, rowSpan: number, allowedTables: number[], matchCard: MatchCard): number {
+    const maximumStartRow = Math.max(0, (this.tournament?.configuration?.numberOfTables ?? rowSpan) - rowSpan);
+    const allowedStarts: number[] = [];
+    for (let startRow = 0; startRow <= maximumStartRow; startRow++) {
+      const occupiedTables = Array.from({length: rowSpan}, (_, index) => startRow + index + 1);
+      if (occupiedTables.every(tableNumber => allowedTables.includes(tableNumber))) {
+        allowedStarts.push(startRow);
+      }
+    }
+    if (allowedStarts.length) {
+      return allowedStarts.reduce((nearest, row) =>
+        Math.abs(row - candidateRow) < Math.abs(nearest - candidateRow) ? row : nearest, allowedStarts[0]);
+    }
+
+    // Gridster displays multi-table RR cards as contiguous rows. If a rule contains
+    // non-contiguous tables, keep the card on its original first table while allowing time moves.
+    const originalFirstTable = Number(matchCard.assignedTables?.split(',')[0]);
+    return Number.isFinite(originalFirstTable) && originalFirstTable > 0 ? originalFirstTable - 1 : candidateRow;
   }
 
   private generateUpdatedTableNumbers(matchCard: MatchCard, newTableNumber: number): string {
