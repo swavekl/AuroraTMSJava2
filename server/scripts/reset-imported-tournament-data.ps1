@@ -1,17 +1,30 @@
 [CmdletBinding()]
 param(
-    [string] $Username
+    [string] $Username,
+    [string] $Database = 'auroratmsspring',
+    [long] $TournamentId = 0,
+    [string] $TournamentName
 )
 
 $ErrorActionPreference = 'Stop'
 
-# This reset is deliberately fixed to the local development database.
+# This reset is restricted to the local development database host.
 $mysqlHost = '127.0.0.1'
 $mysqlPort = 3306
-$database = 'auroratmsspring'
-$tournamentId = 930
-$tournamentName = '2026 Aurora Fall Open'
+$database = $Database
+$tournamentId = $TournamentId
+$tournamentName = $TournamentName
 $mysqlExecutable = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe'
+
+if ($database -notmatch '^[A-Za-z0-9_]+$') {
+    throw 'Database must contain only letters, digits, and underscores.'
+}
+if ($tournamentId -le 0 -and [string]::IsNullOrWhiteSpace($tournamentName)) {
+    $tournamentName = Read-Host 'Tournament name to reset'
+}
+if ($tournamentId -le 0 -and [string]::IsNullOrWhiteSpace($tournamentName)) {
+    throw 'A tournament ID or name is required.'
+}
 
 if (-not (Test-Path -LiteralPath $mysqlExecutable -PathType Leaf)) {
     $mysqlCommand = Get-Command -Name 'mysql.exe' -CommandType Application -ErrorAction SilentlyContinue |
@@ -95,9 +108,29 @@ function Invoke-LocalMySql([string] $Query) {
 }
 
 try {
-    $preflightQuery = "SELECT CONCAT(DATABASE(), CHAR(9), id, CHAR(9), name) FROM tournament WHERE id=$tournamentId AND name='$tournamentName'"
+    if ($tournamentId -le 0) {
+        $nameHex = [System.BitConverter]::ToString([System.Text.Encoding]::UTF8.GetBytes($tournamentName)).Replace('-', '')
+        $lookupQuery = "SELECT id FROM tournament WHERE name = CONVERT(0x$nameHex USING utf8mb4)"
+        $lookupOutput = Invoke-LocalMySql $lookupQuery
+        $matchingIds = @($lookupOutput -split '\s+' | Where-Object { $_ -match '^\d+$' } | ForEach-Object { [long] $_ })
+        if ($matchingIds.Count -ne 1) {
+            throw "Expected one local tournament named '$tournamentName' in '$database'; found $($matchingIds.Count). No rows were deleted."
+        }
+        $tournamentId = $matchingIds[0]
+    }
+
+    $preflightQuery = "SELECT CONCAT(DATABASE(), CHAR(9), id, CHAR(9), HEX(CONVERT(name USING utf8mb4))) FROM tournament WHERE id=$tournamentId"
     $preflight = Invoke-LocalMySql $preflightQuery
-    $expected = "$database`t$tournamentId`t$tournamentName"
+    if ([string]::IsNullOrWhiteSpace($tournamentName)) {
+        $nameHex = ($preflight -split "`t")[2]
+        $nameBytes = New-Object byte[] ($nameHex.Length / 2)
+        for ($i = 0; $i -lt $nameBytes.Length; $i++) {
+            $nameBytes[$i] = [Convert]::ToByte($nameHex.Substring($i * 2, 2), 16)
+        }
+        $tournamentName = [System.Text.Encoding]::UTF8.GetString($nameBytes)
+    }
+    $expectedNameHex = [System.BitConverter]::ToString([System.Text.Encoding]::UTF8.GetBytes($tournamentName)).Replace('-', '')
+    $expected = "$database`t$tournamentId`t$expectedNameHex"
     if ($preflight -cne $expected) {
         throw "Safety check failed. Expected exactly '$expected'; MySQL returned '$preflight'. No rows were deleted."
     }
