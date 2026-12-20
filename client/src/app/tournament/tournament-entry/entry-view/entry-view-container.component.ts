@@ -21,6 +21,7 @@ import {PaymentRefundService} from '../../../account/service/payment-refund.serv
 import {Team} from '../model/team.model';
 import {EventEntryType} from '../../tournament-config/model/event-entry-type.enum';
 import {TeamService} from '../service/team.service';
+import {UserRoles} from '../../../user/user-roles.enum';
 
 @Component({
     selector: 'app-entry-view-container',
@@ -31,6 +32,7 @@ import {TeamService} from '../service/team.service';
                     [playerProfile]="playerProfile$ | async"
                     [paymentsRefunds]="paymentsRefunds$ | async"
                     [canChangeRating]="canChangeRating"
+                    [isTournamentDirector]="isTournamentDirector"
                     [teams]="teams$ | async"
                     (action)="onAction($event)"
                     (updateEntry)="onUpdateTournamentEntry($event)"
@@ -63,6 +65,7 @@ export class EntryViewContainerComponent implements OnInit, OnDestroy {
   private returnUrl: string = null;
 
   canChangeRating: boolean = false;
+  isTournamentDirector: boolean = false;
 
   private subscriptions: Subscription = new Subscription();
   private playerProfileId: string;
@@ -144,10 +147,16 @@ export class EntryViewContainerComponent implements OnInit, OnDestroy {
         // console.log('tournament not in cache get from SERVER');
         this.tournamentConfigService.getByKey(tournamentId);
       } else {
-        // console.log ('full tournament config ' + JSON.stringify(tournament));
+        const hasDirectorRole = this.authenticationService.hasCurrentUserRole([UserRoles.ROLE_TOURNAMENT_DIRECTORS]);
+        const userName = `${this.authenticationService.getCurrentUserFirstName()} ${this.authenticationService.getCurrentUserLastName()}`;
+        this.isTournamentDirector = hasDirectorRole && this.normalizeName(userName) === this.normalizeName(tournament.contactName);
       }
     });
     this.subscriptions.add(subscription);
+  }
+
+  private normalizeName(name: string): string {
+    return (name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
   }
 
   /**

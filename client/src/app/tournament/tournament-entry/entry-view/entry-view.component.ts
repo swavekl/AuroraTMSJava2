@@ -47,6 +47,9 @@ export class EntryViewComponent implements OnInit, OnChanges, OnDestroy {
   @Input()
   canChangeRating: boolean;
 
+  @Input()
+  isTournamentDirector: boolean = false;
+
   @Output()
   action: EventEmitter<string> = new EventEmitter<string>();
 
@@ -197,8 +200,8 @@ export class EntryViewComponent implements OnInit, OnChanges, OnDestroy {
 
   canModify() {
     const isBeforeEntryCutoffDate = this.isBeforeEntryCutoffDate();
-    const hasEntry = this.entry?.id !== 0;
-    return hasEntry && isBeforeEntryCutoffDate;
+    const hasEntry = !!this.entry && this.entry.id !== 0;
+    return hasEntry && (isBeforeEntryCutoffDate || this.isTournamentDirector);
   }
 
   private isSameOrBeforeRefundDate() {
@@ -213,9 +216,10 @@ export class EntryViewComponent implements OnInit, OnChanges, OnDestroy {
 
   canWithdraw() {
     const isSameOrBeforeRefundDate = this.isSameOrBeforeRefundDate();
-    const hasEntry = this.entry?.id !== 0;
+    const hasEntry = !!this.entry && this.entry.id !== 0;
     const hasEvents = this.enteredEvents?.length > 0;
-    return hasEntry && hasEvents && isSameOrBeforeRefundDate;
+    return hasEntry && hasEvents && isSameOrBeforeRefundDate &&
+      (this.isBeforeEntryCutoffDate() || this.isTournamentDirector);
   }
 
   onModify() {
