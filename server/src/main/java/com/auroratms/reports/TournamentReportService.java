@@ -1,7 +1,6 @@
 package com.auroratms.reports;
 
 import com.auroratms.profile.UserProfile;
-import com.auroratms.profile.UserProfileService;
 import com.auroratms.tournament.Tournament;
 import com.auroratms.tournament.TournamentService;
 import com.auroratms.tournamententry.MembershipType;
@@ -74,9 +73,6 @@ public class TournamentReportService {
     private DateFormat dateFormat = new SimpleDateFormat("MM/dd/yyyy");
 
     final String CURRENCY_FORMAT = "%s%,.2f";
-    @Autowired
-    private UserProfileService userProfileService;
-
     /**
      *
      * @param tournamentId
@@ -105,13 +101,7 @@ public class TournamentReportService {
             // filter out those who don't have user profile specified
             List<TournamentEntry> tournamentEntries = this.tournamentEntryService.listEntries(new ArrayList<>(tournamentEntryIds));
             log.info("Collected " + tournamentEntries.size() + " tournament entries for tournament " + tournamentId);
-            Set<String> userIds = new HashSet<>();
-            for (TournamentEntry tournamentEntry : tournamentEntries) {
-                userIds.add(tournamentEntry.getProfileId());
-            }
-            Collection<UserProfile> userProfiles = userProfileService.listByProfileIds(new ArrayList<>(userIds));
-
-            List<MembershipTableData> membershipTableData = getPurchasedMembershipInformation(tournamentEntries, userProfiles);
+            List<MembershipTableData> membershipTableData = getPurchasedMembershipInformation(tournamentEntries);
             double totalDonations = getTotalDonations(tournamentEntries);
 
 //            String card4Digits = getCreditCardForPayment (tournament);
@@ -441,10 +431,9 @@ public class TournamentReportService {
 
     /**
      * @param tournamentEntries
-     * @param userProfiles
      * @return
      */
-    private List<MembershipTableData> getPurchasedMembershipInformation(List<TournamentEntry> tournamentEntries, Collection<UserProfile> userProfiles) {
+    private List<MembershipTableData> getPurchasedMembershipInformation(List<TournamentEntry> tournamentEntries) {
 
         List<MembershipTableData> membershipTableData = new ArrayList<>();
         MembershipTableData data = new MembershipTableData();
@@ -482,32 +471,34 @@ public class TournamentReportService {
         data.cost = 1300;
         membershipTableData.add(data);
 
+        data = new MembershipTableData();
+        data.membershipType = SILVER;
+        data.membershipTerm = "1 Year";
+        data.strMembershipType = "Silver";
+        data.cost = 50;
+        membershipTableData.add(data);
+
         // count the number of memberships of all types
-        Map<MembershipType, Integer> membershipTypeToCountMap = new HashMap<>();
-        membershipTypeToCountMap.put(TOURNAMENT_PASS_JUNIOR, Integer.valueOf(0));
-        membershipTypeToCountMap.put(MembershipType.TOURNAMENT_PASS_ADULT, Integer.valueOf(0));
-        membershipTypeToCountMap.put(BASIC_PLAN, Integer.valueOf(0));
-        membershipTypeToCountMap.put(MembershipType.PRO_PLAN, Integer.valueOf(0));
-        membershipTypeToCountMap.put(MembershipType.LIFETIME, Integer.valueOf(0));
-        // get all tournament entries for this tournament and collect player profiles ids
-        // of players who bought some type of membership
+        Map<MembershipType, Integer> membershipTypeToCountMap = new EnumMap<>(MembershipType.class);
+        for (MembershipTableData membershipTableDatum : membershipTableData) {
+            membershipTypeToCountMap.put(membershipTableDatum.membershipType, 0);
+        }
+        // Count purchased membership types represented in the report table.
         for (TournamentEntry tournamentEntry : tournamentEntries) {
             MembershipType membershipOption = tournamentEntry.getMembershipOption();
-            if (membershipOption != MembershipType.NO_MEMBERSHIP_REQUIRED) {
-                userProfiles.forEach(userProfile -> { if (userProfile.getUserId().equals(tournamentEntry.getProfileId()) ) {
-                    System.out.println(userProfile.getLastName() + ", " + userProfile.getFirstName() + " bought " + membershipOption.name());
-                }
-                });
+            if (membershipOption != null && membershipOption != MembershipType.NO_MEMBERSHIP_REQUIRED) {
                 Integer count = membershipTypeToCountMap.get(membershipOption);
-                count++;
-                membershipTypeToCountMap.put(membershipOption, count);
+                if (count == null) {
+                    log.warn("Membership type {} is not included in the tournament report membership totals", membershipOption);
+                } else {
+                    membershipTypeToCountMap.put(membershipOption, count + 1);
+                }
             }
         }
 
         // transfer counts and calculate totals
         for (MembershipTableData datum : membershipTableData) {
-            Integer count = membershipTypeToCountMap.get(datum.membershipType);
-            datum.numberSold = count;
+            datum.numberSold = membershipTypeToCountMap.getOrDefault(datum.membershipType, 0);
             datum.total = datum.cost * datum.numberSold;
         }
 
