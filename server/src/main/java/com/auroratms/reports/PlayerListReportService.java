@@ -302,30 +302,47 @@ public class PlayerListReportService {
         // get all events in this tournament
         Collection<TournamentEvent> allEvents = this.tournamentEventEntityService.list(tournamentId, Pageable.unpaged());
         for (TournamentEvent tournamentEvent : allEvents) {
-            // doubles matches results are not sent to USATT so players who only played in doubles events are not counted?
-            if (!tournamentEvent.isDoubles()) {
-                Long eventId = tournamentEvent.getId();
-                // get all match cards for this event
-                log.info("Getting all match cards for event " + tournamentEvent.getName());
-                List<MatchCard> allMatchCardsForEvent = matchCardService.findAllConfiguredForEvent(eventId);
+            Long eventId = tournamentEvent.getId();
+            // get all match cards for this event
+            log.info("Getting all match cards for event " + tournamentEvent.getName());
+            List<MatchCard> allMatchCardsForEvent = matchCardService.findAllConfiguredForEvent(eventId);
 
-                // sort them so RR is followed by SE
-                Comparator<MatchCard> comparator = Comparator
-                        .comparing(MatchCard::getDrawType)
-                        .thenComparing(Comparator.comparing(MatchCard::getRound).reversed())
-                        .thenComparing(MatchCard::getGroupNum);
-                Collections.sort(allMatchCardsForEvent, comparator);
-                List<Match> matchesForEvent = matchService.findAllByMatchCardIn(allMatchCardsForEvent);
-                for (Match match : matchesForEvent) {
-                    MatchCard matchCard = match.getMatchCard();
-                    TournamentEventConfigAdapter adapter = new TournamentEventConfigAdapter(
-                            tournamentEvent, matchCard.getRoundOrdinalNumber(), matchCard.getDivisionIdx());
-                    if (match.isMatchFinished(matchCard.getNumberOfGames(), adapter.getPointsPerGame())) {
-                        if (!match.isSideADefaulted()) {
-                            uniqueProfileIdsSet.add(match.getPlayerAProfileId());
+            // sort them so RR is followed by SE
+            Comparator<MatchCard> comparator = Comparator
+                    .comparing(MatchCard::getDrawType)
+                    .thenComparing(Comparator.comparing(MatchCard::getRound).reversed())
+                    .thenComparing(MatchCard::getGroupNum);
+            Collections.sort(allMatchCardsForEvent, comparator);
+            List<Match> matchesForEvent = matchService.findAllByMatchCardIn(allMatchCardsForEvent);
+            for (Match match : matchesForEvent) {
+                MatchCard matchCard = match.getMatchCard();
+                TournamentEventConfigAdapter adapter = new TournamentEventConfigAdapter(
+                        tournamentEvent, matchCard.getRoundOrdinalNumber(), matchCard.getDivisionIdx());
+                if (match.isMatchFinished(matchCard.getNumberOfGames(), adapter.getPointsPerGame())) {
+                    if (!match.isSideADefaulted()) {
+                        String playerAProfileId = match.getPlayerAProfileId();
+                        if (!tournamentEvent.isDoubles()) {
+                            uniqueProfileIdsSet.add(playerAProfileId);
+                        } else {
+                            String[] doublesPartnersProfileIds = playerAProfileId.split(";");
+                            for (String doublesPartnersProfileId : doublesPartnersProfileIds) {
+                                if (StringUtils.isNotEmpty(doublesPartnersProfileId)) {
+                                    uniqueProfileIdsSet.add(doublesPartnersProfileId);
+                                }
+                            }
                         }
-                        if (!match.isSideBDefaulted()) {
-                            uniqueProfileIdsSet.add(match.getPlayerBProfileId());
+                    }
+                    if (!match.isSideBDefaulted()) {
+                        String playerBProfileId = match.getPlayerBProfileId();
+                        if (!tournamentEvent.isDoubles()) {
+                            uniqueProfileIdsSet.add(playerBProfileId);
+                        } else {
+                            String[] doublesPartnersProfileIds = playerBProfileId.split(";");
+                            for (String doublesPartnersProfileId : doublesPartnersProfileIds) {
+                                if (StringUtils.isNotEmpty(doublesPartnersProfileId)) {
+                                    uniqueProfileIdsSet.add(doublesPartnersProfileId);
+                                }
+                            }
                         }
                     }
                 }
@@ -379,7 +396,8 @@ public class PlayerListReportService {
             String state = countryCode.equals("US") ? userProfile.getState() : "FN";
             playerReportInfo.state = (state != null) ? state : "";
 
-            playerReportInfo.zipCode = (userProfile.getZipCode() != null) ? userProfile.getZipCode() : "";
+            String zipCode = userProfile.getZipCode();
+            playerReportInfo.zipCode = formatPostalCode(countryCode, zipCode);
 
             UserProfileExt userProfileExt = profileIdToUserExtProfileMap.get(playerProfileId);
             if (userProfileExt != null) {
@@ -419,6 +437,24 @@ public class PlayerListReportService {
         log.info("Finished collecting player list data");
 
         return sortedPlayerReportInfos;
+    }
+
+    private String formatPostalCode(String countryCode, String postalCode) {
+        if (postalCode == null) {
+            return "";
+        }
+        if ("CA".equalsIgnoreCase(countryCode)) {
+            String normalized = postalCode.trim().toUpperCase(Locale.ROOT);
+            if (normalized.matches("[ABCEGHJ-NPRSTVXY]\\d[ABCEGHJ-NPRSTV-Z]\\s?\\d[ABCEGHJ-NPRSTV-Z]\\d")) {
+                String compact = normalized.replaceAll("\\s", "");
+                return compact.substring(0, 3) + " " + compact.substring(3);
+            }
+            return postalCode;
+        }
+        if ("US".equalsIgnoreCase(countryCode)) {
+            return postalCode.replaceFirst("^([0-9]{5})-?[0-9]{4}$", "$1");
+        }
+        return postalCode;
     }
 
     // Class for holding report data for one row
