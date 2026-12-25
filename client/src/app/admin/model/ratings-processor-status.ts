@@ -8,6 +8,7 @@ export class RatingsProcessorStatus {
   endTime: number;
   totalRecords: number;
   processedRecords: number;
+  downloadedRecords?: number;
 
   badRecords: number;
   newRecords: number;

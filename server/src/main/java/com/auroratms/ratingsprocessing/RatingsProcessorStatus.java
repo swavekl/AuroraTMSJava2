@@ -3,17 +3,18 @@ package com.auroratms.ratingsprocessing;
 public class RatingsProcessorStatus {
 
     // phase of processing - reading file, updating player records, writing records history etc.
-    public String phase;
-    public String error;
+    public volatile String phase;
+    public volatile String error;
     // start & end time
-    public long startTime;
-    public long endTime;
-    public int totalRecords;
-    public int processedRecords;
+    public volatile long startTime;
+    public volatile long endTime;
+    public volatile int totalRecords;
+    public volatile int processedRecords;
+    public volatile Integer downloadedRecords;
 
-    public int badRecords;
-    public int newRecords;
+    public volatile int badRecords;
+    public volatile int newRecords;
 
-    public int newHistoryRecords;
-    public int updatedHistoryRecords;
+    public volatile int newHistoryRecords;
+    public volatile int updatedHistoryRecords;
 }

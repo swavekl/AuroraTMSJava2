@@ -25,6 +25,9 @@ export class AdminRatingsComponent {
   @Output()
   membershipsUploaded = new EventEmitter();
 
+  @Output()
+  updateRatings = new EventEmitter<void>();
+
   onRatingsUploadFinished(downloadUrl: string) {
     const ratingsFileRepoPath: string = downloadUrl.substring(downloadUrl.indexOf("path=") + "path=".length);
     this.uploaded.emit(ratingsFileRepoPath);
@@ -37,6 +40,10 @@ export class AdminRatingsComponent {
   onMembershipsFileUploadFinished(downloadUrl: string) {
     const membershipsFileRepoPath: string = downloadUrl.substring(downloadUrl.indexOf("path=") + "path=".length);
     this.membershipsUploaded.emit(membershipsFileRepoPath);
+  }
+
+  onUpdateRatings() {
+    this.updateRatings.emit();
   }
 
   getMembershipsStoragePath() {

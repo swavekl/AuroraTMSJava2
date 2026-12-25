@@ -9,6 +9,8 @@
       (uploadFinished)="onRatingsUploadFinished($event)"
       [storagePath]="getRatingsStoragePath()">
     </app-upload-file-component>
+    <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+    <button mat-raised-button type="button" [disabled]="processing" (click)="onUpdateRatings()">Update Ratings</button>
 <!--    <span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>-->
 <!--    <app-upload-file-component-->
 <!--      [disabledBtn]="processing"-->
@@ -24,6 +26,7 @@
       <div fxFlex="24%">
         <h4 class="bold-heading">Ratings processing status:</h4>
         <div>Phase: {{ ratingsProcessorStatus.phase }}</div>
+        <div *ngIf="ratingsProcessorStatus.downloadedRecords != null">Player records downloaded: {{ ratingsProcessorStatus.downloadedRecords }}</div>
         <div>Total Records: {{ ratingsProcessorStatus.totalRecords }}</div>
         <div>Processed Records: {{ ratingsProcessorStatus.processedRecords }}
           ({{ ((ratingsProcessorStatus.processedRecords + ratingsProcessorStatus.badRecords) / ratingsProcessorStatus.totalRecords) | percent }}

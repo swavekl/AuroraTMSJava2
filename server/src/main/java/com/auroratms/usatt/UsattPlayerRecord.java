@@ -94,6 +94,21 @@ public class UsattPlayerRecord {
     @Column(length = 50)
     private String memberGuid;
 
+    @CsvBindByName(column = "Hardbat Rating")
+    @Column(name = "hardbat_rating", nullable = false)
+    private int hardbatRating;
+
+    @CsvBindByName(column = "Sandpaper Rating")
+    @Column(name = "sandpaper_rating", nullable = false)
+    private int sandpaperRating;
+
+    @CsvBindByName(column = "Doubles Rating")
+    @Column(name = "doubles_rating", nullable = false)
+    private int doublesRating;
+
+    @Transient
+    private boolean additionalRatingsProvided;
+
     // Added fields that are in your CSV but weren't in your original Entity
     @Transient // Marked as Transient if you don't want to save these to the database
     @CsvBindByName(column = "Middle Name")

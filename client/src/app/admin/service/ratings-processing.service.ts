@@ -38,6 +38,20 @@ export class RatingsProcessingService {
       );
   }
 
+  public updateRatings(): Observable<RatingsProcessorStatus> {
+    this.setLoading(true);
+    const url = `${this.baseUrl}/update`;
+    return this.http.post<RatingsProcessorStatus>(url, {})
+      .pipe(
+        tap(() => {
+            this.setLoading(false);
+          },
+          () => {
+            this.setLoading(false);
+          })
+      );
+  }
+
   public getStatus(): Observable<RatingsProcessorStatus> {
     const url = `${this.baseUrl}/status`;
     return this.http.get<RatingsProcessorStatus>(url);

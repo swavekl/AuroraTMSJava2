@@ -2,6 +2,7 @@ package com.auroratms.ratingsprocessing;
 
 import com.auroratms.justgo.JustGoRatingsService;
 import com.auroratms.ratingsprocessing.notification.RatingsProcessingEventPublisher;
+import com.auroratms.justgo.UsattRatingsUpdateService;
 import com.auroratms.usatt.UsattDataService;
 import com.auroratms.usatt.UsattPlayerRecord;
 import com.auroratms.utils.filerepo.FileInfo;
@@ -14,12 +15,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.FileCopyUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.File;
@@ -47,6 +50,9 @@ public class RatingsProcessingController {
     @Autowired
     private JustGoRatingsService justGoRatingsService;
 
+    @Autowired
+    private UsattRatingsUpdateService usattRatingsUpdateService;
+
     private Runnable processingTask;
 
 
@@ -54,10 +60,10 @@ public class RatingsProcessingController {
     private RatingsProcessorStatus ratingsProcessorStatus = new RatingsProcessorStatus();
 
     @GetMapping("/ratingsprocessing")
-    public ResponseEntity<RatingsProcessorStatus> processRatingsFile (@RequestParam String ratingsFile) {
-        if (processingTask != null) {
+    public synchronized ResponseEntity<RatingsProcessorStatus> processRatingsFile (@RequestParam String ratingsFile) {
+        if (processingTask != null || usattRatingsUpdateService.isUpdateInProgress()) {
             logger.info ("Processing is in progress");
-            return ResponseEntity.internalServerError().build();
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
         try {
             ratingsProcessorStatus = new RatingsProcessorStatus();
@@ -153,6 +159,27 @@ public class RatingsProcessingController {
         } catch (FileRepositoryException | IOException e) {
             logger.error(e.getMessage());
             return ResponseEntity.internalServerError().build();
+        }
+        return ResponseEntity.ok(ratingsProcessorStatus);
+    }
+
+    @PostMapping("/ratingsprocessing/update")
+    public synchronized ResponseEntity<RatingsProcessorStatus> updateRatings() {
+        if (processingTask != null || usattRatingsUpdateService.isUpdateInProgress()) {
+            RatingsProcessorStatus busyStatus = new RatingsProcessorStatus();
+            busyStatus.phase = "Ratings processing is already in progress";
+            busyStatus.error = busyStatus.phase;
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(busyStatus);
+        }
+
+        ratingsProcessorStatus = new RatingsProcessorStatus();
+        ratingsProcessorStatus.phase = "Starting USATT ratings update";
+        ratingsProcessorStatus.startTime = System.currentTimeMillis();
+        ratingsProcessorStatus.endTime = ratingsProcessorStatus.startTime;
+        if (!usattRatingsUpdateService.startUpdateAsync(ratingsProcessorStatus)) {
+            ratingsProcessorStatus.phase = "Ratings processing is already in progress";
+            ratingsProcessorStatus.error = ratingsProcessorStatus.phase;
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(ratingsProcessorStatus);
         }
         return ResponseEntity.ok(ratingsProcessorStatus);
     }

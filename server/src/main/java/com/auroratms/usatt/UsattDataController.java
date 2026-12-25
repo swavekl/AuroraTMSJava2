@@ -2,6 +2,7 @@ package com.auroratms.usatt;
 
 import com.auroratms.justgo.ApiPlayerDto;
 import com.auroratms.justgo.JustGoRatingsService;
+import com.auroratms.justgo.UsattRatingsUpdateService;
 import com.auroratms.ratingsprocessing.RatingsProcessorStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -18,6 +19,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("api")
@@ -30,6 +32,9 @@ public class UsattDataController {
 
     @Autowired
     private JustGoRatingsService justGoRatingsService;
+
+    @Autowired
+    private UsattRatingsUpdateService usattRatingsUpdateService;
 
     /**
      * search players
@@ -72,19 +77,8 @@ public class UsattDataController {
             }
 
             UsattPlayerRecord playerByNames = this.usattDataService.getPlayerByNames(firstName, lastName);
-            if (playerByNames != null && playerByNames.getMemberGuid() == null) {
-                try {
-                    // update justgo UUID
-                    Long membershipId = playerByNames.getMembershipId();
-                    ApiPlayerDto playerRecordByMembershipId = this.justGoRatingsService.findPlayerRecordByMembershipId(membershipId);
-                    if (playerRecordByMembershipId != null) {
-                        playerByNames.setMemberGuid(playerRecordByMembershipId.getId());
-                        this.usattDataService.saveAllAndFlush(List.of(playerByNames));
-                    }
-                } catch (Exception e) {
-                    // ignore it maybe there is no player like that at all - like our test players.
-                    log.error("Unable to get player record from JustGo", e);
-                }
+            if (playerByNames != null) {
+                refreshPlayerFromRatingAndMembershipSources(playerByNames);
             }
             return playerByNames;
         } else if (params.containsKey("membershipId")) {
@@ -92,60 +86,105 @@ public class UsattDataController {
             Long membershipId = Long.parseLong(strMembershipId);
             UsattPlayerRecord usattPlayerRecord = this.usattDataService.getPlayerByMembershipId(membershipId);
             if (usattPlayerRecord != null) {
-                // we may have a USATT player record in our database but may not have the GUID
-                // get it first so we can get the latest membership information
-                String memberGuid = usattPlayerRecord.getMemberGuid();
-                if (StringUtils.isEmpty(memberGuid)) {
-                    try {
-                        ApiPlayerDto justGoPlayerRecordByMembershipId = this.justGoRatingsService.findPlayerRecordByMembershipId(membershipId);
-                        if (justGoPlayerRecordByMembershipId != null) {
-                            memberGuid = justGoPlayerRecordByMembershipId.getId();
-                            usattPlayerRecord.setMemberGuid(memberGuid);
-                            this.usattDataService.saveAllAndFlush(List.of(usattPlayerRecord));
-                        }
-                    } catch (Exception e) {
-                        // ignore it maybe there is no player like that at all - like our test players.
-                    }
-                }
-                  // check if perhaps they updated their membership just now
-                try {
-                    ApiPlayerDto justGoPlayerRecord = StringUtils.isNotEmpty(memberGuid)
-                            ? this.justGoRatingsService.findPlayerRecordByGUID(memberGuid) : null;
-                    if (justGoPlayerRecord != null) {
-                        String oldState = usattPlayerRecord.getState();
-                        String state = StringUtils.isEmpty(oldState) ? justGoPlayerRecord.getCounty() : oldState;
-                        usattPlayerRecord.setState(state);
-                        boolean modified = !StringUtils.equals(oldState, state);
-                        String newMembershipExpirationDate = justGoPlayerRecord.getMembershipExpirationDate();
-                        DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
-                        Date oldMembershipExpirationDate = usattPlayerRecord.getMembershipExpirationDate();
-                        String strExpirationDate = oldMembershipExpirationDate != null
-                                ? dateFormat.format(oldMembershipExpirationDate) : null;
-                        String newMembershipType = justGoPlayerRecord.getMembershipType();
-                        if (StringUtils.isNotBlank(newMembershipExpirationDate) &&
-                                (!StringUtils.equalsIgnoreCase(usattPlayerRecord.getMembershipType(), newMembershipType) ||
-                                 !StringUtils.equals(strExpirationDate, newMembershipExpirationDate))) {
-                            usattPlayerRecord.setMembershipType(newMembershipType);
-                            try {
-                                Date newExpirationDate = dateFormat.parse(newMembershipExpirationDate);
-                                usattPlayerRecord.setMembershipExpirationDate(newExpirationDate);
-                                modified = true;
-                            } catch (ParseException e) {
-
-                            }
-                        }
-                        if (modified) {
-                            this.usattDataService.saveAllAndFlush(List.of(usattPlayerRecord));
-                        }
-                    }
-                } catch (IllegalStateException | IllegalArgumentException e) {
-                    log.error("Unable to get player data from JustGo", e);
-                }
+                refreshPlayerFromRatingAndMembershipSources(usattPlayerRecord);
             }
             return usattPlayerRecord;
         } else {
             throw new RuntimeException("Player not found");
         }
+    }
+
+    private void refreshPlayerFromRatingAndMembershipSources(UsattPlayerRecord playerRecord) {
+        boolean modified = false;
+        String memberGuid = playerRecord.getMemberGuid();
+
+        if (StringUtils.isBlank(memberGuid)) {
+            try {
+                ApiPlayerDto playerByMembershipId = justGoRatingsService.findPlayerRecordByMembershipId(playerRecord.getMembershipId());
+                if (playerByMembershipId != null && StringUtils.isNotBlank(playerByMembershipId.getId())) {
+                    memberGuid = playerByMembershipId.getId();
+                    playerRecord.setMemberGuid(memberGuid);
+                    modified = true;
+                }
+            } catch (Exception e) {
+                log.warn("Unable to resolve JustGo member GUID for USATT ID {}", playerRecord.getMembershipId(), e);
+            }
+        }
+
+        if (StringUtils.isNotBlank(memberGuid)) {
+            try {
+                ApiPlayerDto justGoPlayer = justGoRatingsService.findPlayerRecordByGUID(memberGuid);
+                if (justGoPlayer != null) {
+                    if (StringUtils.isBlank(playerRecord.getState()) && StringUtils.isNotBlank(justGoPlayer.getCounty())) {
+                        playerRecord.setState(justGoPlayer.getCounty());
+                        modified = true;
+                    }
+                    if (StringUtils.isNotBlank(justGoPlayer.getMembershipType()) &&
+                            !StringUtils.equalsIgnoreCase(playerRecord.getMembershipType(), justGoPlayer.getMembershipType())) {
+                        playerRecord.setMembershipType(justGoPlayer.getMembershipType());
+                        modified = true;
+                    }
+
+                    Date justGoExpirationDate = parseJustGoExpirationDate(justGoPlayer.getMembershipExpirationDate());
+                    Date laterExpirationDate = laterDate(playerRecord.getMembershipExpirationDate(), justGoExpirationDate);
+                    if (!Objects.equals(playerRecord.getMembershipExpirationDate(), laterExpirationDate)) {
+                        playerRecord.setMembershipExpirationDate(laterExpirationDate);
+                        modified = true;
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Unable to refresh membership details from JustGo for USATT ID {}", playerRecord.getMembershipId(), e);
+            }
+        }
+
+        if (!isSyntheticMembershipRecord(playerRecord)) {
+            try {
+                Integer currentTournamentRating = usattRatingsUpdateService.getCurrentTournamentRating(playerRecord.getMembershipId());
+                if (currentTournamentRating != null && currentTournamentRating != playerRecord.getTournamentRating()) {
+                    playerRecord.setTournamentRating(currentTournamentRating);
+                    modified = true;
+                }
+            } catch (Exception e) {
+                // Keep the latest saved rating if the live USATT lookup is unavailable.
+                log.warn("Unable to refresh tournament rating from USATT for membership ID {}", playerRecord.getMembershipId(), e);
+            }
+        }
+
+        if (modified) {
+            usattDataService.saveAllAndFlush(List.of(playerRecord));
+        }
+    }
+
+    private Date parseJustGoExpirationDate(String expirationDate) {
+        if (StringUtils.isBlank(expirationDate)) {
+            return null;
+        }
+        try {
+            SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd");
+            formatter.setLenient(false);
+            return formatter.parse(expirationDate);
+        } catch (ParseException e) {
+            log.warn("Unable to parse JustGo membership expiration date {}", expirationDate);
+            return null;
+        }
+    }
+
+    private Date laterDate(Date first, Date second) {
+        if (first == null) {
+            return second;
+        }
+        return second != null && second.after(first) ? second : first;
+    }
+
+    private boolean isSyntheticMembershipRecord(UsattPlayerRecord playerRecord) {
+        Long membershipId = playerRecord.getMembershipId();
+        Date expirationDate = playerRecord.getMembershipExpirationDate();
+        if (membershipId == null || membershipId < 400000 || membershipId > 420000 || expirationDate == null) {
+            return false;
+        }
+        SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
+        String dateValue = formatter.format(expirationDate);
+        return "2000-01-01 00:00:00.000".equals(dateValue) || "2021-03-07 11:15:43.111".equals(dateValue);
     }
 
     /**

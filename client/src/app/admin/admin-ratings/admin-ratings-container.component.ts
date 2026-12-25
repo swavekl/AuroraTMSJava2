@@ -2,7 +2,7 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 import {LinearProgressBarService} from '../../shared/linear-progress-bar/linear-progress-bar.service';
 import {Observable, of, Subscription, takeWhile, tap, timer} from 'rxjs';
 import {RatingsProcessingService} from '../service/ratings-processing.service';
-import {catchError, first, map, switchMap} from 'rxjs/operators';
+import {catchError, first, switchMap} from 'rxjs/operators';
 import {RatingsProcessorStatus} from '../model/ratings-processor-status';
 import {MembershipsProcessingService} from '../service/memberships-processing.service';
 import {MembershipsProcessorStatus} from '../model/memberhips-processor-status';
@@ -14,6 +14,7 @@ import {ErrorMessagePopupService} from '../../shared/error-message-dialog/error-
     <app-admin-ratings [processing]="continueCheckingStatus"
                        [ratingsProcessorStatus]="status$ | async"
                        (uploaded)="onRatingsFileUploaded($event)"
+                       (updateRatings)="onUpdateRatings()"
                        [membershipsProcessorStatus]="membershipsStatus$ | async"
                        (membershipsUploaded)="onMembershipsFileUploaded($event)">
     </app-admin-ratings>
@@ -58,14 +59,30 @@ export class AdminRatingsContainerComponent implements OnInit, OnDestroy {
   }
 
   onRatingsFileUploaded(uploadedFileURL: string) {
-    this.continueCheckingStatus = true;
-    this.ratingsProcessingService.process(uploadedFileURL)
-      .pipe(first(),
-        map((response: RatingsProcessorStatus) => {
-          return of(response);
-        }))
-      .subscribe();
+    this.beginRatingsProcessing(this.ratingsProcessingService.process(uploadedFileURL));
+  }
 
+  onUpdateRatings() {
+    this.beginRatingsProcessing(this.ratingsProcessingService.updateRatings());
+  }
+
+  private beginRatingsProcessing(startRequest: Observable<RatingsProcessorStatus>) {
+    this.continueCheckingStatus = true;
+    const startSubscription = startRequest.pipe(first()).subscribe({
+      next: (status: RatingsProcessorStatus) => {
+        this.status$ = of(status);
+        this.checkRatingsProcessingStatus();
+      },
+      error: (error: any) => {
+        this.continueCheckingStatus = false;
+        const message = error.error?.error ?? error.message ?? 'Error';
+        this.errorMessagePopupService.showError(message);
+      }
+    });
+    this.subscriptions.add(startSubscription);
+  }
+
+  private checkRatingsProcessingStatus() {
     const source = timer(0, 5 * 1000);
     const subscription = source.pipe(
       switchMap(() =>

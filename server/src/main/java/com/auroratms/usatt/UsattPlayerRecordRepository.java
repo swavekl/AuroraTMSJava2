@@ -18,6 +18,15 @@ public interface UsattPlayerRecordRepository extends JpaRepository<UsattPlayerRe
 
     List<UsattPlayerRecord> findAllByMembershipIdIn(Iterable<Long> ids);
 
+    @Query(nativeQuery = true,
+            value = "SELECT membership_id " +
+                    "FROM usattplayerrecord " +
+                    "WHERE NOT (membership_id BETWEEN 400000 AND 420000 " +
+                    "AND membership_expiration_date IN (" +
+                    "'2000-01-01 00:00:00.000000', '2021-03-07 11:15:43.111000')) " +
+                    "ORDER BY membership_id")
+    List<Long> findAllMembershipIds();
+
     List<UsattPlayerRecord> findAllByFirstNameOrLastName(String firstName, String lastName, Pageable pageable);
 
     List<UsattPlayerRecord> findAllByFirstNameAndLastName(String firstName, String lastName, Pageable pageable);

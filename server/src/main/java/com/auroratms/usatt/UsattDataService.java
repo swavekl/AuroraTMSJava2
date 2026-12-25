@@ -320,6 +320,7 @@ public class UsattDataService {
                     .withCSVParser(parser);
 
             boolean withJustGoID = false;
+            boolean withUsattRatings = false;
             try (CSVReader csvReader = builder.build()) {
 
                 int badRecordsNum = 0;
@@ -345,10 +346,18 @@ public class UsattDataService {
                         String expectedHeadersWithGUID = Normalizer.normalize(
                                 "USATT ID,FIRST NAME,MIDDLE NAME,NICK NAME,LAST NAME,DATE OF BIRTH,ZIPCODE,GENDER,CITYTOWN,STATE,PRIMARY CLUB,FINALRATING,LEAGUE RATING,RATING AS OF DATE,LATEST TOURNAMENT PLAY DATE,LATEST MEMBERSHIP EXPIRY DATE,LATEST MEMBERSHIP,BACKGROUND CHECK COMPLETED EXPIRY DATE,BACKGROUND CHECK COMPLETED STATUS,SAFESPORT TRAINED EXPIRY DATE,SAFESPORT TRAINED STATUS,JUSTGO ID",
                                 Normalizer.Form.NFC);
+                        String expectedHeadersWithUsattRatings = Normalizer.normalize(
+                                expectedHeadersWithGUID + ",HARDBAT RATING,SANDPAPER RATING,DOUBLES RATING",
+                                Normalizer.Form.NFC);
+                        String expectedHeadersWithUsattRatingsAndTitleCase = Normalizer.normalize(
+                                expectedHeaders + ",JustGo Id,Hardbat Rating,Sandpaper Rating,Doubles Rating",
+                                Normalizer.Form.NFC);
 
                         writer.append(expectedHeaders + "\n");
 
-                        if (!expectedHeaders.equals(actualHeaders) && !expectedHeadersWithGUID.equals(actualHeaders)) {
+                        if (!expectedHeaders.equals(actualHeaders) && !expectedHeadersWithGUID.equals(actualHeaders)
+                                && !expectedHeadersWithUsattRatings.equals(actualHeaders)
+                                && !expectedHeadersWithUsattRatingsAndTitleCase.equals(actualHeaders)) {
                             String errorMsg = "Unexpected file format\n" +
                                     "Expected headers: " + expectedHeaders + "\n" +
                                     "Actual headers  : " + actualHeaders;
@@ -358,7 +367,11 @@ public class UsattDataService {
                             }
                             throw new RuntimeException(errorMsg);
                         } else {
-                            withJustGoID = expectedHeadersWithGUID.equals(actualHeaders);
+                            withJustGoID = expectedHeadersWithGUID.equals(actualHeaders)
+                                    || expectedHeadersWithUsattRatings.equals(actualHeaders)
+                                    || expectedHeadersWithUsattRatingsAndTitleCase.equals(actualHeaders);
+                            withUsattRatings = expectedHeadersWithUsattRatings.equals(actualHeaders)
+                                    || expectedHeadersWithUsattRatingsAndTitleCase.equals(actualHeaders);
                         }
                         continue; // Skip processing the header row
                     }
@@ -367,6 +380,7 @@ public class UsattDataService {
                     // 2. Parse Data Row
                     try {
                         UsattPlayerRecord usattPlayerInfo = new UsattPlayerRecord();
+                        usattPlayerInfo.setAdditionalRatingsProvided(withUsattRatings);
                         int columnNum = 0;
 
                         String csvValues = Arrays.stream(values)
@@ -374,7 +388,7 @@ public class UsattDataService {
                                 .map(value -> "" + value + "")
                                 .collect(Collectors.joining(","));
 
-                        int maxValues = withJustGoID ? 22 : 21;
+                        int maxValues = withUsattRatings ? 25 : (withJustGoID ? 22 : 21);
                         if (values.length > maxValues) {
                             logger.warn("Unexpected number of values in row : " + rowNumber + " # values " + values.length);
                         }
@@ -469,7 +483,18 @@ public class UsattDataService {
                                     break;
                                 case 21:
                                     // JustGo GUID
-                                    usattPlayerInfo.setMemberGuid(text);
+                                    if (StringUtils.isNotEmpty(text)) {
+                                        usattPlayerInfo.setMemberGuid(text);
+                                    }
+                                    break;
+                                case 22: // Hardbat Rating
+                                    usattPlayerInfo.setHardbatRating(parseRating(text));
+                                    break;
+                                case 23: // Sandpaper Rating
+                                    usattPlayerInfo.setSandpaperRating(parseRating(text));
+                                    break;
+                                case 24: // Doubles Rating
+                                    usattPlayerInfo.setDoublesRating(parseRating(text));
                                     break;
                                 default:
                                     // Columns 17 to 20 are Background checks and SafeSport.
@@ -748,6 +773,13 @@ public class UsattDataService {
         return (date != null) ? new Timestamp(date.getTime()) : null;
     }
 
+    private int parseRating(String rating) {
+        if (StringUtils.isNotEmpty(rating) && rating.matches("\\d+")) {
+            return Integer.parseInt(rating);
+        }
+        return 0;
+    }
+
     void moveZipToCountry(UsattPlayerRecord usattPlayerRecord) {
         String zip = usattPlayerRecord.getZip();
         if (isZipACountry(zip)) {
@@ -849,9 +881,22 @@ public class UsattDataService {
                             }
                         }
                         // merge updated & existing record
-                        existingRecord.setMembershipExpirationDate(updatedRecord.getMembershipExpirationDate());
+                        Date updatedMembershipExpirationDate = updatedRecord.getMembershipExpirationDate();
+                        Date existingMembershipExpirationDate = existingRecord.getMembershipExpirationDate();
+                        if (updatedMembershipExpirationDate != null &&
+                                (existingMembershipExpirationDate == null || updatedMembershipExpirationDate.after(existingMembershipExpirationDate))) {
+                            existingRecord.setMembershipExpirationDate(updatedMembershipExpirationDate);
+                        }
                         existingRecord.setMembershipType(updatedRecord.getMembershipType());
                         existingRecord.setTournamentRating(updatedRecord.getTournamentRating());
+                        if (updatedRecord.getLeagueRating() > 0) {
+                            existingRecord.setLeagueRating(updatedRecord.getLeagueRating());
+                        }
+                        if (updatedRecord.isAdditionalRatingsProvided()) {
+                            existingRecord.setHardbatRating(updatedRecord.getHardbatRating());
+                            existingRecord.setSandpaperRating(updatedRecord.getSandpaperRating());
+                            existingRecord.setDoublesRating(updatedRecord.getDoublesRating());
+                        }
                         // player might have moved to another state/zip or finally provided it
                         if (StringUtils.isNotEmpty(updatedRecord.getState())) {
                             existingRecord.setState(updatedRecord.getState());

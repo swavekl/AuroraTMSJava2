@@ -1,0 +1,24 @@
+### one player
+GET https://{{usatt-ratings-host}}/api/v1/ratings/84639
+Accept: application/json, text/plain, */*
+Content-Type: application/json
+X-API-Key: {{usatt-api-key}}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}
+
+### several players
+POST https://{{usatt-ratings-host}}/api/v1/ratings/lookup
+Accept: application/json, text/plain, */*
+Content-Type: application/json
+X-API-Key: {{usatt-api-key}}
+
+{"usattIds":[84639,51434],"asOf":"2026-12-25"}
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+%}

@@ -97,6 +97,18 @@ public class UsattPlayerCsvDto {
     @CsvBindByPosition(position = 21)
     private String justGoId = "";
 
+    @CsvBindByName(column = "Hardbat Rating")
+    @CsvBindByPosition(position = 22)
+    private String hardbatRating = "";
+
+    @CsvBindByName(column = "Sandpaper Rating")
+    @CsvBindByPosition(position = 23)
+    private String sandpaperRating = "";
+
+    @CsvBindByName(column = "Doubles Rating")
+    @CsvBindByPosition(position = 24)
+    private String doublesRating = "";
+
     public static List<String> getHeaderOrder() {
         return List.of(
                 "USATT Id", "First Name", "Middle Name", "Nick Name", "Last Name",
@@ -105,7 +117,7 @@ public class UsattPlayerCsvDto {
                 "Latest tournament play date", "Latest Membership expiry date",
                 "Latest Membership", "Background Check Completed Expiry date",
                 "Background Check Completed Status", "Safesport Trained Expiry Date",
-                "Safesport Trained Status", "JustGo Id"
+                "Safesport Trained Status", "JustGo Id", "Hardbat Rating", "Sandpaper Rating", "Doubles Rating"
         );
     }
 }
